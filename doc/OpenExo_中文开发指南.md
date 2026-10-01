@@ -492,25 +492,76 @@ Teensy 采样（Side / Joint）
 ### 4.6 参数修改回传（带应答 ACK）
 
 ```
-App 发 'f'（4 个 double: joint, controller, index, value）
- └─ ble_handlers::update_param  Nano 侧预校验               ble_commands.h:430-471
-     ├─ 消息不完整 / 路由字段非整数 → malformed / not_integer
-     ├─ validate_forwardable_request()                       ParamUpdateValidation.h:194-211
-     │    只查：字段格式、joint 是否存在、index 是否越界
-     ├─ 不合法 → 立即回 BLE 'a'(accepted=0, reason)          ComsMCU.cpp:319-325
-     └─ 合法   → UART update_controller_param(0x14)           ble_commands.h:482-490
-         └─ Teensy validate_request() 权威校验                uart_commands.h:629
-             （joint 是否启用 / controller 是否匹配 / idx < num_parameter
-               / 值是否越界 / 是否整数）                        ParamUpdateValidation.h:120-191
-             ├─ 通过 → 改 parameters[i]                       uart_commands.h:609
-             └─ 回 update_controller_param_ack(0x1B)           uart_commands.h:587 生成
-                 └─ Nano 收 ack → 转 BLE 'a'                   ComsMCU.cpp:359-390
-                     (joint, ctrl, idx, accepted, reason)       → :342-357 notify
+App 发 BLE 'f'，携带 4 个 double：
+    data[0] = joint_id
+    data[1] = controller_id
+    data[2] = parameter_index
+    data[3] = value
+    |
+    v
+Nano: ble_handlers::update_param()                         ble_commands.h:430-471
+    |
+    +-- 消息格式检查：必须完整，并且 expecting == 4
+    +-- joint_id / controller_id / parameter_index 必须是整数
+    +-- validate_forwardable_request()                       ParamUpdateValidation.h:194-211
+    |       检查 joint 类型/左右侧、参数索引是否小于最大容量、value 是否有限
+    |
+    +-- 预检失败
+    |       不发送 UART
+    |       立即生成 BLE 'a'：accepted=0，reason=拒绝原因
+    |       ComsMCU.cpp:319-325, 342-357
+    |
+    +-- 预检通过
+            生成 UART update_controller_param (0x14)：
+            UART joint_id = request.joint_id
+            data[0] = controller_id
+            data[1] = parameter_index
+            data[2] = value
+            uart_commands.h:609-628
+            |
+            v
+Teensy: UART_command_handlers::update_controller_param()
+    |
+    +-- UART 帧格式错误
+    |       立即回 UART 0x1B：accepted=0，reason=malformed
+    |
+    +-- 权威校验 validate_request()                         ParamUpdateValidation.h:120-191
+    |       1. joint_id 格式正确，且该关节已启用
+    |       2. controller_id 与该关节类型匹配
+    |       3. parameter_index 在该控制器的参数数量内
+    |       4. value 在参数允许范围内
+    |       5. 标记为整数的参数必须是整数
+    |
+    +-- 权威校验失败
+    |       不修改 parameters[]
+    |       回 UART 0x1B：accepted=0，reason=具体拒绝原因
+    |
+    +-- 权威校验通过
+            如果 controller_id 发生变化：切换控制器并加载该控制器默认参数
+            然后执行：parameters[parameter_index] = value
+            回 UART 0x1B：accepted=1，reason=accepted
+            uart_commands.h:587-628
+            |
+            v
+Nano: 收到 UART 0x1B                             ComsMCU.cpp:135
+    └─ 解析 controller_id / parameter_index / accepted / reason
+       组装 BLE 'a'（5 个数据）：
+       data[0] = joint_id       // 来自 UART 帧头
+       data[1] = controller_id
+       data[2] = parameter_index
+       data[3] = accepted       // 1 成功，0 失败
+       data[4] = reason
+       ComsMCU.cpp:342-390
+            |
+            v
+         BLE Notify -> App
 ```
 
-**分工关键**：Nano 只做「能转发吗」的快速预检，**数值边界与关节/控制器匹配的权威判定在 Teensy**（因为只有 Teensy 读过 SD 卡配置）。所以 Nano 收到 BLE 拒绝时本地回 ack，收到 UART ack 时再转发。
+**为什么要分两层校验**：Nano 是 BLE 网关，主要检查消息能否安全转发；Teensy 才拥有从 SD 卡加载的实际关节和控制器配置，因此由 Teensy 决定参数是否真的可以写入。Nano 的预检通过不代表修改成功，只有收到 Teensy 的 `accepted=1` 才表示 `parameters[]` 已经修改。
 
-拒绝原因枚举见 `ParamUpdateValidation.h:18-27`：`accepted=0 / malformed=1 / joint_mismatch=2 / controller_mismatch=3 / invalid_index=4 / out_of_bounds=5 / not_integer=6`。
+**成功时的关键副作用**：如果请求中的 `controller_id` 与当前控制器不同，Teensy 会先切换控制器并重新加载该控制器的默认参数，然后再覆盖指定的 `parameters[parameter_index]`。因此切换控制器时，其他参数会恢复默认值，不能只把它理解成“修改一个数组元素”。
+
+拒绝原因枚举见 `ParamUpdateValidation.h:18-27`：`accepted=0 / malformed=1 / joint_mismatch=2 / controller_mismatch=3 / invalid_index=4 / out_of_bounds=5 / not_integer=6`。Nano 预检主要可能产生 `malformed`、`joint_mismatch`、`invalid_index`；`controller_mismatch`、`out_of_bounds` 和 `not_integer` 由 Teensy 的权威校验判定。
 
 
 ### 4.7 错误上报链

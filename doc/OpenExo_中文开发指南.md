@@ -15,7 +15,7 @@
 | 视频教程 | YouTube @TheOpenExo |
 | 本地英文总文档 | `Documentation/README.md` |
 | 本地编译下载 | `Documentation/BUILD_AND_FLASH.md` |
-
+| 源码仓库本地位置 | F:\desktop\外骨骼\OpenExo|
 ---
 
 ## 目录
@@ -656,6 +656,9 @@ if (i_gain != 0 && time_good) _pid_error_sum += error_val * dt_s;    // :223-229
 // ④ 非活动状态或用户暂停 → 清积分
 if (_data->user_paused || !active_trial) _pid_error_sum = 0;         // :236-243
 // ⑤ 微分作用在【测量值】上，不是误差：
+//    _prev_input 保存的就是上一拍的 measurement（:260），所以
+//    de_dt = -(measurement - _prev_input)/dt = -d(meas)/dt
+//    而真·误差微分 d(error)/dt = d(cmd)/dt - d(meas)/dt，代码少了 d(cmd)/dt 这一项
 de_dt = -(measurement - _prev_input) / dt_s;                         // :251
 // ⑥ 返回 P+I+D，不含前馈 —— 调用方自己写  cmd = cmd_ff + _pid(...)
 return p_gain*error_val + i_gain*_pid_error_sum + d_gain*de_dt;      // :263-268
@@ -664,25 +667,75 @@ return p_gain*error_val + i_gain*_pid_error_sum + d_gain*de_dt;      // :263-268
 > **三个必须记住的坑**
 > 1. **`torque_offset_reading == 0` 时 PID 自动失效** → 扭矩传感器没标定就开 PID，力矩会「开环乱冲」。
 > 2. **积分只在 `i_gain ≠ 0` 时累积**，设 `I=0` 等于把历史积分清掉。
-> 3. **D 项作用在测量值上**（相当于纯阻尼），不是标准 PID 的 `d(error)/dt`，调参时不要套教科书公式。
+> 3. **D 项是 derivative-on-measurement，不是教科书的 `d(error)/dt`**。本函数 `error = cmd - measurement`（`:220`），真·误差微分应为 `d(cmd)/dt - d(meas)/dt`，而代码只算 `-d(meas)/dt`，恰好差一个 `d(cmd)/dt` 项。三种情况对比：
+>
+>    | 场景 | 真·d(error)/dt | 本实现的 de_dt |
+>    |---|---|---|
+>    | `cmd` 不变，`meas` 在动 | `-d(meas)/dt` | 相同（此时就是误差的微分） |
+>    | `cmd` 跳变、`meas` 还没动 | 巨大（微分踢） | `0` ← 不踢，这正是目的 |
+>    | `cmd` 与 `meas` 同步变、误差恒定 | `0` | `-d(meas)/dt` ≠ 0 |
+>
+>    本项目 `cmd` 每拍都随前馈（FSR / 步态相位）变化，所以 D 项实际等效于对测量值的**纯阻尼** `-Kd·d(meas)/dt`，调参时不要套教科书公式。
 
 #### `_get_percent_gait()` 的命名陷阱（`Controller.cpp:274-283`）
 
 ```cpp
-if (!simulate) return _side_data->percent_stance;   // ← 注意：返回的是 percent_stance！
-// simulate 时用 1 秒周期的模拟相位
+float _Controller::_get_percent_gait(bool simulate)
+{
+    if (!simulate)
+        return _side_data->percent_stance;   // ← 实机分支：返回的不是 percent_gait！
+    // 仿真分支：自造一个周期 1 秒、0→100 循环的锯齿相位
+    _sim_elapsed_us += _t_helper->tick(_sim_gait_context);
+    return fmodf(_sim_elapsed_us, 1000000.0f) / 1000000.0f * 100.0f;
+}
 ```
 
-**函数名叫 percent_gait，实际返回 `percent_stance`**。二次开发时务必看清。
+**函数叫 percent_gait，返回的却不是 `percent_gait`。** `SideData` 里有两个长得很像、语义却完全不同的字段：
+
+| 字段 | 从哪一刻算起 | 除以哪段时长 | 含义 |
+|---|---|---|---|
+| `percent_gait` | 足跟触地 `_ground_strike_timestamp` | 整个步态周期 `expected_step_duration` | 完整步态相位 0~100% |
+| `percent_stance` | 脚趾触地 `_toe_strike_timestamp` | **仅支撑相** `expected_stance_duration` | 支撑相进度，脚一离地（`toe_stance==0`）立即归 0 |
+
+两者**零点不同、分母不同**——同一条样条曲线用错字段，整条曲线会整体错位。注意看各调用方：
+
+- ZhangCollins（`:741`）、FranksCollinsHip（`:985`）经由本函数拿到的**实际是 percent_stance**，但它们的参数全叫 `start_percent_gait`、`trough_percent_gait`……别被参数名骗了；
+- 真正做了二选一的是 Spline（`:843`）：`use_percent_gait ? percent_gait : percent_stance`（默认 0 = 老的 percent_stance）。
+
+**返回值边界**（来龙去脉都有代码可查）：
+
+- **`-1` 从哪来**：`Side::_calc_percent_stance()` 先初始化 `-1`，只有 `expected_stance_duration > 0`（支撑相时长已估计出来）才计算，否则原样返回 `-1`（`Side.cpp:336-349`）；`SideData` 初始值同样是 `-1`（`SideData.cpp:21`）。`_get_percent_gait(false)` 原样透传（`:277`）。
+- **`-1` → 0 力矩**（消费端两条路径）：
+  - ZhangCollins：`_spline_generation` 的范围检查 `if (percent_gait < x[0] || percent_gait > x[2]) u = 0;`（`:794-797`），`-1` 落在节点 `x[0] = peak_time - rise_time` 之外 → 前馈为 0；
+  - FranksCollinsHip：`-1` 永远满足不了 `percent_gait >= start_percent_gait`（`:989`），`last_start_time` 保持 `-1` → 一直 `return 0;`（`:1008-1011`）。
+- **`0~100` 为正常相位**：`min(percent_stance, 100)` 封顶（`Side.cpp:342`），脚离地（`toe_stance==0`）时强制归 0（`:345-348`）。
+
+> **仿真分支小坑**：`_sim_elapsed_us` 持续累加微秒，`float` 约 16.7 秒后精度开始丢失，长时间运行相位会漂。建议取模后写回：`_sim_elapsed_us = fmodf(_sim_elapsed_us, 1000000.0f);`
 
 #### `_pjmc_generic()`（`Controller.cpp:287-299`）
 
 ```cpp
-if (fsr_threshold == 1) return 0;                       // 防除零
+if (fsr_threshold == 1) return 0;            // ① 阈值=1 会除零，约定当作"关闭"返回 0
 slope          = (setpoint_positive - setpoint_negative) / (1 - fsr_threshold);
 prescribed_val = setpoint_positive - slope * (current_fsr - fsr_threshold);
-return prescribed_val;                                   // 不限幅
+return prescribed_val;                       // ④ 函数内部不限幅
 ```
+
+**一句话**：把脚底压力 `current_fsr` 映射成力矩指令的**一条直线**，它固定穿过两点：
+
+- 压力 = `fsr_threshold` → 输出 `setpoint_positive`
+- 压力 = 满量程 `1.0` → 输出 `setpoint_negative`
+- 区间**之外**（压力更低或更高）继续按同一条直线外推，函数内部不会自动刹车。
+
+**代入真实调用**（SPV2 `:2747` / PJMC_PLUS `:2955`，传入 `setpoint_positive = dorsi_setpoint` 背屈、`setpoint_negative = -plantar_setpoint` 跖屈）：
+
+| 脚底压力 | 函数原始输出 | 调用方处理之后 |
+|---|---|---|
+| `< 阈值` | 外推，比背屈设定还大 | 被 `min(dorsi_setpoint, cmd)` 压回 → 恒为背屈设定 |
+| `阈值 ~ 1.0` | 背屈 → 跖屈线性过渡 | 透传 |
+| `> 1.0` | 继续向跖屈方向外推（数值更负） | SPV2 靠 `constrain(-45, 3)` 兜底（`:2751`）；PJMC_PLUS **没有这层兜底**，仅靠输入 `constrain(fsr, 0, 1.5)` 挡住 |
+
+**"不限幅"的含义**：这个函数只负责算形状，安全完全靠调用方自己限幅。**二次开发新增调用点时必须补上 `min(...)` / `constrain(...)`，裸调会输出任意大的力矩。** 阈值来自参数 `timing_threshold / 100`，物理含义是"脚底压到多实，才开始从背屈设定转向跖屈"。
 
 ### 5.2 14 个控制器速查
 
@@ -704,6 +757,112 @@ return prescribed_val;                                   // 不限幅
 | 14 | **CalibrManager** | 全部 | `:1524` / `:1534` | 自检用，恒输出 3.5 Nm（Maxon 100）；**无参数文件**，切换会报 file_not_found |
 
 **统一约定**：前馈写 `_controller_data->ff_setpoint`，最终命令写 `setpoint/filtered_setpoint`，绘图用 `desired_torque`；力矩读数普遍先 `utils::ewma()` 低通（`Utilities.cpp:312`）；闭环统一为 `cmd = cmd_ff + _pid(...)`。
+
+#### 使用场景与运动效果（逐个核对过代码）
+
+| # | 控制器 | 主要使用场景 | 外骨骼怎么动 |
+|---|---|---|---|
+| 1 | **ZeroTorque** | 上电默认、待机、试验间隙、一切安全兜底 | 关节**零力矩自由摆动**（透明模式）；开 `use_pid` 时主动把力矩压回 0，D 项相当于阻尼器，压住关节晃动 |
+| 2 | **ConstantTorque** | 力矩标定、传感器/电机链路验证、开环特性测试 | 持续输出恒定力矩（`direction` 选屈/伸方向），把关节**匀速推向一侧**；FSR 标定期自动归 0（`:1163`）；设定值切换瞬间旁路滤波（α=1）加快跟随 |
+| 3 | **Step** | 阶跃响应测试（测上升时间、超调、滞后） | 按 `幅值→0→间隔→…` 重复，关节被**反复"猛地施力—松开"**；暂停或非试验状态立即归零并清积分（`:1768-1780`） |
+| 4 | **Chirp** | 频率响应辨识（测被控对象 Bode 图） | 左侧关节输出频率从 `start` 线性爬到 `end` 的正弦力矩，关节做**幅度不变、越来越快的往复摆**；**仅左侧执行，右侧恒 0**（`:1632/1718`，单侧扫频保安全） |
+| 5 | **PJMC** | 踝关节步行助力/阻力的主力实验控制器 | 支撑相（脚踩地）力矩**随脚底压力成比例**增大到 `stance_max`，摆动相恒定 `swing_max`——**蹬地越用力助推越大**；`is_assistance` 切换助力/阻力；`kf` 每步按"上步实测/设定峰值比"自适应微调（夹 [0.75,1.25]） |
+| 6 | **PJMC_PLUS** | 简化版比例踝助力（去掉摆动相分支） | 脚底压力越过阈值后，力矩**从背屈设定线性过渡到跖屈设定**——触地期托住、蹬地期推进；力矩读数 `ewma(0.5)` 闭环跟踪，未标定则退化开环 |
+| 7 | **SPV2** | 变刚度踝"悬架"研究（结构上还带舵机调刚度，pin 26/27） | 像汽车悬架：脚底压上后按**弹簧-阻尼规律托住踝角度**，叠加比例前馈；输出增大时 PID 增益分档缩放；**仅右侧执行**（`:2661`） |
+| 8 | **TREC** | 研究型踝助力（三成分合成的最新方案） | 支撑期"**弹簧悬架**"托踝 + 比例推力 + **推进项**（正速度反馈，蹬得越快推得越猛）三者叠加；摆动期用 sigmoid 把弹簧/推进力掐掉不干扰抬脚；闭环 ±35 Nm 限幅 |
+| 9 | **ZhangCollins** | 复现文献 Zhang-Collins 踝力矩曲线 | 按步态相位沿三节点样条输出**先背屈、后跖屈**的力矩曲线，与步态节律同步的助力；相位未就绪（-1）时输出 0 |
+| 10 | **Spline** | 最通用：任意形状的相位-力矩曲线试验（踝/髋/臂） | 5 个可调节点画出**任意形状**的"相位→力矩"曲线（±15 Nm 内），关节按你画的曲线摆；也是唯一没有文档的控制器 |
+| 11 | **FranksCollinsHip** | 髋关节步态助力（复现 Franks-Collins 髋力矩文献） | 支撑期**伸髋**（把身体往前推）、摆动期**屈髋**（提腿向前摆），两条样条拼成与步态同步的髋力矩；细节见下方髋关节专题 |
+| 12 | **PHMC** | 髋助力的简易方案（**不需要**步态估计） | 脚跟着地→随压力给**伸髋**力矩，蹬离→**屈髋**提腿，大小与足底压力成比例；三状态机自判相位；细节见髋关节专题 |
+| 13 | **ElbowMinMax** | 上肢肘外骨骼，数据手套控制 | 手套**屈传感触发→屈肘方向力矩**、掌侧触发→伸肘方向、都无力→0（三态判定，`:1416-1451`）；可选弹簧剖面让力矩**随肘角度越大越硬**（三次多项式，`:1473`）；带 10 s 手动/预置自动标定 |
+| 14 | **CalibrManager** | 出厂/现场自检，核对力矩读数 | 试验状态下恒输出 **3.5 Nm**（Maxon 为 100）小力矩让关节持续受力，串口打印角度/力矩/命令三元组供核对；非试验或暂停时归 0 |
+
+> **怎么选**：安全待机 → `ZeroTorque`；测系统特性 → `Step`（时域）/ `Chirp`（频域）；踝部步行助力 → `PJMC` 系 / `TREC` / `SPV2` / `ZhangCollins`；髋部步行助力 → `FranksCollinsHip` / `PHMC`；上肢 → `ElbowMinMax`；自检 → `CalibrManager`。
+
+#### 髋关节控制器专题（下肢外骨骼）
+
+上表 14 个控制器是全部关节混在一起的，**髋关节实际只能选 9 种**（enum `hip_controllers`，`ParseIni.h:152`，键名见 `:488-498`）：
+
+- **算法类：`franks_collins_hip`、`phmc`**，`spline`（通用，也可用于髋）
+- 通用/测试类：`zero_torque`、`constant_torque`、`step`、`chirp`、`calibr_manager`、`disabled`
+
+**控制器怎么被运行**（500 Hz 主循环）：
+
+```
+Exo::run()（每 2 ms）
+ └─ HipJoint::run_joint()                          Joint.cpp:642
+      ① setpoint = _controller->calc_motor_cmd()       :652   ← 算力矩
+      ② _motor->on_off() + _enable()                   :674-679
+      ③ _motor->transaction(setpoint / gearing)        :682   ← 下发给电机
+```
+
+9 个控制器全部**预构造为 `HipJoint` 成员对象**，`set_controller(id)` 只切换 `_controller` 指针（`:705-739`），App 换控制器即时生效，无初始化开销。
+
+##### FranksCollinsHip：步态相位样条前馈 + 可选 PD（`Controller.cpp:980-1099`）
+
+原理：按步态相位查**两条三节点样条**——伸展（负力矩，支撑期）+ 屈曲（正力矩，摆动期）——拼成完整步态力矩曲线。
+
+```
+calc_motor_cmd()
+ │
+ ├─ percent_gait = _get_percent_gait(sim?)                 :985
+ │    （实机 = percent_stance，即 §5.1 的命名陷阱）
+ ├─ 相位上升沿越过 start_percent_gait？─是→ last_start_time = now   :989
+ ├─ last_start_time == -1 ─────────────→ return 0          :1008
+ │    （必须先观察到一个完整步态周期，之前不出力）
+ ├─ shifted_percent_gait = (now-last_start_time)/expected_duration×100  :1014
+ │    （时间零点平移到 start 点，消除足跟着地瞬间的力矩跳变）
+ ├─ 扭矩 = 样条(伸展节点, shifted_gait, 峰值 = -ext_peak)    :1075
+ │        + 样条(屈曲节点, percent_gait, 峰值 = +flex_peak)
+ │    每条样条：相位落在 [node1,node3] 之外 → 输出 0         :1113
+ │    节点由参数 peak/rise/fall/mid_time 算出                :1030-1060
+ ├─ ff_setpoint = torque_cmd                                :1081
+ ├─ use_pid? ─是→ cmd = ff + _pid(ff, ewma(torque,α=1), P, I=0, D)  :1088
+ │                  （I 恒传 0，实际是 PD；α=1 等于不滤波）
+ │          └否→ cmd = ff（纯开环）
+ └─ return cmd
+```
+
+##### PHMC：FSR 三状态机 + 比例输出，纯开环（`Controller.cpp:1945-2235`）
+
+原理：**不依赖步态估计**，纯靠 toe/heel 两个 FSR 自判三个状态；输出 = 状态相关比例 × 伸/屈设定值。
+
+```
+calc_motor_cmd()
+ │
+ ├─ switch(state) 三状态机（所有状态切换需连续 3 拍确认，防抖）  :1952-2151
+ │
+ │   ┌─ 状态1 晚摆 ──────────────────────────────────────────┐
+ │   │ setpoint 线性爬向 0.6×extension_setpoint         :1964 │
+ │   │ toe_fsr>0.03 或 heel_stance>0.03 连续3拍 ──► 状态2      │
+ │   ├─ 状态2 支撑 ──────────────────────────────────────────┤
+ │   │ fs = heel_fsr − 0.25×toe_fsr                   :2157 │
+ │   │ 早支撑(fs↑): ratio = 0.6 + 0.4·fs               :2196 │
+ │   │ 晚支撑(fs<0 且 fs↓): ratio = 2·fs                :2171 │
+ │   │ 离地过渡: ratio = 三次插值式 f(t)                  :2188 │
+ │   │ fs≤0 → setpoint = ratio×flexion_setpoint        :2210 │
+ │   │ fs>0 → setpoint = ratio×extension_setpoint      :2214 │
+ │   │ toe≤0.03 且 heel≤0.3 连续3拍 ────────► 状态3            │
+ │   ├─ 状态3 早摆 ──────────────────────────────────────────┤
+ │   │ t = 本周期过渡进度 / 上周期时长（自适应标度）        :2094 │
+ │   │ setpoint = (4·fs_min·0.5 − 0.5·f(t)) × flexion   :2107 │
+ │   │ 双足离地且过半摆动 连续3拍 ─────────► 状态1              │
+ │   │ 突然触地 ───────────────────────────► 状态2             │
+ │   └────────────────────────────────────────────────────┘
+ │   安全钳位：|setpoint| > 20 → 清 0                   :1973 / :2110
+ │
+ ├─ ff_setpoint = setpoint；state/fs 存给上位机绘图       :2219-2225
+ └─ cmd = setpoint   ← 不调 _pid，纯开环                  :2228
+```
+
+**两者对比**：
+
+| | FranksCollinsHip | PHMC |
+|---|---|---|
+| 相位从哪来 | 依赖步态估计 `percent_stance` + 时域平移 | FSR 状态机自判，**不需要**步态估计 |
+| 力矩形状 | 参数化样条（峰值/时刻可调） | FSR 比例 × 伸/屈设定值 |
+| 闭环 | 可选 PD（I 恒 0） | 无，纯开环 |
+| 硬依赖 | `expected_step_duration` 正确 | toe/heel 两个 FSR 正确 |
 
 ### 5.3 FSR 标定与触地判定
 

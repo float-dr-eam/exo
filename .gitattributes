@@ -1,0 +1,23 @@
+* text=auto eol=lf
+
+# Binary files - do not normalize
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary
+*.pdf binary
+*.doctree binary
+*.pickle binary
+*.inv binary
+*.obj binary
+*.mtl binary
+*.pyc binary
+*.elf binary
+*.hex binary
+*.bin binary
+*.map binary

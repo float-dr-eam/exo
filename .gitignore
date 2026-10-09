@@ -21,3 +21,8 @@ __pycache__/
 *.hex
 *.bin
 *.map
+
+# Sphinx / docs build outputs
+**/_build/
+**/.doctrees/
+*.doctree

@@ -108,6 +108,7 @@ namespace config_defs
         AK60v3 = 8,
         AK45_36 = 9,
         AK45_10 = 10,
+        AK70v3 = 11,
     };
     
     enum class gearing : uint8_t            //Gearing ratio options
@@ -474,6 +475,7 @@ namespace config_defs
             {"AK60v3", (uint8_t)config_defs::motor::AK60v3},
             {"AK45_36", (uint8_t)config_defs::motor::AK45_36},
             {"AK45_10", (uint8_t)config_defs::motor::AK45_10},
+            {"AK70v3", (uint8_t)config_defs::motor::AK70v3},
         };
         
         const IniKeyCode gearing 

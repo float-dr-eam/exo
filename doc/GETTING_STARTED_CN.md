@@ -33,9 +33,13 @@
 7. **急停**：新版代码默认禁用急停（wiki 2025/8/29 更新）。若电机无法使能，检查急停两脚是否短接，见 PCB Guide 的 "Emergency Stop"。
 8. **电机 ID（Driver ID）**：左髋 = **65**、右髋 = **33**（`ExoCode/src/ParseIni.h:135,143` 的注释 "Set Motor ID to: 65/33"）。V3.0 用 **CubeMars Tool V3.0 + RUBIK LINK V3.0** 设置；该值就是扩展帧 ID 的低 8 位（`Motor.cpp:245`：`(8 << 8) | id`），0–255 合法。两台必须不同。
 
-''' bash
+```bash
 & "C:\Users\86135\.platformio\penv\Scripts\platformio.exe" device monitor -e nano33ble
-'''
+```
+
+```bash
+& "C:\Users\86135\.platformio\penv\Scripts\platformio.exe" device monitor -e teensy41
+```
 ---
 
 ## 二、软件配置

@@ -289,6 +289,16 @@ class AK60v3 : public _CANMotor
 };
 
 /**
+* @brief Class for AK70-9 V3.0 motor
+*/
+class AK70v3 : public _CANMotor
+{
+    public:
+        AK70v3(config_defs::joint_id id, ExoData* exo_data, int enable_pin); // Constructor: type is the motor type
+        ~AK70v3(){};
+};
+
+/**
 * @brief Class for AK45-36 motor
 */
 class AK45_36 : public _CANMotor

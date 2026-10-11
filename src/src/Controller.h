@@ -71,7 +71,7 @@ class _Controller
         config_defs::joint_id _id;          /**< Id of the joint this controller is attached to. */
         
         Time_Helper* _t_helper;             /**< Instance of the time helper to track when things happen used to check if we have a set time for the PID */
-        float _t_helper_context;            /**< Store the context for the timer helper */
+        float _t_helper_context = 0.0f;     /**< Store the context for the timer helper, 0 = not allocated yet, see _t_context() */
         float _t_helper_delta_t;            /**< Time time since the last event */
 
         //Values for the PID controller
@@ -82,7 +82,24 @@ class _Controller
 
         float _sim_gait_context = 0.0f;     /**< Timer context for simulated gait */
         float _sim_elapsed_us = 0.0f;       /**< Accumulated simulated time */
-        		
+
+        /**
+         * @brief Lazily allocates _t_helper_context on first use, returns it (0/-1 on failure).
+         */
+        float _t_context();
+
+        /**
+         * @brief Lazily allocates _sim_gait_context on first use, returns it (0/-1 on failure).
+         */
+        float _sim_context();
+        
+        /**
+         * @brief Checks if the torque sensor is enabled.
+         *
+         * @return true if the torque sensor is enabled, false otherwise.
+         */
+        bool _Controller::_torque_sensor_enabled();
+		
         /**
          * @brief Calculates the current PID contribution to the motor command. 
          * 

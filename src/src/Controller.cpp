@@ -18,9 +18,7 @@ _Controller::_Controller(config_defs::joint_id id, ExoData* exo_data)
     _data = exo_data;
     
     _t_helper = Time_Helper::get_instance();
-    _t_helper_context = _t_helper->generate_new_context();
     _t_helper_delta_t = 0;
-    _sim_gait_context = _t_helper->generate_new_context();
     _sim_elapsed_us = 0.0f;
     
     //We just need to know the side to point at the right data location so it is only for the constructor
@@ -204,15 +202,60 @@ float _Controller::_cf_mfac(float reference, float current_measurement)         
 
 //****************************************************
  
+float _Controller::_t_context()
+{
+    if (_t_helper_context == 0.0f)
+    {
+        const float ctx = _t_helper->generate_new_context();
+        _t_helper_context = (ctx != 0.0f) ? ctx : -1.0f;
+    }
+    return _t_helper_context;
+}
+
+//****************************************************
+
+float _Controller::_sim_context()
+{
+    if (_sim_gait_context == 0.0f)
+    {
+        const float ctx = _t_helper->generate_new_context();
+        _sim_gait_context = (ctx != 0.0f) ? ctx : -1.0f;
+    }
+    return _sim_gait_context;
+}
+
+//****************************************************
+
+bool _Controller::_torque_sensor_enabled()
+{
+    switch (utils::get_joint_type(_id))
+    {
+        case (uint8_t)config_defs::joint_id::hip:   return _data->hip_torque_flag == 1;
+        case (uint8_t)config_defs::joint_id::knee:  return _data->knee_torque_flag == 1;
+        case (uint8_t)config_defs::joint_id::ankle: return _data->ankle_torque_flag == 1;
+        case (uint8_t)config_defs::joint_id::elbow: return _data->elbow_torque_flag == 1;
+        case (uint8_t)config_defs::joint_id::arm_1: return _data->arm_1_torque_flag == 1;
+        case (uint8_t)config_defs::joint_id::arm_2: return _data->arm_2_torque_flag == 1;
+        default: return false;
+    }
+}
+
+//****************************************************
+
 float _Controller::_pid(float cmd, float measurement, float p_gain, float i_gain, float d_gain)
 {	
+	// No torque sensor for this joint (config.ini *UseTorqueSensor = 0), so there is no feedback to close the loop on.
+	if (!_torque_sensor_enabled()) {
+		return cmd;
+	}
+
 	// Disable pid for torque control if the torque sensor isn't calibrated
 	if (_joint_data->torque_offset_reading == 0) {
-		Serial.print("\nTorque sensor not calibrated. Closed-loop torque control disabled.");
+		logger::println("Torque sensor not calibrated. Closed-loop torque control disabled.", LogLevel::Warn);
 		return cmd;
 	}
     const float expected_us = (1.0f / LOOP_FREQ_HZ) * 1000000.0f;
-    const float dt_us = _t_helper->tick(_t_helper_context);
+    const float dt_us = _t_helper->tick(_t_context());
     const bool time_good = (dt_us > 0.0f) && (dt_us <= expected_us * (1.0f + LOOP_TIME_TOLERANCE));
     const float dt_s = dt_us / 1000000.0f;
 
@@ -278,7 +321,7 @@ float _Controller::_get_percent_gait(bool simulate)
         return _side_data->percent_stance;
     }
 
-    _sim_elapsed_us += _t_helper->tick(_sim_gait_context);
+    _sim_elapsed_us += _t_helper->tick(_sim_context());
     return fmodf(_sim_elapsed_us, 1000000.0f) / 1000000.0f * 100.0f;
 }
 

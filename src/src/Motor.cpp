@@ -157,12 +157,12 @@ void _CANMotor::read_data()
 
         CAN_message_t msg = can->read();
 
-        // Determine if the motor type is AK60v3 (extended, new format) or old AK (standard, old format)
-		// Background: AK60v3 motors employ a different communication protocol and are handled differently in this context.
-        bool is_ak60v3 = (_motor_data->motor_type == (uint8_t)config_defs::motor::AK60v3);
+        // Determine if the motor uses the V3 extended-frame format.
+        bool is_v3_protocol = (_motor_data->motor_type == (uint8_t)config_defs::motor::AK60v3) ||
+            (_motor_data->motor_type == (uint8_t)config_defs::motor::AK70v3);
     
-        // When the motor type is AK60v3
-        if (is_ak60v3) {
+        // When the motor uses the V3 protocol
+        if (is_v3_protocol) {
             if (msg.len == 0 || !msg.flags.extended) {
                 return;
             }
@@ -184,7 +184,7 @@ void _CANMotor::read_data()
                 _motor_data->timeout_count = 0;
             }
         }
-		//When the motor type is a CAN motor other than the AK60v3.
+        //When the motor type is a CAN motor other than a V3 motor.
 		else {
             if (msg.len == 0 || msg.flags.extended) {
                 return;
@@ -238,10 +238,11 @@ void _CANMotor::send_data(float torque)
 
     CAN_message_t msg;
     
-    // Determine if this is an AK60v3 (extended, new format) or old AK (standard, old format)
-    bool is_ak60v3 = (_motor_data->motor_type == (uint8_t)config_defs::motor::AK60v3);
+    // Determine if this motor uses the V3 extended-frame format.
+    bool is_v3_protocol = (_motor_data->motor_type == (uint8_t)config_defs::motor::AK60v3) ||
+        (_motor_data->motor_type == (uint8_t)config_defs::motor::AK70v3);
 
-    if (is_ak60v3) {
+    if (is_v3_protocol) {
         // AK60v3: Extended CAN, NEW format
         msg.flags.extended = 1;
         msg.id = ((uint32_t) 8 << 8) | (uint32_t)_motor_data->id;
@@ -290,7 +291,7 @@ void _CANMotor::send_data(float torque)
         uint32_t zero_kd_int = _float_to_uint(0, _KD_MIN, _KD_MAX, 12);
         uint32_t zero_i_int = _float_to_uint(0, -_I_MAX, _I_MAX, 12);
 
-        if (is_ak60v3) {
+        if (is_v3_protocol) {
             msg.buf[0] = zero_kp_int >> 4;
             msg.buf[1] = ((zero_kp_int&0xF) << 4) | (zero_kd_int >> 8);
             msg.buf[2] = (zero_kd_int & 0xFF);
@@ -407,12 +408,13 @@ bool _CANMotor::enable(bool overide)
     {
         CAN_message_t msg;
 
-        // Determine if this is an AK60v3 (extended format) or old AK (standard format)
-        bool is_ak60v3 = (_motor_data->motor_type == (uint8_t)config_defs::motor::AK60v3);
+        // Determine if this motor uses the V3 extended-frame format.
+        bool is_v3_protocol = (_motor_data->motor_type == (uint8_t)config_defs::motor::AK60v3) ||
+            (_motor_data->motor_type == (uint8_t)config_defs::motor::AK70v3);
 
         // Initialize message format fields
         msg.len = 8;
-        if (is_ak60v3) {
+        if (is_v3_protocol) {
             msg.flags.extended = 1;
             msg.id = ((uint32_t) 8 << 8) | (uint32_t)_motor_data->id;
         } else {
@@ -457,12 +459,13 @@ void _CANMotor::zero()
 {
     CAN_message_t msg;
 
-    // Determine if this is an AK60v3 (extended format) or old AK (standard format)
-    bool is_ak60v3 = (_motor_data->motor_type == (uint8_t)config_defs::motor::AK60v3);
+    // Determine if this motor uses the V3 extended-frame format.
+    bool is_v3_protocol = (_motor_data->motor_type == (uint8_t)config_defs::motor::AK60v3) ||
+        (_motor_data->motor_type == (uint8_t)config_defs::motor::AK70v3);
 
     // Initialize message format fields
     msg.len = 8;
-    if (is_ak60v3) {
+    if (is_v3_protocol) {
         msg.flags.extended = 1;
         msg.id = ((uint32_t) 8 << 8) | (uint32_t)_motor_data->id;
     } else {
@@ -634,6 +637,25 @@ _CANMotor(id, exo_data, enable_pin)
 
 #ifdef MOTOR_DEBUG
     logger::println("AK60v3::AK60v3 : Leaving Constructor");
+#endif
+};
+
+/*
+ * Constructor for the CubeMars AK70-9 V3.0 motor.
+ * The torque constant includes the motor's internal 9:1 gearbox.
+ */
+AK70v3::AK70v3(config_defs::joint_id id, ExoData* exo_data, int enable_pin): //Constructor: type is the motor type
+_CANMotor(id, exo_data, enable_pin)
+{
+    _I_MAX = 23.8f;
+    _V_MAX = 33.5f; //320 × 2π / 60 = 33.51 rad/s
+
+    float kt = 0.159f * 9.0f;
+    set_Kt(kt);
+    exo_data->get_joint_with(static_cast<uint8_t>(id))->motor.kt = kt;
+
+#ifdef MOTOR_DEBUG
+    logger::println("AK70v3::AK70v3 : Leaving Constructor");
 #endif
 };
 

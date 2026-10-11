@@ -1,8 +1,13 @@
 #ifndef TIME_HELPER_H
 #define TIME_HELPER_H
 
-#define MAX_TICKERS 15
+//Safety cap. Contexts are allocated lazily (see _Controller::_t_context/_sim_context), so the real
+//usage is Exo::run (2) + the selected controller of each joint + ComsMCU/ExoBLE (< 30 total).
+//Exceeding this makes generate_new_context() return 0, and tick(0) returns 0 forever, which would
+//silently freeze Exo::run()'s timed block. It logs LogLevel::Error when it happens.
+#define MAX_TICKERS 64
 
+#include <stdint.h>
 #include <vector>
 
 /* Class to help track the time of code execution. The class uses a singleton design pattern. 
@@ -14,10 +19,10 @@
  *      my_delta_time = my_time_helper_singleton->tick(my_context);
  *
  * The above code gets a reference to the singleton and uses it to generate a persisent context (see below). 
- * 'my_delta_time' will be filled with the time between the calls to tick in millis (first call will return 0).
+ * 'my_delta_time' will be filled with the time between the calls to tick in microseconds (first call will return 0).
  * 
- * When you are done with a context, clean it up using 'destroy_context'. If you would like to use microseconds,
- * the default value of 'use_micros' in the constructor should be true. 
+ * When you are done with a context, clean it up using 'destroy_context'. The singleton defaults to microseconds;
+ * construct Time_Helper(false) directly if you need milliseconds. 
  * 
  * If 'tick()' is continuosly returning 0, you are passing an invalid context. 
  *
@@ -25,7 +30,8 @@
 
 typedef struct {
     float context;
-    float old_time = -1;
+    uint32_t old_time = 0;
+    bool has_tick = false;
     int k_index;
 } ticker_t;
 

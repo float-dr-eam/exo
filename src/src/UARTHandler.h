@@ -27,7 +27,7 @@
 #define FIXED_POINT_FACTOR 100
 #define UART_BAUD 256000
 
-#define MAX_RX_LEN 64       //Bytes
+#define MAX_RX_LEN 192      //Bytes. Must fit the largest SLIP-decoded frame: config handshake is 2 header + 71 keys * 2 bytes (UART_DATA_TYPE) = 144 bytes. Capped at 255 because len and _partial_packet_len are uint8_t.
 #define RX_TIMEOUT_US 1000  //Microseconds
 
 /* SLIP special character codes */

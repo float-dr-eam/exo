@@ -16,21 +16,21 @@ Time_Helper* Time_Helper::get_instance()
 
 float Time_Helper::peek(float context)
 {
-    float new_time = ((_k_use_micros) ? (micros()):(millis()));
+    uint32_t new_time = ((_k_use_micros) ? (micros()):(millis()));
     
     ticker_t* ticker = _ticker_from_context(context);
     
     //The context does not exist or this is the tickers first tick
-    if (ticker->k_index < 0 || ticker->old_time < 0) {
+    if (ticker->k_index < 0 || !ticker->has_tick) {
         return 0;
     }
     
-    return new_time - ticker->old_time;
+    return static_cast<float>(new_time - ticker->old_time);
 }
 
 float Time_Helper::tick(float context)
 {
-    float new_time;
+    uint32_t new_time;
     if (_k_use_micros) 
     {
         new_time = micros();
@@ -42,25 +42,33 @@ float Time_Helper::tick(float context)
     
     ticker_t* ticker = _ticker_from_context(context);
     
-    //The context does not exist or this is the tickers first tick
-    if (ticker->k_index < 0 || ticker->old_time < 0) {
+    //The context does not exist
+    if (ticker->k_index < 0) {
         return 0;
     }
-    
-    float return_time = new_time - ticker->old_time;
+
+    //First tick: start the clock, return 0
+    if (!ticker->has_tick) {
+        ticker->old_time = new_time;
+        ticker->has_tick = true;
+        return 0;
+    }
+
+    uint32_t return_time = new_time - ticker->old_time;
     ticker->old_time = new_time;
-    return return_time;
+    return static_cast<float>(return_time);
 }
 
 float Time_Helper::generate_new_context()
 {
-    if (ticker_count == (MAX_TICKERS - 1)) {
+    if (ticker_count >= (MAX_TICKERS )) {
+        logger::println("Time_Helper::generate_new_context->MAX_TICKERS exhausted, returning invalid context 0", LogLevel::Error);
         return 0;
     }
     bool searching = true;
     float found;
     while (searching) {
-        float new_context = random(1000);
+        float new_context = random(1, 1000);
         if (!_context_conflicts(new_context)) {
             found = new_context;
             searching = false;
@@ -68,12 +76,14 @@ float Time_Helper::generate_new_context()
     }
 
     //Track new ticker instance
-    ticker_t* new_ticker = new ticker_t;
-    new_ticker->context = found;
-    new_ticker->old_time = 0;
-    new_ticker->k_index = ticker_count;
-    
-    tickers.push_back(*new_ticker); 
+    ticker_t new_ticker;
+    new_ticker.context = found;
+    new_ticker.old_time = 0;
+    new_ticker.has_tick = false;
+    new_ticker.k_index = ticker_count;
+
+    tickers.push_back(new_ticker);
+    ticker_count++;
 
     return found;
 }
@@ -81,7 +91,14 @@ float Time_Helper::generate_new_context()
 void Time_Helper::destroy_context(float context)
 {
     ticker_t* ticker_to_destroy = _ticker_from_context(context);
-    tickers.erase(tickers.begin()+(ticker_to_destroy->k_index-1));
+    if (ticker_to_destroy->k_index < 0) {
+        return;
+    }
+    int index = ticker_to_destroy->k_index;
+    tickers.erase(tickers.begin()+index);
+    for (int i = index; i < (int)tickers.size(); i++) {
+        tickers[i].k_index = i;
+    }
     ticker_count--;
 }
 
@@ -100,7 +117,8 @@ ticker_t* Time_Helper::_ticker_from_context(float context)
 {
     static ticker_t err_ticker = {
         .context = 0,
-        .old_time = -1,
+        .old_time = 0,
+        .has_tick = false,
         .k_index = -1
     };
     for (int i=0; i < tickers.size(); i++) {

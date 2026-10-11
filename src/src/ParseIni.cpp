@@ -5,7 +5,7 @@
 //We only need to parse the INI file if we have access to the SD card.
 //The nano will get the info through SPI so doesn't need these functions.
 #if defined(ARDUINO_TEENSY36)  || defined(ARDUINO_TEENSY41) 
-    void ini_print_error_message(uint8_t e, bool eol )
+    void ini_print_error_message(uint8_t e, bool eol = true)
     {
         if(Serial)
         {
@@ -126,7 +126,7 @@
         // logger::print("\t");
         // logger::println(config_map::board_name[data.board_name]);
 
-        config_to_send[config_defs::board_name_idx] = config_map::board_name.at(data.board_name);  //Encode the key to an uint8_t
+        config_to_send[config_defs::board_name_idx] = config_map::board_name[data.board_name];  //Encode the key to an uint8_t
         
         get_section_key(ini,"Board","version",buffer,buffer_len);
         data.board_version = buffer;
@@ -135,7 +135,7 @@
         // logger::print("\t");
         // logger::println(config_map::board_version[data.board_version]);
 
-        config_to_send[config_defs::board_version_idx] = config_map::board_version.at(data.board_version);
+        config_to_send[config_defs::board_version_idx] = config_map::board_version[data.board_version];
         
         //=========================================================
         
@@ -146,7 +146,7 @@
         // logger::print("\t");
         // logger::println(config_map::board_version[data.board_version]);
 
-        config_to_send[config_defs::battery_idx] = config_map::battery.at(data.battery);
+        config_to_send[config_defs::battery_idx] = config_map::battery[data.battery];
         
         //=========================================================
         
@@ -157,7 +157,7 @@
         // logger::print("\t");
         // logger::println(config_map::exo_name[data.exo_name]);
 
-        config_to_send[config_defs::exo_name_idx] = config_map::exo_name.at(data.exo_name);
+        config_to_send[config_defs::exo_name_idx] = config_map::exo_name[data.exo_name];
         
         //=========================================================
         // Read all exoskeleton configuration keys directly from the [Exo] section.
@@ -169,7 +169,7 @@
         // logger::print("\t");
         // logger::println(config_map::exo_side[data.exo_sides]);
 
-        config_to_send[config_defs::exo_side_idx] = config_map::exo_side.at(data.exo_sides);
+        config_to_send[config_defs::exo_side_idx] = config_map::exo_side[data.exo_sides];
         
         //--------------------------------------------------------
         
@@ -180,7 +180,7 @@
         // logger::print("\t");
         // logger::println(config_map::motor[data.exo_hip]);
 
-        config_to_send[config_defs::hip_idx] = config_map::motor.at(data.exo_hip);
+        config_to_send[config_defs::hip_idx] = config_map::motor[data.exo_hip];
         
         get_section_key(ini,"Exo","knee",buffer,buffer_len);
         data.exo_knee = buffer;
@@ -189,7 +189,7 @@
         // logger::print("\t");
         // logger::println(config_map::motor[data.exo_knee]);
 
-        config_to_send[config_defs::knee_idx] = config_map::motor.at(data.exo_knee);
+        config_to_send[config_defs::knee_idx] = config_map::motor[data.exo_knee];
         
         get_section_key(ini,"Exo","ankle",buffer,buffer_len);
         data.exo_ankle = buffer;
@@ -198,7 +198,7 @@
         // logger::print("\t");
         // logger::println(config_map::motor[data.exo_ankle]);
 
-        config_to_send[config_defs::ankle_idx] = config_map::motor.at(data.exo_ankle);
+        config_to_send[config_defs::ankle_idx] = config_map::motor[data.exo_ankle];
 
         get_section_key(ini,"Exo","elbow",buffer,buffer_len);
         data.exo_elbow = buffer;
@@ -207,17 +207,17 @@
         // logger::print("\t");
         // logger::println(config_map::motor[data.exo_elbow]);
 
-        config_to_send[config_defs::elbow_idx] = config_map::motor.at(data.exo_elbow);
+        config_to_send[config_defs::elbow_idx] = config_map::motor[data.exo_elbow];
 
         get_section_key(ini,"Exo","arm_1",buffer,buffer_len);
         data.exo_arm_1 = buffer;
 
-        config_to_send[config_defs::arm_1_idx] = config_map::motor.at(data.exo_arm_1);
+        config_to_send[config_defs::arm_1_idx] = config_map::motor[data.exo_arm_1];
 
         get_section_key(ini,"Exo","arm_2",buffer,buffer_len);
         data.exo_arm_2 = buffer;
 
-        config_to_send[config_defs::arm_2_idx] = config_map::motor.at(data.exo_arm_2);
+        config_to_send[config_defs::arm_2_idx] = config_map::motor[data.exo_arm_2];
         
         //--------------------------------------------------------
         
@@ -228,7 +228,7 @@
         // logger::print("\t");
         // logger::println(config_map::motor[data.hip_gearing]);
 
-        config_to_send[config_defs::hip_gear_idx] = config_map::gearing.at(data.hip_gearing);
+        config_to_send[config_defs::hip_gear_idx] = config_map::gearing[data.hip_gearing];
         
         get_section_key(ini,"Exo","kneeGearRatio",buffer,buffer_len);
         data.knee_gearing = buffer;
@@ -237,7 +237,7 @@
         // logger::print("\t");
         // logger::println(config_map::motor[data.knee_gearing]);
 
-        config_to_send[config_defs::knee_gear_idx] = config_map::gearing.at(data.knee_gearing);
+        config_to_send[config_defs::knee_gear_idx] = config_map::gearing[data.knee_gearing];
         
         get_section_key(ini,"Exo","ankleGearRatio",buffer,buffer_len);
         data.ankle_gearing = buffer;
@@ -246,7 +246,7 @@
         // logger::print("\t");
         // logger::println(config_map::motor[data.exo_ankle]);
 
-        config_to_send[config_defs::ankle_gear_idx] = config_map::gearing.at(data.ankle_gearing);
+        config_to_send[config_defs::ankle_gear_idx] = config_map::gearing[data.ankle_gearing];
 
         get_section_key(ini,"Exo","elbowGearRatio",buffer,buffer_len);
         data.elbow_gearing = buffer;
@@ -255,15 +255,15 @@
         // logger::print("\t");
         // logger::println(config_map::motor[data.exo_elbow]);
 
-        config_to_send[config_defs::elbow_gear_idx] = config_map::gearing.at(data.elbow_gearing);
+        config_to_send[config_defs::elbow_gear_idx] = config_map::gearing[data.elbow_gearing];
 
         get_section_key(ini,"Exo","arm_1GearRatio",buffer,buffer_len);
         data.arm_1_gearing = buffer;
-        config_to_send[config_defs::arm_1_gear_idx] = config_map::gearing.at(data.arm_1_gearing);
+        config_to_send[config_defs::arm_1_gear_idx] = config_map::gearing[data.arm_1_gearing];
 
         get_section_key(ini,"Exo","arm_2GearRatio",buffer,buffer_len);
         data.arm_2_gearing = buffer;
-        config_to_send[config_defs::arm_2_gear_idx] = config_map::gearing.at(data.arm_2_gearing);
+        config_to_send[config_defs::arm_2_gear_idx] = config_map::gearing[data.arm_2_gearing];
         
         //--------------------------------------------------------
         
@@ -274,7 +274,7 @@
         // logger::print("\t");
         // logger::println(config_map::hip_controllers[data.exo_hip_default_controller]);
 
-        config_to_send[config_defs::exo_hip_default_controller_idx] = config_map::hip_controllers.at(data.exo_hip_default_controller);
+        config_to_send[config_defs::exo_hip_default_controller_idx] = config_map::hip_controllers[data.exo_hip_default_controller];
         
         get_section_key(ini,"Exo","kneeDefaultController",buffer,buffer_len);
         data.exo_knee_default_controller = buffer;
@@ -283,7 +283,7 @@
         // logger::print("\t");
         // logger::println(config_map::knee_controllers[data.exo_knee_default_controller]);
 
-        config_to_send[config_defs::exo_knee_default_controller_idx] = config_map::knee_controllers.at(data.exo_knee_default_controller);
+        config_to_send[config_defs::exo_knee_default_controller_idx] = config_map::knee_controllers[data.exo_knee_default_controller];
         
         get_section_key(ini,"Exo","ankleDefaultController",buffer,buffer_len);
         data.exo_ankle_default_controller = buffer;
@@ -292,7 +292,7 @@
         // logger::print("\t");
         // logger::println(config_map::ankle_controllers[data.exo_ankle_default_controller]);
 
-        config_to_send[config_defs::exo_ankle_default_controller_idx] = config_map::ankle_controllers.at(data.exo_ankle_default_controller);
+        config_to_send[config_defs::exo_ankle_default_controller_idx] = config_map::ankle_controllers[data.exo_ankle_default_controller];
 
         get_section_key(ini,"Exo","elbowDefaultController",buffer,buffer_len);
         data.exo_elbow_default_controller = buffer;
@@ -301,22 +301,22 @@
         // logger::print("\t");
         // logger::println(config_map::elbow_controllers[data.exo_elbow_default_controller]);
 
-        config_to_send[config_defs::exo_elbow_default_controller_idx] = config_map::elbow_controllers.at(data.exo_elbow_default_controller);
+        config_to_send[config_defs::exo_elbow_default_controller_idx] = config_map::elbow_controllers[data.exo_elbow_default_controller];
 
         get_section_key(ini,"Exo","arm_1DefaultController",buffer,buffer_len);
         data.exo_arm_1_default_controller = buffer;
-        config_to_send[config_defs::exo_arm_1_default_controller_idx] = config_map::arm_1_controllers.at(data.exo_arm_1_default_controller);
+        config_to_send[config_defs::exo_arm_1_default_controller_idx] = config_map::arm_1_controllers[data.exo_arm_1_default_controller];
 
         get_section_key(ini,"Exo","arm_2DefaultController",buffer,buffer_len);
         data.exo_arm_2_default_controller = buffer;
-        config_to_send[config_defs::exo_arm_2_default_controller_idx] = config_map::arm_2_controllers.at(data.exo_arm_2_default_controller);
+        config_to_send[config_defs::exo_arm_2_default_controller_idx] = config_map::arm_2_controllers[data.exo_arm_2_default_controller];
         
         #ifdef SIMPLE_DEBUG
 		Serial.print("\nLoaded exoskeleton configuration: ");
 		Serial.print("\nexo_name: ");
-        Serial.print(config_map::exo_name.at(data.exo_name));
+		Serial.print(config_map::exo_name[data.exo_name]);
 		Serial.print(", side(s): ");
-        Serial.print(config_map::exo_side.at(data.exo_sides));
+		Serial.print(config_map::exo_side[data.exo_sides]);
 		Serial.print("\nFor a list of all pre-defined exoskeleton types, see namespace config_map in ParseIni.h (one-based indexing here)");
 		#endif
 		
@@ -329,7 +329,7 @@
         // logger::print("\t");
         // logger::println(config_map::use_torque_sensor[data.hip_use_torque_sensor]);
 
-        config_to_send[config_defs::hip_use_torque_sensor_idx] = config_map::use_torque_sensor.at(data.hip_use_torque_sensor);
+        config_to_send[config_defs::hip_use_torque_sensor_idx] = config_map::use_torque_sensor[data.hip_use_torque_sensor];
         
         get_section_key(ini,"Exo","kneeUseTorqueSensor",buffer,buffer_len);
         data.knee_use_torque_sensor = buffer;
@@ -338,7 +338,7 @@
         // logger::print("\t");
         // logger::println(config_map::use_torque_sensor[data.knee_use_torque_sensor]);
 
-        config_to_send[config_defs::knee_use_torque_sensor_idx] = config_map::use_torque_sensor.at(data.knee_use_torque_sensor);
+        config_to_send[config_defs::knee_use_torque_sensor_idx] = config_map::use_torque_sensor[data.knee_use_torque_sensor];
         
         get_section_key(ini,"Exo","ankleUseTorqueSensor",buffer,buffer_len);
         data.ankle_use_torque_sensor = buffer;
@@ -347,7 +347,7 @@
         // logger::print("\t");
         // logger::println(config_map::use_torque_sensor[data.ankle_use_torque_sensor]);
 
-        config_to_send[config_defs::ankle_use_torque_sensor_idx] = config_map::use_torque_sensor.at(data.ankle_use_torque_sensor);
+        config_to_send[config_defs::ankle_use_torque_sensor_idx] = config_map::use_torque_sensor[data.ankle_use_torque_sensor];
 
         get_section_key(ini,"Exo","elbowUseTorqueSensor",buffer,buffer_len);
         data.elbow_use_torque_sensor = buffer;
@@ -356,93 +356,93 @@
         // logger::print("\t");
         // logger::println(config_map::use_torque_sensor[data.elbow_use_torque_sensor]);
 
-        config_to_send[config_defs::elbow_use_torque_sensor_idx] = config_map::use_torque_sensor.at(data.elbow_use_torque_sensor);
+        config_to_send[config_defs::elbow_use_torque_sensor_idx] = config_map::use_torque_sensor[data.elbow_use_torque_sensor];
 
         get_section_key(ini,"Exo","arm_1UseTorqueSensor",buffer,buffer_len);
         data.arm_1_use_torque_sensor = buffer;
-        config_to_send[config_defs::arm_1_use_torque_sensor_idx] = config_map::use_torque_sensor.at(data.arm_1_use_torque_sensor);
+        config_to_send[config_defs::arm_1_use_torque_sensor_idx] = config_map::use_torque_sensor[data.arm_1_use_torque_sensor];
 
         get_section_key(ini,"Exo","arm_2UseTorqueSensor",buffer,buffer_len);
         data.arm_2_use_torque_sensor = buffer;
-        config_to_send[config_defs::arm_2_use_torque_sensor_idx] = config_map::use_torque_sensor.at(data.arm_2_use_torque_sensor);
+        config_to_send[config_defs::arm_2_use_torque_sensor_idx] = config_map::use_torque_sensor[data.arm_2_use_torque_sensor];
 
         //--------------------------------------------------------
 		
         get_section_key(ini,"Exo","hipFlipMotorDir",buffer,buffer_len);
         data.hip_flip_motor_dir = buffer;
-        config_to_send[config_defs::hip_flip_motor_dir_idx] = config_map::flip_motor_dir.at(data.hip_flip_motor_dir);
+        config_to_send[config_defs::hip_flip_motor_dir_idx] = config_map::flip_motor_dir[data.hip_flip_motor_dir];
 
         get_section_key(ini,"Exo","kneeFlipMotorDir",buffer,buffer_len);
         data.knee_flip_motor_dir = buffer;
-        config_to_send[config_defs::knee_flip_motor_dir_idx] = config_map::flip_motor_dir.at(data.knee_flip_motor_dir);
+        config_to_send[config_defs::knee_flip_motor_dir_idx] = config_map::flip_motor_dir[data.knee_flip_motor_dir];
         
         get_section_key(ini,"Exo","ankleFlipMotorDir",buffer,buffer_len);
         data.ankle_flip_motor_dir = buffer;
-        config_to_send[config_defs::ankle_flip_motor_dir_idx] = config_map::flip_motor_dir.at(data.ankle_flip_motor_dir);
+        config_to_send[config_defs::ankle_flip_motor_dir_idx] = config_map::flip_motor_dir[data.ankle_flip_motor_dir];
 
         get_section_key(ini,"Exo","elbowFlipMotorDir",buffer,buffer_len);
         data.elbow_flip_motor_dir = buffer;
-        config_to_send[config_defs::elbow_flip_motor_dir_idx] = config_map::flip_motor_dir.at(data.elbow_flip_motor_dir);
+        config_to_send[config_defs::elbow_flip_motor_dir_idx] = config_map::flip_motor_dir[data.elbow_flip_motor_dir];
 
         get_section_key(ini,"Exo","arm_1FlipMotorDir",buffer,buffer_len);
         data.arm_1_flip_motor_dir = buffer;
-        config_to_send[config_defs::arm_1_flip_motor_dir_idx] = config_map::flip_motor_dir.at(data.arm_1_flip_motor_dir);
+        config_to_send[config_defs::arm_1_flip_motor_dir_idx] = config_map::flip_motor_dir[data.arm_1_flip_motor_dir];
 
         get_section_key(ini,"Exo","arm_2FlipMotorDir",buffer,buffer_len);
         data.arm_2_flip_motor_dir = buffer;
-        config_to_send[config_defs::arm_2_flip_motor_dir_idx] = config_map::flip_motor_dir.at(data.arm_2_flip_motor_dir);
+        config_to_send[config_defs::arm_2_flip_motor_dir_idx] = config_map::flip_motor_dir[data.arm_2_flip_motor_dir];
 
         //--------------------------------------------------------
 		
         get_section_key(ini,"Exo","hipFlipTorqueDir",buffer,buffer_len);
         data.hip_flip_torque_dir = buffer;
-        config_to_send[config_defs::hip_flip_torque_dir_idx] = config_map::flip_torque_dir.at(data.hip_flip_torque_dir);
+        config_to_send[config_defs::hip_flip_torque_dir_idx] = config_map::flip_torque_dir[data.hip_flip_torque_dir];
 
         get_section_key(ini,"Exo","kneeFlipTorqueDir",buffer,buffer_len);
         data.knee_flip_torque_dir = buffer;
-        config_to_send[config_defs::knee_flip_torque_dir_idx] = config_map::flip_torque_dir.at(data.knee_flip_torque_dir);
+        config_to_send[config_defs::knee_flip_torque_dir_idx] = config_map::flip_torque_dir[data.knee_flip_torque_dir];
         
         get_section_key(ini,"Exo","ankleFlipTorqueDir",buffer,buffer_len);
         data.ankle_flip_torque_dir = buffer;
-        config_to_send[config_defs::ankle_flip_torque_dir_idx] = config_map::flip_torque_dir.at(data.ankle_flip_torque_dir);
+        config_to_send[config_defs::ankle_flip_torque_dir_idx] = config_map::flip_torque_dir[data.ankle_flip_torque_dir];
 
         get_section_key(ini,"Exo","elbowFlipTorqueDir",buffer,buffer_len);
         data.elbow_flip_torque_dir = buffer;
-        config_to_send[config_defs::elbow_flip_torque_dir_idx] = config_map::flip_torque_dir.at(data.elbow_flip_torque_dir);
+        config_to_send[config_defs::elbow_flip_torque_dir_idx] = config_map::flip_torque_dir[data.elbow_flip_torque_dir];
 
         get_section_key(ini,"Exo","arm_1FlipTorqueDir",buffer,buffer_len);
         data.arm_1_flip_torque_dir = buffer;
-        config_to_send[config_defs::arm_1_flip_torque_dir_idx] = config_map::flip_torque_dir.at(data.arm_1_flip_torque_dir);
+        config_to_send[config_defs::arm_1_flip_torque_dir_idx] = config_map::flip_torque_dir[data.arm_1_flip_torque_dir];
 
         get_section_key(ini,"Exo","arm_2FlipTorqueDir",buffer,buffer_len);
         data.arm_2_flip_torque_dir = buffer;
-        config_to_send[config_defs::arm_2_flip_torque_dir_idx] = config_map::flip_torque_dir.at(data.arm_2_flip_torque_dir);
+        config_to_send[config_defs::arm_2_flip_torque_dir_idx] = config_map::flip_torque_dir[data.arm_2_flip_torque_dir];
 
         //--------------------------------------------------------
 
         get_section_key(ini,"Exo","hipFlipAngleDir",buffer,buffer_len);
         data.hip_flip_angle_dir = buffer;
-        config_to_send[config_defs::hip_flip_angle_dir_idx] = config_map::flip_angle_dir.at(data.hip_flip_angle_dir);
+        config_to_send[config_defs::hip_flip_angle_dir_idx] = config_map::flip_angle_dir[data.hip_flip_angle_dir];
 
         get_section_key(ini,"Exo","kneeFlipAngleDir",buffer,buffer_len);
         data.knee_flip_angle_dir = buffer;
-        config_to_send[config_defs::knee_flip_angle_dir_idx] = config_map::flip_angle_dir.at(data.knee_flip_angle_dir);
+        config_to_send[config_defs::knee_flip_angle_dir_idx] = config_map::flip_angle_dir[data.knee_flip_angle_dir];
 
         get_section_key(ini,"Exo","ankleFlipAngleDir",buffer,buffer_len);
         data.ankle_flip_angle_dir = buffer;
-        config_to_send[config_defs::ankle_flip_angle_dir_idx] = config_map::flip_angle_dir.at(data.ankle_flip_angle_dir);
+        config_to_send[config_defs::ankle_flip_angle_dir_idx] = config_map::flip_angle_dir[data.ankle_flip_angle_dir];
 
         get_section_key(ini,"Exo","elbowFlipAngleDir",buffer,buffer_len);
         data.elbow_flip_angle_dir = buffer;
-        config_to_send[config_defs::elbow_flip_angle_dir_idx] = config_map::flip_angle_dir.at(data.elbow_flip_angle_dir);
+        config_to_send[config_defs::elbow_flip_angle_dir_idx] = config_map::flip_angle_dir[data.elbow_flip_angle_dir];
 
         get_section_key(ini,"Exo","arm_1FlipAngleDir",buffer,buffer_len);
         data.arm_1_flip_angle_dir = buffer;
-        config_to_send[config_defs::arm_1_flip_angle_dir_idx] = config_map::flip_angle_dir.at(data.arm_1_flip_angle_dir);
+        config_to_send[config_defs::arm_1_flip_angle_dir_idx] = config_map::flip_angle_dir[data.arm_1_flip_angle_dir];
 
         get_section_key(ini,"Exo","arm_2FlipAngleDir",buffer,buffer_len);
         data.arm_2_flip_angle_dir = buffer;
-        config_to_send[config_defs::arm_2_flip_angle_dir_idx] = config_map::flip_angle_dir.at(data.arm_2_flip_angle_dir);
+        config_to_send[config_defs::arm_2_flip_angle_dir_idx] = config_map::flip_angle_dir[data.arm_2_flip_angle_dir];
 
         //--------------------------------------------------------
 		

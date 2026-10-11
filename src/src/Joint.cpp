@@ -597,6 +597,12 @@ HipJoint::HipJoint(config_defs::joint_id id, ExoData* exo_data)
                 #endif
                 HipJoint::set_motor(new AK60v3(id, exo_data, _Joint::get_motor_enable_pin(id, exo_data)));
                 break;
+            case (uint8_t)config_defs::motor::AK70v3:
+                #ifdef JOINT_DEBUG
+                    logger::println("AK70v3");
+                #endif
+                HipJoint::set_motor(new AK70v3(id, exo_data, _Joint::get_motor_enable_pin(id, exo_data)));
+                break;
             case (uint8_t)config_defs::motor::AK45_36:
                 #ifdef JOINT_DEBUG
                     logger::println("AK45_36");
@@ -667,13 +673,14 @@ void HipJoint::run_joint()
         }
     }
 
-    // Boolean to check if the motor is an AK60v3.
-    bool is_AK60v3 = (_joint_data->motor.motor_type == (uint8_t)config_defs::motor::AK60v3);
+    // V3 motors enable automatically and use the extended CAN protocol.
+    bool is_v3_motor = (_joint_data->motor.motor_type == (uint8_t)config_defs::motor::AK60v3) ||
+        (_joint_data->motor.motor_type == (uint8_t)config_defs::motor::AK70v3);
 
     //Enable or disable the motor.
     _motor->on_off();
-    if (!is_AK60v3) {
-        // The AK60v3 enables automatically and does not expect an enable command.
+    if (!is_v3_motor) {
+        // V3 motors enable automatically and do not expect an enable command.
         // The other AK motors do require the enable command to be sent.
         _motor->enable();
     }
@@ -820,6 +827,12 @@ KneeJoint::KneeJoint(config_defs::joint_id id, ExoData* exo_data)
                 #endif
                 KneeJoint::set_motor(new AK60v3(id, exo_data, _Joint::get_motor_enable_pin(id, exo_data)));
                 break;
+            case (uint8_t)config_defs::motor::AK70v3:
+                #ifdef JOINT_DEBUG
+                    logger::println("AK70v3");
+                #endif
+                KneeJoint::set_motor(new AK70v3(id, exo_data, _Joint::get_motor_enable_pin(id, exo_data)));
+                break;
             case (uint8_t)config_defs::motor::AK45_36:
                 #ifdef JOINT_DEBUG
                     logger::println("AK45_36");
@@ -893,13 +906,14 @@ void KneeJoint::run_joint()
         }
     }
 
-    // Boolean to check if the motor is an AK60v3.
-    bool is_AK60v3 = (_joint_data->motor.motor_type == (uint8_t)config_defs::motor::AK60v3);
+    // V3 motors enable automatically and use the extended CAN protocol.
+    bool is_v3_motor = (_joint_data->motor.motor_type == (uint8_t)config_defs::motor::AK60v3) ||
+        (_joint_data->motor.motor_type == (uint8_t)config_defs::motor::AK70v3);
 
     //Enable or disable the motor.
     _motor->on_off();
-    if (!is_AK60v3) {
-        // The AK60v3 enables automatically and does not expect an enable command.
+    if (!is_v3_motor) {
+        // V3 motors enable automatically and do not expect an enable command.
         // The other AK motors do require the enable command to be sent.
         _motor->enable();
     }
@@ -1036,6 +1050,12 @@ AnkleJoint::AnkleJoint(config_defs::joint_id id, ExoData* exo_data)
                 #endif
                 AnkleJoint::set_motor(new AK60v3(id, exo_data, _Joint::get_motor_enable_pin(id, exo_data)));
                 break;
+            case (uint8_t)config_defs::motor::AK70v3:
+                #ifdef JOINT_DEBUG
+                    logger::println("AK70v3");
+                #endif
+                AnkleJoint::set_motor(new AK70v3(id, exo_data, _Joint::get_motor_enable_pin(id, exo_data)));
+                break;
             case (uint8_t)config_defs::motor::AK45_36:
                 #ifdef JOINT_DEBUG
                     logger::println("AK45_36");
@@ -1130,13 +1150,14 @@ void AnkleJoint::run_joint()
         }
     }
 
-    // Boolean to check if the motor is an AK60v3.
-    bool is_AK60v3 = (_joint_data->motor.motor_type == (uint8_t)config_defs::motor::AK60v3);
+    // V3 motors enable automatically and use the extended CAN protocol.
+    bool is_v3_motor = (_joint_data->motor.motor_type == (uint8_t)config_defs::motor::AK60v3) ||
+        (_joint_data->motor.motor_type == (uint8_t)config_defs::motor::AK70v3);
 
     //Enable or disable the motor.
     _motor->on_off();
-    if (!is_AK60v3) {
-        // The AK60v3 enables automatically and does not expect an enable command.
+    if (!is_v3_motor) {
+        // V3 motors enable automatically and do not expect an enable command.
         // The other AK motors do require the enable command to be sent.
         _motor->enable();
     }
@@ -1284,6 +1305,12 @@ ElbowJoint::ElbowJoint(config_defs::joint_id id, ExoData* exo_data)
                 #endif
                 ElbowJoint::set_motor(new AK60v3(id, exo_data, _Joint::get_motor_enable_pin(id, exo_data)));
                 break;
+            case (uint8_t)config_defs::motor::AK70v3:
+                #ifdef JOINT_DEBUG
+                    logger::println("AK70v3");
+                #endif
+                ElbowJoint::set_motor(new AK70v3(id, exo_data, _Joint::get_motor_enable_pin(id, exo_data)));
+                break;
             case (uint8_t)config_defs::motor::AK45_36:
                 #ifdef JOINT_DEBUG
                     logger::println("AK45_36");
@@ -1366,13 +1393,14 @@ void ElbowJoint ::run_joint()
         }
     }
 
-    // Boolean to check if the motor is an AK60v3.
-    bool is_AK60v3 = (_joint_data->motor.motor_type == (uint8_t)config_defs::motor::AK60v3);
+    // V3 motors enable automatically and use the extended CAN protocol.
+    bool is_v3_motor = (_joint_data->motor.motor_type == (uint8_t)config_defs::motor::AK60v3) ||
+        (_joint_data->motor.motor_type == (uint8_t)config_defs::motor::AK70v3);
 
     //Enable or disable the motor.
     _motor->on_off();
-    if (!is_AK60v3) {
-        // The AK60v3 enables automatically and does not expect an enable command.
+    if (!is_v3_motor) {
+        // V3 motors enable automatically and do not expect an enable command.
         // The other AK motors do require the enable command to be sent.
         _motor->enable();
     }
@@ -1468,6 +1496,9 @@ Arm1Joint::Arm1Joint(config_defs::joint_id id, ExoData* exo_data)
             case (uint8_t)config_defs::motor::AK60v3:
                 Arm1Joint::set_motor(new AK60v3(id, exo_data, _Joint::get_motor_enable_pin(id, exo_data)));
                 break;
+            case (uint8_t)config_defs::motor::AK70v3:
+                Arm1Joint::set_motor(new AK70v3(id, exo_data, _Joint::get_motor_enable_pin(id, exo_data)));
+                break;
             case (uint8_t)config_defs::motor::AK45_36:
                 Arm1Joint::set_motor(new AK45_36(id, exo_data, _Joint::get_motor_enable_pin(id, exo_data)));
                 break;
@@ -1511,10 +1542,11 @@ void Arm1Joint::run_joint()
         }
     }
 
-    bool is_AK60v3 = (_joint_data->motor.motor_type == (uint8_t)config_defs::motor::AK60v3);
+    bool is_v3_motor = (_joint_data->motor.motor_type == (uint8_t)config_defs::motor::AK60v3) ||
+        (_joint_data->motor.motor_type == (uint8_t)config_defs::motor::AK70v3);
 
     _motor->on_off();
-    if (!is_AK60v3)
+    if (!is_v3_motor)
     {
         _motor->enable();
     }
@@ -1586,6 +1618,9 @@ Arm2Joint::Arm2Joint(config_defs::joint_id id, ExoData* exo_data)
             case (uint8_t)config_defs::motor::AK60v3:
                 Arm2Joint::set_motor(new AK60v3(id, exo_data, _Joint::get_motor_enable_pin(id, exo_data)));
                 break;
+            case (uint8_t)config_defs::motor::AK70v3:
+                Arm2Joint::set_motor(new AK70v3(id, exo_data, _Joint::get_motor_enable_pin(id, exo_data)));
+                break;
             case (uint8_t)config_defs::motor::AK45_36:
                 Arm2Joint::set_motor(new AK45_36(id, exo_data, _Joint::get_motor_enable_pin(id, exo_data)));
                 break;
@@ -1629,10 +1664,11 @@ void Arm2Joint::run_joint()
         }
     }
 
-    bool is_AK60v3 = (_joint_data->motor.motor_type == (uint8_t)config_defs::motor::AK60v3);
+    bool is_v3_motor = (_joint_data->motor.motor_type == (uint8_t)config_defs::motor::AK60v3) ||
+        (_joint_data->motor.motor_type == (uint8_t)config_defs::motor::AK70v3);
 
     _motor->on_off();
-    if (!is_AK60v3)
+    if (!is_v3_motor)
     {
         _motor->enable();
     }

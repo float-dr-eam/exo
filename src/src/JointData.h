@@ -38,6 +38,19 @@ class JointData {
          * @param configuration array
          */
         void reconfigure(uint8_t* config_to_send);
+
+        void configure_torque_sensor(const uint8_t* config_to_send);
+
+        motor_feedback::TorqueSource telemetry_torque_source(uint32_t now_us) const
+        {
+            return motor_feedback::torque_source(is_used, use_torque_sensor, motor.torque_feedback.fresh(now_us));
+        }
+
+        float telemetry_torque(uint32_t now_us) const
+        {
+            return motor_feedback::select_torque(telemetry_torque_source(now_us),
+                controller.filtered_torque_reading, motor.torque_feedback.smoothed, motor.gearing);
+        }
         
         config_defs::joint_id id;       /**< Id of the joint */
         MotorData motor;                /**< Data for the motor attached to the joint */
@@ -46,6 +59,7 @@ class JointData {
         bool is_left;                   /**< If the leg is left */
         bool flip_direction;            /**< If true, invert the sign of the torque readings for the current joint (for example, left ankle) */
         bool is_used;                   /**< Stores if the joint is used, joint is skipped if it is not used */
+        bool use_torque_sensor = false;  /**< Parsed use-torque-sensor flag; independent of motor direction. */
         bool calibrate_torque_sensor;   /**< Flag for if we should calibrate the torque sensor. */ 
         bool calibrate_angle_sensor;    /**< Flag for if we should calibrate the angle sensor. */
         

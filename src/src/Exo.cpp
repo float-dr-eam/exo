@@ -9,6 +9,7 @@
 #include "UART_msg_t.h"
 #include "uart_commands.h"
 #include "Logger.h"
+#include "RuntimeDiagnostics.h"
 
 //#define EXO_DEBUG  //Uncomment if you want the debug statements to print to serial monitor
 
@@ -38,6 +39,9 @@ Exo::Exo(ExoData* exo_data)
     #endif
 
     pinMode(logic_micro_pins::motor_stop_pin,INPUT_PULLUP);
+    #if SYNC_LED_AS_HEARTBEAT
+    pinMode(LED_BUILTIN, OUTPUT);
+    #endif
     
     #ifdef EXO_DEBUG
         logger::println("Exo :: Constructor : motor_stop_pin Mode set");
@@ -72,8 +76,9 @@ bool Exo::run()
         #endif
 
         //Check if we should update the sync LED and record the LED on/off state.
+        #if !SYNC_LED_AS_HEARTBEAT
         data->sync_led_state = sync_led.handler();
-        bool trial_running = sync_led.get_is_blinking();
+        #endif
         
         //Check the estop
         data->estop = 0;    // By default, the estop functionality is disabled. To enable it, comment this line out and uncomment the line below.
@@ -118,6 +123,33 @@ bool Exo::run()
             rt_delta_t = 0;
         }
 
+        // Blink only after the whole control/communication pass completes.
+        #if SYNC_LED_AS_HEARTBEAT
+        data->sync_led_state = sync_led.heartbeat(millis());
+        digitalWrite(LED_BUILTIN, data->sync_led_state ? HIGH : LOW);
+        #endif
+        #if RUNTIME_DIAGNOSTICS
+        static uint32_t cycles = 0, last_print_ms = 0;
+        ++cycles;
+        const uint32_t now_ms = millis();
+        if (uint32_t(now_ms - last_print_ms) >= 1000)
+        {
+            last_print_ms = now_ms;
+            const auto stats = real_time_i2c::stats();
+            runtime_diagnostics::print("[T] ms=%lu run=%lu st=%u tx=%lu fail=%lu pack=%lu us=%lu max=%lu err=%u\n",
+                (unsigned long)now_ms, (unsigned long)cycles, data->get_status(),
+                (unsigned long)stats.tx_ok, (unsigned long)stats.tx_failed, (unsigned long)stats.pack_failed,
+                (unsigned long)stats.last_tx_us, (unsigned long)stats.max_tx_us, stats.last_tx_error);
+            const uint32_t now_us = micros();
+            for (const MotorData* motor : {&data->right_side.hip.motor, &data->left_side.hip.motor})
+            {
+                const long age_ms = motor->torque_feedback.received ? long(uint32_t(now_us - motor->torque_feedback.last_us) / 1000) : -1;
+                runtime_diagnostics::print("[M%u] seq=%lu age=%ld P=%.4f V=%.3f I=%.3f est=%.3f\n",
+                    uint8_t(motor->id), (unsigned long)motor->torque_feedback.sequence, age_ms,
+                    motor->p, motor->v, motor->i, motor->torque_feedback.smoothed * motor->gearing);
+            }
+        }
+        #endif
         delta_t = 0;
         return true;
     }

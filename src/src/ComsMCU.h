@@ -18,6 +18,7 @@
 #include "ExoData.h"
 #include "BleMessageQueue.h"
 #include "ParamUpdateValidation.h"
+#include "HeartbeatClock.h"
 
 /**
  * @brief ComsMCU class. 
@@ -65,7 +66,9 @@ class ComsMCU
          * 
          */
         void handle_errors();
+        void completed_loop();
     private:
+        HeartbeatClock _loop_heartbeat;
         /**
          * @brief Pulses the power LED to indicate a valid Real Time connection
          * 

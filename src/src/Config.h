@@ -28,6 +28,9 @@
 	#define RESISTOR_1 46700 //Set it to the measured resistance of R1 on the OpenExo Board 0.5.1 Mark 3, and update the volt_sense pin mapping in Board.h
 	#define RESISTOR_2 4670 //Set it to the measured resistance of R2 on the OpenExo Board 0.5.1 Mark 3, and update the volt_sense pin mapping in Board.h
     #define REAL_TIME_I2C 1
+    // Breadboard diagnostics. Set SYNC_LED_AS_HEARTBEAT=0 to restore optical sync.
+    #define SYNC_LED_AS_HEARTBEAT 1
+    #define RUNTIME_DIAGNOSTICS 1
     #define LOOP_FREQ_HZ 500
     #define LOOP_TIME_TOLERANCE 0.1 
     

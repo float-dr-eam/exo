@@ -1,86 +1,116 @@
 #include "RealTimeI2C.h"
-
 #include "Config.h"
-#include "Utilities.h"
 #include "Logger.h"
 #include <Wire.h>
+#include <string.h>
+#if defined(ARDUINO_ARDUINO_NANO33BLE)
+#include <mbed.h>
+#endif
 
-//#define RT_I2C_DEBUG 1
-
-#define FIXED_POINT_FACTOR 100
-
-#if defined(ARDUINO_TEENSY36)  || defined(ARDUINO_TEENSY41)
+#if defined(ARDUINO_TEENSY36) || defined(ARDUINO_TEENSY41)
     #define HOST 1
     #if BOARD_VERSION == AK_Board_V0_3
-    #define MY_WIRE Wire1
-    #else 
-    #define MY_WIRE Wire
+        #define MY_WIRE Wire1
+    #else
+        #define MY_WIRE Wire
     #endif
-#else if defined(ARDUINO_ARDUINO_NANO33BLE)
+#elif defined(ARDUINO_ARDUINO_NANO33BLE)
     #define HOST 0
     #define MY_WIRE Wire
 #endif
 
 #define RT_I2C_ADDR 0x02
-#define RT_I2C_REG 0x02
+static bool new_bytes = false;
+static uint8_t received_bytes = 0;
+static uint8_t byte_buffer[real_time_packet::max_bytes] = {0};
+static real_time_i2c::Stats transport_stats;
 
-static volatile bool new_bytes = false;
-static const int byte_buffer_len = rt_data::len * sizeof(float)/sizeof(short int) + 2;
-static uint8_t* const byte_buffer = new uint8_t(byte_buffer_len);
-static float* float_values = new float(rt_data::len);
-
-static uint8_t _packed_len(uint8_t len)
+// Nano Wire calls onReceive from its Mbed I2CSlave thread. Protect both
+// publication and consumption, including pending/length/counters.
+static void lock_packet()
 {
-    uint8_t packed_len = 0;
-    packed_len += (float)len * (sizeof(float)/sizeof(short int));
-    packed_len += 2; //Preamble 
-    return packed_len;
+    #if defined(ARDUINO_ARDUINO_NANO33BLE)
+    core_util_critical_section_enter();
+    #endif
+}
+static void unlock_packet()
+{
+    #if defined(ARDUINO_ARDUINO_NANO33BLE)
+    core_util_critical_section_exit();
+    #endif
 }
 
-static void _pack(uint8_t msg_id, uint8_t len, float *data, uint8_t *data_to_pack)
+real_time_i2c::Stats real_time_i2c::stats()
 {
-    //Pack metadata
-    data_to_pack[0] = msg_id;
-    data_to_pack[1] = len + 2;
-    
-    //Convert float array to short int array
-    uint8_t _num_bytes = sizeof(float)/sizeof(short int);
-    uint8_t buf[_num_bytes];
-    for (int i=0; i<len; i++)
-    {
-        utils::float_to_short_fixed_point_bytes(data[i], buf, FIXED_POINT_FACTOR);
-        uint8_t _offset = (2) + _num_bytes*i;
-        memcpy((data_to_pack + _offset), buf, _num_bytes);
-    }
+    lock_packet();
+    const Stats result = transport_stats;
+    unlock_packet();
+    return result;
 }
 
 void real_time_i2c::msg(float* data, int len)
 {
-    const uint8_t packed_len = _packed_len(len);
-    uint8_t bytes[packed_len];
-    _pack((uint8_t)RT_I2C_REG, len, data, bytes);
-
-    #if defined(ARDUINO_TEENSY36) || defined(ARDUINO_TEENSY41)
+    if (len <= 0 || len > rt_data::len)
+        return;
+    uint8_t bytes[real_time_packet::max_bytes];
+    const size_t packed_len = real_time_packet::pack(data, uint8_t(len), bytes);
+    if (!packed_len)
+    {
+        ++transport_stats.pack_failed;
+        return;
+    }
+    #if HOST
+        const uint32_t begin_us = micros();
         MY_WIRE.beginTransmission(RT_I2C_ADDR);
-        MY_WIRE.send(bytes, packed_len);
-        MY_WIRE.endTransmission();
+        const size_t written = MY_WIRE.write(bytes, packed_len);
+        const uint8_t error = MY_WIRE.endTransmission();
+        transport_stats.last_tx_us = uint32_t(micros() - begin_us);
+        if (transport_stats.last_tx_us > transport_stats.max_tx_us)
+            transport_stats.max_tx_us = transport_stats.last_tx_us;
+        transport_stats.last_tx_error = error;
+        if (written == packed_len && error == 0)
+            ++transport_stats.tx_ok;
+        else
+            ++transport_stats.tx_failed;
     #endif
 }
 
 #if defined(ARDUINO_ARDUINO_NANO33BLE)
-//Warning: This is an interrupt and needs to be kept as short as possible. (NO SERIAL PRINTS)
-//Also, any variables that are stored outside of its scope must be marked volatile and need to have their concurrency managed
 static void on_receive(int byte_len)
 {
-    if (byte_len != byte_buffer_len) 
+    // Drain at most the bytes already buffered; no unbounded drain loop.
+    if (byte_len < 4 || byte_len > int(real_time_packet::max_bytes) || (byte_len % 2))
     {
+        const int pending = MY_WIRE.available();
+        for (int i = 0; i < pending; ++i)
+            MY_WIRE.read();
+        lock_packet();
+        ++transport_stats.invalid;
+        unlock_packet();
         return;
     }
-    for (int i=0; i<byte_len; i++)
+    uint8_t incoming[real_time_packet::max_bytes];
+    for (int i = 0; i < byte_len; ++i)
     {
-        byte_buffer[i] = MY_WIRE.read();
+        if (!MY_WIRE.available())
+        {
+            lock_packet();
+            ++transport_stats.invalid;
+            unlock_packet();
+            return;
+        }
+        incoming[i] = uint8_t(MY_WIRE.read());
     }
+    const uint32_t arrival_ms = millis();
+    lock_packet();
+    if (new_bytes)
+        ++transport_stats.overwritten;
+    memcpy(byte_buffer, incoming, byte_len);
+    received_bytes = uint8_t(byte_len);
     new_bytes = true;
+    ++transport_stats.rx_packets;
+    transport_stats.last_rx_ms = arrival_ms;
+    unlock_packet();
 }
 #endif
 
@@ -94,58 +124,29 @@ void real_time_i2c::init()
     #endif
 }
 
-bool real_time_i2c::poll(float* pack_array) 
+bool real_time_i2c::poll(float* pack_array, uint8_t* sample_count)
 {
-    #if RT_I2C_DEBUG
-        logger::println("real_time_i2c::poll()->Start");
-    #endif
-
+    uint8_t buff[real_time_packet::max_bytes];
+    lock_packet();
     if (!new_bytes)
     {
-        #if RT_I2C_DEBUG
-            logger::println("real_time_i2c::poll()->End (no new bytes)");
-        #endif
+        unlock_packet();
         return false;
     }
-
-    noInterrupts(); 
-    const uint8_t len = byte_buffer[1];
-    uint8_t buff[byte_buffer_len];
-    memcpy(buff, byte_buffer, byte_buffer_len);
+    const uint8_t length = received_bytes;
+    memcpy(buff, byte_buffer, length);
     new_bytes = false;
-    interrupts();
+    unlock_packet();
 
-    #if RT_I2C_DEBUG
-        logger::print("real_time_i2c::poll()->Done copying bytes, len: ");
-        logger::print(len);
-        logger::println();
-    #endif
-
-    for (int i=0; i<(len); i++)
+    uint8_t count = 0;
+    if (!real_time_packet::unpack(buff, length, pack_array, count))
     {
-        uint8_t data_offset = (2) + (i*2); //Preamble plus i * sizeof(float)/sizeof(short int)
-        float tmp = 0;
-        utils::short_fixed_point_bytes_to_float((uint8_t*)(buff+data_offset), &tmp, FIXED_POINT_FACTOR);
-        pack_array[i] =  tmp;
-
-        #if RT_I2C_DEBUG
-            logger::print("real_time_i2c::poll()->i: ");
-            logger::print(i);
-            logger::print(" data_offset: ");
-            logger::print(data_offset);
-            logger::print(" buff[data_offset]: ");
-            logger::print(buff[data_offset]);
-            logger::print(" buff[data_offset+1]: ");
-            logger::print(buff[data_offset+1]);
-            logger::print(" tmp: ");
-            logger::print(tmp);
-            logger::print("\n");
-        #endif
+        lock_packet();
+        ++transport_stats.invalid;
+        unlock_packet();
+        return false;
     }
-    
-
-    #if RT_I2C_DEBUG
-        logger::println("real_time_i2c::poll()->End");
-    #endif
+    if (sample_count)
+        *sample_count = count;
     return true;
 }

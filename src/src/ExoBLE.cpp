@@ -321,11 +321,13 @@ bool ExoBLE::handle_updates()
     return ble_queue::size();
 }
 
-void ExoBLE::send_message(BleMessage &msg)
+bool ExoBLE::send_message(BleMessage &msg)
 {
+    if (msg.expecting < 0 || msg.expecting > _max_size)
+        return false;
     if (!this->_connected)
     {
-        return; /* Don't bother sending anything if no one is listening */
+        return false; /* Don't bother sending anything if no one is listening */
     }
 
     #if EXOBLE_DEBUG
@@ -338,7 +340,16 @@ void ExoBLE::send_message(BleMessage &msg)
 
     int bytes_to_send = _ble_parser.package_raw_data(buffer, msg);
 
-    _gatt_db.TXChar.writeValue(buffer, bytes_to_send);
+    const uint32_t begin_us = micros();
+    const bool sent = _gatt_db.TXChar.writeValue(buffer, bytes_to_send);
+    last_notify_us = uint32_t(micros() - begin_us);
+    if (last_notify_us > max_notify_us)
+        max_notify_us = last_notify_us;
+    if (sent)
+        ++notifications_ok;
+    else
+        ++notifications_failed;
+    return sent;
 }
 
 void ExoBLE::send_error(int error_code, int joint_id)

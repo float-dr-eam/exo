@@ -98,7 +98,7 @@ int BleParser::package_raw_data(byte *buffer, BleMessage &msg)
     #endif
 
     //Size must be declared at initialization because of itoa()
-    char cBuffer[_maxChars] = {0};
+    char cBuffer[_maxChars + 1] = {0};
     int buffer_index = 0;
     buffer[buffer_index++] = _start_char;
     buffer[buffer_index++] = msg.command;
@@ -112,7 +112,9 @@ int BleParser::package_raw_data(byte *buffer, BleMessage &msg)
         double data_to_send = (double)msg.data[i];
 
         //Send as Int to reduce bytes being sent
-        int modData = int(data_to_send * 100);
+        // Round the fixed point value once; truncating a decoded float such
+        // as 1.43 would otherwise send 142 instead of 143 on the BLE hop.
+        int modData = int(round(data_to_send * 100));
         int cLength = utils::get_char_length(modData);
        
         if (cLength > _maxChars)

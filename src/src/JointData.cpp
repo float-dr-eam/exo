@@ -17,6 +17,7 @@ JointData::JointData(config_defs::joint_id id, uint8_t* config_to_send, float jo
     
     //Set all the data based on the id and configuration
     this->id = id;
+    configure_torque_sensor(config_to_send);
     
     this->torque_reading = 0;
     this->is_left = ((uint8_t)this->id & (uint8_t)config_defs::joint_id::left) == (uint8_t)config_defs::joint_id::left;
@@ -209,6 +210,7 @@ JointData::JointData(config_defs::joint_id id, uint8_t* config_to_send, float jo
 
 void JointData::reconfigure(uint8_t* config_to_send) 
 {
+    configure_torque_sensor(config_to_send);
     switch ((uint8_t)this->id & (~(uint8_t)config_defs::joint_id::left & ~(uint8_t)config_defs::joint_id::right))  //Use the id with the side masked out.
     {
         case (uint8_t)config_defs::joint_id::hip:
@@ -329,3 +331,21 @@ void JointData::reconfigure(uint8_t* config_to_send)
     motor.reconfigure(config_to_send);
     controller.reconfigure(config_to_send);
 };
+
+void JointData::configure_torque_sensor(const uint8_t* config_to_send)
+{
+    const uint8_t type = uint8_t(id) & ~(uint8_t(config_defs::joint_id::left) | uint8_t(config_defs::joint_id::right));
+    int index = -1;
+    switch (type)
+    {
+        case uint8_t(config_defs::joint_id::hip): index = config_defs::hip_use_torque_sensor_idx; break;
+        case uint8_t(config_defs::joint_id::knee): index = config_defs::knee_use_torque_sensor_idx; break;
+        case uint8_t(config_defs::joint_id::ankle): index = config_defs::ankle_use_torque_sensor_idx; break;
+        case uint8_t(config_defs::joint_id::elbow): index = config_defs::elbow_use_torque_sensor_idx; break;
+        case uint8_t(config_defs::joint_id::arm_1): index = config_defs::arm_1_use_torque_sensor_idx; break;
+        case uint8_t(config_defs::joint_id::arm_2): index = config_defs::arm_2_use_torque_sensor_idx; break;
+    }
+    use_torque_sensor = index >= 0 && config_to_send[index] == uint8_t(config_defs::use_torque_sensor::yes);
+    if (!use_torque_sensor)
+        calibrate_torque_sensor = false;
+}

@@ -36,6 +36,7 @@
 #include "Arduino.h"
 #include "Board.h"
 #include "config.h"
+#include "HeartbeatClock.h"
 //#include "IntervalTimer.h"
 
 //Define the on and off state of the LED. This is handy for if you are using a P Channel MOSFET where low is on.
@@ -83,6 +84,7 @@ class SyncLed
      * @return state of the LED
      */
   	bool handler();  
+    bool heartbeat(uint32_t now_ms);
     
     /**
      * @brief Allows you to change the default state on the fly. Primarily used with digital pin _led_default_state_pin.
@@ -133,6 +135,7 @@ class SyncLed
     bool _is_blinking;                          /**< True while the system is blinking. */
     
     int _pin;                                   /**< Pin the LED is on. */
+    HeartbeatClock _heartbeat;
   	int _default_led_state;                     /**< Default LED state */
     int _led_default_state_pin;                 /**< Pin for external switch for setting LED state -1 if not used. */
   	

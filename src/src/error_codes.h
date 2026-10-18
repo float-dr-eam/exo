@@ -20,7 +20,18 @@ enum ErrorCodes : int
     TRACKING_ERROR,
     MOTOR_TIMEOUT_ERROR,
 
-    ERROR_CODE_LENGTH //This must be the last element
+    ERROR_CODE_LENGTH, //End of the errors polled through error_map.
+
+    // Driver-reported faults are event-based, not entries in error_map.
+    // Keep existing OpenExo error IDs unchanged and separate from raw CAN codes.
+    MOTOR_DRIVER_OVER_TEMPERATURE_ERROR = 0x101,
+    MOTOR_DRIVER_OVER_CURRENT_ERROR,
+    MOTOR_DRIVER_OVER_VOLTAGE_ERROR,
+    MOTOR_DRIVER_UNDER_VOLTAGE_ERROR,
+    MOTOR_DRIVER_ENCODER_ERROR,
+    MOTOR_DRIVER_MOSFET_OVER_TEMPERATURE_ERROR,
+    MOTOR_DRIVER_STALL_ERROR,
+    MOTOR_DRIVER_UNKNOWN_ERROR = 0x10F //Must fit UART's int16 fixed point (scale 100).
 };
 
 #endif //ERROR_CODES_H

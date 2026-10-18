@@ -48,18 +48,6 @@
 
 **本分支已新增 `AK70v3` 配置项；不要把 AK70-9 V3.0 配成旧款 `AK70`。**
 
-- `hip = AK70` ❌：代码里的 `AK70` 类是给**老款 AK70-10（V1.0 驱动、10:1）**用的（`Motor.h` 类注释 "AK70 V1.0"，`Motor.cpp:609` `kt = 0.13 * 10`），走**标准帧老协议**（`Motor.cpp:257`）。AK70-9 V3.0 应使用新增的 `AK70v3`，走 **V3.0 扩展帧协议**（Control Mode ID=8 力控 + Driver ID）。
-- 代码里唯一实现 V3.0 协议的是 `hip = AK60v3`，但它是按 **AK60-6（6:1）** 标定的（`Motor.cpp:623`：`_I_MAX=10.3, _V_MAX=48, kt=0.185*6`）。
-- 已核对上游 `naubiomech/OpenExo` main 分支（2026-10）：motor 枚举仍只有 `AK60/AK80/AK60v1.1/AK70/AK60v3/AK45_36/AK45_10`，**没有 AK70v3**。
-
-三条路（按推荐顺序）：
-
-| 选项 | 做法 | 适用 |
-| --- | --- | --- |
-| A. 先问官方 | 给 [naubiomech/OpenExo](https://github.com/naubiomech/OpenExo) 提 issue，问是否已有 AK70-9 V3.0 支持 | 不改代码 |
-| B. 使用已新增的 `AK70v3` 类 | 已按 `Documentation/AddingNew/AddingNewCanMotor.md` 接入枚举、映射、CAN 类、V3 扩展帧路径和全部 Joint case；参数见下表 | 正式试验 |
-| C. 临时 `hip = AK60v3` | 协议一致，可直接验证 CAN 通信与整条指令链路；但 Kt/I/V 是 6:1 电机的值，力矩标定约偏 +29%，只用于冒烟 | 首次通电自检 |
-
 新增 `AK70v3` 的参数（AK V3.0 手册 + CubeMars 规格：峰值扭矩 29.2 Nm、峰值电流 23.8 ADC、Kt 0.159 Nm/A、空载 320 rpm、`hipGearRatio` 仍填 1，9:1 计在电机类里）：
 
 | 参数 | 值 | 依据 |

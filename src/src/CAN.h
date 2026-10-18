@@ -60,9 +60,14 @@ class CAN
          */
         CAN_message_t read()
         {
-            CAN_message_t msg;
-            Can0.read(msg);
+            CAN_message_t msg = {};
+            read(msg);
             return msg;
+        }
+
+        bool read(CAN_message_t& msg)
+        {
+            return Can0.read(msg) != 0;
         }
 
     private:

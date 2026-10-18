@@ -10,7 +10,6 @@
 #include "error_codes.h"
 #include "Logger.h"
 #include "ErrorReporter.h"
-#include "error_codes.h"
 //#define MOTOR_DEBUG           //Uncomment if you want to print debug statments to the serial monitor
 
 //Arduino compiles everything in the src folder even if not included so it causes and error for the nano if this is not included.
@@ -155,30 +154,71 @@ void _CANMotor::read_data()
         CAN* can = can->getInstance();
         int direction_modifier = _motor_data->flip_direction ? -1 : 1;
 
-        CAN_message_t msg = can->read();
+        CAN_message_t msg = {};
+        if (!can->read(msg))
+            return;
 
         // Determine if the motor uses the V3 extended-frame format.
         bool is_v3_protocol = (_motor_data->motor_type == (uint8_t)config_defs::motor::AK60v3) ||
             (_motor_data->motor_type == (uint8_t)config_defs::motor::AK70v3);
-    
+
         // When the motor uses the V3 protocol
         if (is_v3_protocol) {
-            if (msg.len == 0 || !msg.flags.extended) {
+            if (msg.len != 8 || !msg.flags.extended || msg.flags.remote) {
                 return;
             }
             // AK60v3: NEW message format
             if ((msg.id & 0xFF) == uint8_t(_motor_data->id))
             {
-                uint32_t p_int = (msg.buf[0] << 8) | msg.buf[1];
-                uint32_t v_int = (msg.buf[2] << 8) | msg.buf[3];
-                uint32_t i_int = (msg.buf[4] << 8) | msg.buf[5];
-                _motor_data->p = direction_modifier * _uint_to_float(p_int, -_P_MAX, _P_MAX, 16);
-                _motor_data->v = direction_modifier * _uint_to_float(v_int, -_V_MAX, _V_MAX, 12);
-                _motor_data->i = direction_modifier * _uint_to_float(i_int, -_I_MAX, _I_MAX, 12);
+                motor_feedback::Sample sample;
+                if (!motor_feedback::decode_v3(msg.buf, _v3_feedback_profile, _motor_data->flip_direction, sample))
+                    return;
+                _motor_data->p = sample.position;
+                _motor_data->v = sample.velocity;
+                _motor_data->i = sample.current;
+
+                /*
+                考虑是非需要限幅
+                p=constrain(p * PI / 180.0f, -_P_MAX, _P_MAX);//°转为弧度
+                v=constrain(v * PI / (30.0f * 21 * 9), -_V_MAX, _V_MAX);//rpm转为弧度每秒,21是极对数，9是减速比
+                i=constrain(i, -_I_MAX, _I_MAX);
+                */
+
+
+                _motor_data->torque_feedback.update(sample.current, _motor_data->kt, micros());
+
+                // The V3 temperature field is a signed 8-bit Celsius value.
+                const int8_t temp = static_cast<int8_t>(msg.buf[6] < 128 ? msg.buf[6] : msg.buf[6] - 256);                const uint8_t error_code = msg.buf[7];
+                if (error_code != 0 && error_code != _last_driver_error_code) {
+                    logger::print("_CANMotor::read_data(): Joint: ", LogLevel::Error);
+                    logger::print(static_cast<uint8_t>(_id), LogLevel::Error);
+                    logger::print(", Driver error code: ", LogLevel::Error);
+                    logger::print(error_code, LogLevel::Error);
+                    logger::print(", Temperature: ", LogLevel::Error);
+                    logger::print(temp, LogLevel::Error);
+                    logger::println(" C", LogLevel::Error);
+                    ErrorReporter::get_instance()->report_motor_driver_error(error_code, _id);
+                }
+                // A healthy frame re-arms reporting if the fault occurs again.
+                // Do not clear unrelated system errors with a NO_ERROR report.
+                _last_driver_error_code = error_code;
+                /*温度（Temperature）为 int8 类型，范围 -20 到 127，代表驱动板温度 -20°C 到 127°C；
+                错误代码（Error code）为 uint8 类型，0 表示无故障，1 表示电机过温故障，2 表示过流故障，3 表示过压故障，4 表示欠压故障，5 表示编码器故障，6 表示 MOSFET 过温故障，7 表示电机堵转。
+                int8_t temp = msg.buf[6];
+                uint8_t error_code = msg.buf[7];
+
+                */
+                // uint32_t p_int = (msg.buf[0] << 8) | msg.buf[1];
+                // uint32_t v_int = (msg.buf[2] << 8) | msg.buf[3];
+                // uint32_t i_int = (msg.buf[4] << 8) | msg.buf[5];
+                // _motor_data->p = direction_modifier * _uint_to_float(p_int, -_P_MAX, _P_MAX, 16);
+                // _motor_data->v = direction_modifier * _uint_to_float(v_int, -_V_MAX, _V_MAX, 12);
+                // _motor_data->i = direction_modifier * _uint_to_float(i_int, -_I_MAX, _I_MAX, 12);
+
                 #ifdef MOTOR_DEBUG
                     logger::print("_CANMotor::read_data():Got data-");
                     logger::print("ID:" + String(uint32_t(_motor_data->id)) + ",");
-                    logger::print("P:"+String(_motor_data->p) + ",V:" + String(_motor_data->v) + ",I:" + String(_motor_data->i));
+                    logger::print("P:"+String(_motor_data->p) + "rad,V:" + String(_motor_data->v) + "rad/s,I:" + String(_motor_data->i) + "A");
                     logger::print("\n");
                 #endif
                 _motor_data->timeout_count = 0;
@@ -198,6 +238,7 @@ void _CANMotor::read_data()
                 _motor_data->p = direction_modifier * _uint_to_float(p_int, -_P_MAX, _P_MAX, 16);
                 _motor_data->v = direction_modifier * _uint_to_float(v_int, -_V_MAX, _V_MAX, 12);
                 _motor_data->i = direction_modifier * _uint_to_float(i_int, -_I_MAX, _I_MAX, 12);
+                _motor_data->torque_feedback.update(_motor_data->i, _motor_data->kt, micros());
                 #ifdef MOTOR_DEBUG
                     logger::print("_CANMotor::read_data():Got data-");
                     logger::print("ID:" + String(uint32_t(_motor_data->id)) + ",");
@@ -626,6 +667,7 @@ _CANMotor(id, exo_data, enable_pin)
 AK60v3::AK60v3(config_defs::joint_id id, ExoData* exo_data, int enable_pin): //Constructor: type is the motor type
 _CANMotor(id, exo_data, enable_pin)
 {
+    _v3_feedback_profile = motor_feedback::profile_for(motor_feedback::V3Model::ak60_6);
     _I_MAX = 10.3f;
     _V_MAX = 48.0f;
 
@@ -647,10 +689,11 @@ _CANMotor(id, exo_data, enable_pin)
 AK70v3::AK70v3(config_defs::joint_id id, ExoData* exo_data, int enable_pin): //Constructor: type is the motor type
 _CANMotor(id, exo_data, enable_pin)
 {
+    _v3_feedback_profile = motor_feedback::profile_for(motor_feedback::V3Model::ak70_9);
     _I_MAX = 23.8f;
-    _V_MAX = 33.5f; //320 × 2π / 60 = 33.51 rad/s
+    _V_MAX = 30.0f; //320 × 2π / 60 = 33.51 rad/s
 
-    float kt = 0.159f * 9.0f;
+    float kt = 1.0621f; //0.159f * 9.0f;
     set_Kt(kt);
     exo_data->get_joint_with(static_cast<uint8_t>(id))->motor.kt = kt;
 

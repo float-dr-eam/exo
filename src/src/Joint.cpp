@@ -76,11 +76,22 @@ _Joint::_Joint(config_defs::joint_id id, ExoData* exo_data)
 
 void _Joint::read_data()  
 {
+    _joint_data->position = _joint_data->motor.p / _joint_data->motor.gearing;
+    _joint_data->velocity = _joint_data->motor.v / _joint_data->motor.gearing;
+
+    if (!_joint_data->use_torque_sensor)
+    {
+        // Disabled sensors must never touch ADC inputs. Keep the sensor
+        // channels separate from the current estimate used for telemetry.
+        _joint_data->torque_reading = 0.0f;
+        _joint_data->torque_offset_reading = 0.0f;
+        _joint_data->torque_reading_microSD = 0.0f;
+        _joint_data->calibrate_torque_sensor = false;
+        return;
+    }
     //Read the torque sensor, and change sign based on side.
     _joint_data->torque_reading = (_joint_data->flip_direction ? -1.0 : 1.0) * _torque_sensor.read();
     
-    _joint_data->position = _joint_data->motor.p / _joint_data->motor.gearing;
-    _joint_data->velocity = _joint_data->motor.v / _joint_data->motor.gearing;
 	
 	//Read the true torque sensor offset
 	_joint_data->torque_offset_reading = _torque_sensor.readOffset();
@@ -103,7 +114,8 @@ void _Joint::check_calibration()
     // logger::print("\t");
     
     //Check if we are doing the calibration on the torque sensor
-    _joint_data->calibrate_torque_sensor = _torque_sensor.calibrate(_joint_data->calibrate_torque_sensor);
+    _joint_data->calibrate_torque_sensor = _joint_data->use_torque_sensor &&
+        _torque_sensor.calibrate(_joint_data->calibrate_torque_sensor);
     
     if(_joint_data->calibrate_torque_sensor)
     {

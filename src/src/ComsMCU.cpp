@@ -10,6 +10,7 @@
 #include "Logger.h"
 #include "ComsLed.h"
 #include "SystemReset.h"
+#include "RuntimeDiagnostics.h"
 
 #if defined(ARDUINO_ARDUINO_NANO33BLE) | defined(ARDUINO_NANO_RP2040_CONNECT)
 
@@ -34,6 +35,9 @@ ComsMCU::ComsMCU(ExoData* data, uint8_t* config_to_send):_data{data}
     // _battery->init();
     _exo_ble = new ExoBLE();
     _exo_ble->setup();
+    #if RUNTIME_DIAGNOSTICS
+    pinMode(LED_BUILTIN, OUTPUT);
+    #endif
 
     uint8_t rt_data_len = 0;
     switch (config_to_send[config_defs::exo_name_idx])
@@ -106,7 +110,9 @@ void ComsMCU::local_sample()
         del_t = 0;
     }
 
+    #if !RUNTIME_DIAGNOSTICS
     ComsLed::get_instance()->life_pulse();
+    #endif
     _maybe_system_reset();
 
     #if COMSMCU_DEBUG
@@ -159,10 +165,11 @@ void ComsMCU::update_gui()
 
     static Time_Helper* t_helper = Time_Helper::get_instance();
     static float my_mark = _data->mark;
-    static float* rt_floats = new float(rt_data::len);
+    static float rt_floats[rt_data::len] = {0};
+    uint8_t i2c_sample_count = 0;
 
     //Get real time data from ExoData and send to GUI
-    const bool new_rt_data = real_time_i2c::poll(rt_floats);
+    const bool new_rt_data = real_time_i2c::poll(rt_floats, &i2c_sample_count);
     static float del_t_no_msg = millis();
 
     if (new_rt_data || rt_data::new_rt_msg)
@@ -178,9 +185,9 @@ void ComsMCU::update_gui()
 
         BleMessage rt_data_msg = BleMessage();
         rt_data_msg.command = ble_names::send_real_time_data;
-        rt_data_msg.expecting = rt_data::len;
+        rt_data_msg.expecting = new_rt_data ? i2c_sample_count : rt_data::received_len;
 
-        for (int i = 0; i < rt_data::len; i++)
+        for (int i = 0; i < rt_data_msg.expecting; i++)
         {   
             #if REAL_TIME_I2C
                 rt_data_msg.data[i] = rt_floats[i];
@@ -262,10 +269,13 @@ void ComsMCU::handle_errors()
     #endif
 
     static ErrorCodes error_code = NO_ERROR;
+    static uint8_t error_joint_id = 0;
 
-    if (_data->error_code != static_cast<int>(error_code))
+    if (_data->error_code != static_cast<int>(error_code) ||
+        _data->error_joint_id != error_joint_id)
     {
         error_code = static_cast<ErrorCodes>(_data->error_code);
+        error_joint_id = _data->error_joint_id;
         _exo_ble->send_error(_data->error_code, _data->error_joint_id);
     }
 
@@ -418,6 +428,28 @@ void ComsMCU::_maybe_system_reset()
     exo_system_reset();
 }
 
+void ComsMCU::completed_loop()
+{
+    #if RUNTIME_DIAGNOSTICS
+    const uint32_t now_ms = millis();
+    digitalWrite(LED_BUILTIN, _loop_heartbeat.update(now_ms) ? HIGH : LOW);
+    static uint32_t cycles = 0, last_print_ms = 0;
+    ++cycles;
+    if (uint32_t(now_ms - last_print_ms) >= 2000)
+    {
+        last_print_ms = now_ms;
+        const auto stats = real_time_i2c::stats();
+        const long age = stats.rx_packets ? long(uint32_t(now_ms - stats.last_rx_ms)) : -1;
+        runtime_diagnostics::print("[N] ms=%lu run=%lu rx=%lu age=%ld bad=%lu ov=%lu ble=%u\n",
+            (unsigned long)now_ms, (unsigned long)cycles, (unsigned long)stats.rx_packets,
+            age, (unsigned long)stats.invalid, (unsigned long)stats.overwritten, _exo_ble->connected());
+        runtime_diagnostics::print("[NBLE] ok=%lu fail=%lu us=%lu max=%lu\n",
+            (unsigned long)_exo_ble->notifications_ok, (unsigned long)_exo_ble->notifications_failed,
+            (unsigned long)_exo_ble->last_notify_us, (unsigned long)_exo_ble->max_notify_us);
+    }
+    #endif
+}
+
 void ComsMCU::_life_pulse()
 {
     #if COMSMCU_DEBUG
@@ -430,7 +462,7 @@ void ComsMCU::_life_pulse()
     if (count > k_pulse_count)
     {
         count = 0;
-        digitalWrite(25, !digitalRead(25));
+        digitalWrite(coms_micro_pins::blue, !digitalRead(coms_micro_pins::blue));
     }
 
     #if COMSMCU_DEBUG

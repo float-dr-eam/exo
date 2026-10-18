@@ -144,6 +144,14 @@ void SyncLed::set_default_state(int new_default)
   _default_led_state = new_default;
 };
 
+bool SyncLed::heartbeat(uint32_t now_ms)
+{
+    _led_is_on = _heartbeat.update(now_ms);
+    _led_state = _led_is_on ? logic_micro_pins::sync_led_on_state : logic_micro_pins::sync_led_off_state;
+    digitalWrite(_pin, _led_state);
+    return _led_is_on;
+}
+
 
 /* Protected */
 

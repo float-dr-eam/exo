@@ -290,6 +290,7 @@ MotorData::MotorData(config_defs::joint_id id, uint8_t* config_to_send)
 
 void MotorData::reconfigure(uint8_t* config_to_send) 
 {
+    torque_feedback = motor_feedback::TorqueEstimate{};
     switch ((uint8_t)this->id & (~(uint8_t)config_defs::joint_id::left & ~(uint8_t)config_defs::joint_id::right))  //Use the id with the side masked out.
     {
         case (uint8_t)config_defs::joint_id::hip:

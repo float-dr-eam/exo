@@ -821,6 +821,7 @@ void loop()
     mcu->update_UART();
     mcu->update_gui();
     mcu->handle_errors();
+    mcu->completed_loop();
 
     #if MAIN_DEBUG
         static float then = millis();

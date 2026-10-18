@@ -195,7 +195,7 @@ void ExoData::set_default_parameters(uint8_t id)
 void ExoData::start_pretrial_cal()
 {
     //Calibrate the Torque Sensors
-    this->for_each_joint([](JointData* j_data, float* args) {j_data->calibrate_torque_sensor = j_data->is_used;});
+    this->for_each_joint([](JointData* j_data, float* args) {j_data->calibrate_torque_sensor = j_data->is_used && j_data->use_torque_sensor;});
 }
 
 float ExoData::get_batt_info(uint8_t batt_info_type)

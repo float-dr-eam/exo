@@ -14,6 +14,7 @@
 
 #include "ParseIni.h"
 #include "Board.h"
+#include "MotorFeedback.h"
 
 #include <stdint.h>
 
@@ -35,10 +36,11 @@ class MotorData
         config_defs::joint_id id;   /**< Motor id, should be the same as the joint id. */ 
         uint8_t motor_type;         /**< Type of motor being used. */
         float last_command;         /**< Last command sent to the motor. */
-        float p;                    /**< Read position. */ 
-        float v;                    /**< Read velocity. */
-        float i;                    /**< Read current. */
-        float kt;                   /**< Motor torque constant. */
+        float p;                    /**< Module output shaft position, rad, motor direction applied once. */
+        float v;                    /**< Module output shaft velocity, rad/s, motor direction applied once. */
+        float i;                    /**< Feedback current, A, in the same direction convention as p/v. */
+        float kt;                   /**< Module output torque constant, N.m/A, includes internal gearing. */
+        motor_feedback::TorqueEstimate torque_feedback; /**< Updated only by accepted CAN feedback. */
         float p_des = 0;            /**< Desired position, not currently used but available for position control */
         float v_des = 0;            /**< Desired velocity, not currently used but available for velocity control */
         float kp = 0;               /**< Proportional gain */

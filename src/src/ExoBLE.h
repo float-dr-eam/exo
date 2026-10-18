@@ -64,7 +64,10 @@ class ExoBLE
          * 
          * @param msg The message that you would like to send.
          */
-        void send_message(BleMessage &msg);
+        bool send_message(BleMessage &msg);
+        bool connected() const { return _connected > 0; }
+        uint32_t notifications_ok = 0, notifications_failed = 0;
+        uint32_t last_notify_us = 0, max_notify_us = 0;
 
         /**
          * @brief Send an error code to the GUI, uses a seperate service and characteristic

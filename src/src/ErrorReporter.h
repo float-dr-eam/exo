@@ -48,6 +48,18 @@ public:
         UART_command_handlers::get_error_code(
             UARTHandler::get_instance(), nullptr, msg);
     }
+
+    // Translate the V3 driver's codes without confusing them with ErrorCodes.
+    void report_motor_driver_error(uint8_t driver_code, config_defs::joint_id joint_id)
+    {
+        if (driver_code == 0) {
+            return;
+        }
+        const ErrorCodes code = (driver_code <= 7)
+            ? static_cast<ErrorCodes>(MOTOR_DRIVER_OVER_TEMPERATURE_ERROR + driver_code - 1)
+            : MOTOR_DRIVER_UNKNOWN_ERROR;
+        report(code, joint_id);
+    }
 };
 
 #endif

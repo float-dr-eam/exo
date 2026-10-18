@@ -62,6 +62,8 @@ class PoorTransmissionEfficiencyError : public ErrorType
 
         bool check(JointData* _data)
         {
+            if (!_data->use_torque_sensor)
+                return false;
             //Calcualate motor torque
             const float motor_torque = _data->motor.i * _data->motor.kt;
 
@@ -89,7 +91,7 @@ class TorqueOutOfBoundsError : public ErrorType
 
         bool check(JointData* _data)
         {
-            return abs(_data->torque_reading) > _data->torque_output_threshold;
+            return _data->use_torque_sensor && abs(_data->torque_reading) > _data->torque_output_threshold;
         }
         void handle(JointData* _data)
         {
@@ -105,6 +107,8 @@ class TorqueVarianceError : public ErrorType
 
         bool check(JointData* _data)
         {
+            if (!_data->use_torque_sensor)
+                return false;
             //Append new torque reading to the window
             _data->torque_data_window.push(_data->torque_reading);
 

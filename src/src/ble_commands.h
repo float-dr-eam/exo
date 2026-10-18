@@ -236,7 +236,7 @@ namespace ble_handlers
     inline static void cal_trq(ExoData* data, BleMessage* msg)
     {   
         //Raise cal_trq flag for all joints being used, (Out of context: Should send calibration info upon cal completion)
-        data->for_each_joint([](JointData* j_data, float* args) {j_data->calibrate_torque_sensor = j_data->is_used;});
+        data->for_each_joint([](JointData* j_data, float* args) {j_data->calibrate_torque_sensor = j_data->is_used && j_data->use_torque_sensor;});
 
         //Send cal_trq
         UARTHandler* uart_handler = UARTHandler::get_instance();

@@ -1,4 +1,5 @@
 #include "../../src/src/MotorFeedback.h"
+#include "../../src/src/MotorCommand.h"
 #include "../../src/src/RealTimePacket.h"
 #include <assert.h>
 #include <stdio.h>
@@ -38,7 +39,8 @@ int main()
             assert(decode_v3(frame, profile, flip, sample));
             near(sample.position, 0); near(sample.velocity, 0); near(sample.current, 0);
             // 90 degrees at the module output, 60 RPM at the module output.
-            put_be16(frame, int32_t(900 * profile.internal_ratio));
+            assert(profile.position_ratio == 1.0f);
+            put_be16(frame, 900); // Status position field: 0.1 output degree/count.
             put_be16(frame + 2, int32_t(6 * profile.pole_pairs * profile.internal_ratio));
             put_be16(frame + 4, 100);
             assert(decode_v3(frame, profile, flip, sample));
@@ -58,7 +60,7 @@ int main()
             Sample previous = {};
             for (int step = 0; step < 20; ++step)
             {
-                put_be16(frame, int32_t(step * profile.internal_ratio));
+                put_be16(frame, step);
                 assert(decode_v3(frame, profile, flip, sample));
                 if (step)
                     near((sample.position - previous.position) / 0.01f, sample.velocity, 0.008f);
@@ -69,8 +71,86 @@ int main()
     Sample sample;
     assert(!decode_v3(frame, V3Profile{0, 9, 9}, false, sample));
 
+    // A mode/config response with the same node ID is not a torque sample.
+    assert(accepts_v3_frame(0x2941, 65, 8, true, false));
+    assert(accepts_v3_frame(0x2921, 33, 8, true, false));
+    assert(!accepts_v3_frame(0x2941, 33, 8, true, false));
+    assert(!accepts_v3_frame(0x0841, 65, 8, true, false));
+    assert(!accepts_v3_frame(0x2941, 65, 6, true, false));
+    assert(!accepts_v3_frame(0x2941, 65, 8, false, false));
+    assert(!accepts_v3_frame(0x2941, 65, 8, true, true));
+
+    // Decode the actual outgoing field independently of the packer. A 1 N.m
+    // request must occupy 1/32 of AK70's torque range, not (1/Kt)/23.8.
+    const auto unpack = [](uint32_t code, float maximum, uint8_t bits) {
+        return float(code) * (2.0f * maximum) / float((uint32_t(1) << bits) - 1) - maximum;
+    };
+    for (const auto limits : {motor_command::Limits{12.5f, 60.0f, 500.0f, 5.0f, 12.0f},
+                              motor_command::Limits{12.5f, 30.0f, 500.0f, 5.0f, 32.0f}}) {
+        for (bool flip : {false, true}) {
+            motor_command::Packed packed;
+            assert(motor_command::pack({0.75f, -1.5f, 10.0f, 0.5f, 1.0f}, limits,
+                                        true, flip, 1.0621f, packed));
+            const uint32_t torque_code = ((packed.bytes[6] & 0xF) << 8) | packed.bytes[7];
+            const uint32_t position_code = (packed.bytes[3] << 8) | packed.bytes[4];
+            const uint32_t velocity_code = (packed.bytes[5] << 4) | (packed.bytes[6] >> 4);
+            const uint32_t kp_code = (packed.bytes[0] << 4) | (packed.bytes[1] >> 4);
+            const uint32_t kd_code = ((packed.bytes[1] & 0xF) << 8) | packed.bytes[2];
+            const float sign = flip ? -1.0f : 1.0f;
+            near(unpack(torque_code, limits.feedforward, 12), sign, 2 * limits.feedforward / 4095 + 0.00001f);
+            near(unpack(position_code, limits.position, 16), sign * 0.75f, 0.0004f);
+            near(unpack(velocity_code, limits.velocity, 12), sign * -1.5f, 2 * limits.velocity / 4095 + 0.00001f);
+            near(float(kp_code) * 500 / 4095, 10, 500.0f / 4095);
+            near(float(kd_code) * 5 / 4095, 0.5f, 5.0f / 4095);
+            near(packed.output_torque, sign);
+            // V3 torque bytes are independent of the feedback torque constant.
+            motor_command::Packed other_kt;
+            assert(motor_command::pack({0.75f, -1.5f, 10, 0.5f, 1}, limits, true, flip, 0.5994f, other_kt));
+            for (int n = 0; n < 8; ++n) assert(packed.bytes[n] == other_kt.bytes[n]);
+            assert(motor_command::pack({0, 0, 0, 0, 100}, limits, true, flip, 1.0621f, packed));
+            assert((((packed.bytes[6] & 0xF) << 8) | packed.bytes[7]) == (flip ? 0 : 4095));
+            // Pause's final zero command also clears position/velocity gains.
+            assert(motor_command::pack({}, limits, true, flip, 1.0621f, packed));
+            assert(packed.bytes[0] == 0 && packed.bytes[1] == 0 && packed.bytes[2] == 0);
+            near(packed.output_torque, 0);
+            assert(!motor_command::pack({0, 0, 0, 0, std::numeric_limits<float>::quiet_NaN()}, limits,
+                                         true, flip, 1.0621f, packed));
+        }
+    }
+    // Legacy MIT keeps its current units and original byte layout.
+    motor_command::Packed legacy;
+    assert(motor_command::pack({0.75f, -1.5f, 10, 0.5f, 2}, {12.5f, 23.04f, 500, 5, 13.5f},
+                                false, false, 1.035f, legacy));
+    const uint32_t legacy_current = ((legacy.bytes[6] & 0xF) << 8) | legacy.bytes[7];
+    near(unpack(legacy_current, 13.5f, 12), 2 / 1.035f, 27.0f / 4095);
+    near(unpack((legacy.bytes[0] << 8) | legacy.bytes[1], 12.5f, 16), 0.75f, 0.0004f);
+    near(legacy.output_torque, 2);
+
+    // Output permission is independent of feedback freshness. Pauses, disabled
+    // controllers, inactive trials and latched faults must produce a zero frame
+    // after active output, with retries if the driver could not accept it.
+    assert(motor_command::output_allowed(true, true, false, false, false));
+    assert(!motor_command::output_allowed(false, true, false, false, false));
+    assert(!motor_command::output_allowed(true, false, false, false, false));
+    assert(!motor_command::output_allowed(true, true, true, false, false));
+    assert(!motor_command::output_allowed(true, true, false, true, false));
+    assert(!motor_command::output_allowed(true, true, false, false, true));
+    for (int accepted : {1, -1}) {
+        motor_command::OutputGate gate;
+        assert(!gate.should_send(false));
+        assert(gate.should_send(true));
+        gate.submitted(true, accepted);
+        assert(gate.should_send(false));
+        gate.submitted(false, 0); // Pause's zero frame was rejected: retry.
+        assert(gate.should_send(false));
+        gate.submitted(false, accepted);
+        assert(!gate.should_send(false)); // Accepted zero is not replayed forever.
+        assert(gate.should_send(true)); // Explicit resume remains possible.
+    }
+
     TorqueEstimate estimate;
     assert(!estimate.fresh(0));
+    assert(estimate.response_state(0) == ResponseState::never_received);
     estimate.update(1, 1.431f, 1000);
     near(estimate.raw, 1.431f); near(estimate.smoothed, 1.431f);
     estimate.update(0, 1.431f, 11000);
@@ -78,10 +158,20 @@ int main()
     assert(estimate.sequence == 2);
     assert(estimate.fresh(111000));
     assert(!estimate.fresh(111001));
+    assert(estimate.response_state(111000) == ResponseState::fresh);
+    assert(estimate.response_state(111001) == ResponseState::stale);
     estimate.update(-1, 1.431f, 111002);
     near(estimate.smoothed, -1.431f); // No stale filter tail after reacquisition.
     estimate.last_us = 0xfffffff0u;
     assert(estimate.fresh(0x10u)); // micros() wraparound.
+    assert(estimate.response_state(0x10u) == ResponseState::fresh);
+    // A zero/constant-current stream is healthy when real new frames arrive.
+    TorqueEstimate constant;
+    for (uint32_t time = 1000; time <= 100000; time += 1000) {
+        constant.update(0, 1.0621f, time);
+        assert(constant.response_state(time) == ResponseState::fresh);
+    }
+    assert(constant.response_state(200001) == ResponseState::stale);
     assert(torque_source(true, false, false) == TorqueSource::unavailable);
     assert(torque_source(true, false, true) == TorqueSource::estimated);
     assert(torque_source(true, true, false) == TorqueSource::sensor);
@@ -112,5 +202,5 @@ int main()
     assert(real_time_packet::pack(values, 13, bytes.data) == 0);
     values[0] = 400;
     assert(real_time_packet::pack(values, 13, bytes.data) == 0);
-    puts("PASS: V3 signed boundaries, both models/directions, static/slow synthetic frames, no clipping, filter/freshness/gearing, 11/13 sample packets and buffer guards");
+    puts("PASS: V3 torque units, legacy current, zero command retry/gates, status filter, output 90deg/ERPM, response states, directions, freshness and packets");
 }

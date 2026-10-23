@@ -1,0 +1,511 @@
+NANO
+
+--- Terminal on COM5 | 9600 8-N-1
+--- Available filters and text transformations: debug, default, direct, hexlify, log2file, nocontrol, printable, send_on_enter, time
+--- More details at https://bit.ly/pio-monitor-filters
+--- Quit: Ctrl+C | Menu: Ctrl+T | Help: Ctrl+T followed by Ctrl+H
+[N] ms=22738 run=24386 rx=0 age=-1 bad=0 ov=0ble=0
+[NBLE] ok=0 fail=0 us=0 max=0 defer=0
+[N] ms=24741 run=33951 rx=0 age=-1 bad=0 ov=0ble=0
+[NBLE] ok=0 fail=0 us=0 max=0 defer=0
+[N] ms=26741 run=43851 rx=0 age=-1 bad=0 ov=0ble=0
+[NBLE] ok=0 fail=0 us=0 max=0 defer=0
+[N] ms=28741 run=55739 rx=0 age=-1 bad=0 ov=0ble=0
+[NBLE] ok=0 fail=0 us=0 max=0 defer=0
+[N] ms=30741 run=70185 rx=0 age=-1 bad=0 ov=0ble=0
+[NBLE] ok=0 fail=0 us=0 max=0 defer=0
+[N] ms=32741 run=84668 rx=0 age=-1 bad=0 ov=0ble=0
+[NBLE] ok=0 fail=0 us=0 max=0 defer=0
+[N] ms=34741 run=99274 rx=0 age=-1 bad=0 ov=0ble=0
+[NBLE] ok=0 fail=0 us=0 max=0 defer=0
+[N] ms=36741 run=114035 rx=0 age=-1 bad=0 ov=0 ble=0
+[NBLE] ok=0 fail=0 us=0 max=0 defer=0
+[N] ms=38741 run=128664 rx=0 age=-1 bad=0 ov=0 ble=0
+[NBLE] ok=0 fail=0 us=0 max=0 defer=0
+[N] ms=40741 run=143191 rx=0 age=-1 bad=0 ov=0 ble=0
+[NBLE] ok=0 fail=0 us=0 max=0 defer=0
+[N] ms=42741 run=157446 rx=0 age=-1 bad=0 ov=0 ble=0
+[NBLE] ok=0 fail=0 us=0 max=0 defer=0
+[N] ms=44741 run=172046 rx=0 age=-1 bad=0 ov=0 ble=0
+[N] ms=46741 run=186532 rx=0 age=-1 bad=0 ov=0 ble=0
+[NBLE] ok=0 fail=0 us=0 max=0 defer=0
+[N] ms=48741 run=201289 rx=0 age=-1 bad=0 ov=0 ble=0
+[NBLE] ok=0 fail=0 us=0 max=0 defer=0
+[N] ms=50741 run=216069 rx=0 age=-1 bad=0 ov=0 ble=0
+[N] ms=52741 run=230858 rx=0 age=-1 bad=0 ov=0 ble=0
+[NBLE] ok=0 fail=0 us=0 max=0 defer=0
+[N] ms=54744 run=245643 rx=0 age=-1 bad=0 ov=0 ble=0
+[NBLE] ok=0 fail=0 us=0 max=0 defer=0
+[N] ms=56744 run=260406 rx=0 age=-1 bad=0 ov=0 ble=0
+[N] ms=58744 run=275146 rx=0 age=-1 bad=0 ov=0 ble=0
+[NBLE] ok=0 fail=0 us=0 max=0 defer=0
+[N] ms=60744 run=289703 rx=0 age=-1 bad=0 ov=0 ble=0
+[NBLE] ok=0 fail=0 us=0 max=0 defer=0
+
+TENNSY
+--- Terminal on COM9 | 9600 8-N-1
+--- Available filters and text transformations: debug, default, direct, hexlify, log2file, nocontrol, printable, send_on_enter, time
+--- More details at https://bit.ly/pio-monitor-filters
+--- Quit: Ctrl+C | Menu: Ctrl+T | Help: Ctrl+T followed by Ctrl+H
+
+msg.command:5[T] ms=87258 run=35553 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=6408 dispatch=6408 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=3204 age=3 P=4.9812 V=0.000 I=0.000 est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=3204 ok=3204 reject=0 paused=3204 state=1 id=0x2921 fn=0x29
+[M65] seq=3204 age=3 P=4.6635 V=0.000 I=0.000 est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=3204 ok=3204 reject=0 paused=3204 state=1 id=0x2941 fn=0x29
+[T] ms=88259 run=36109 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=6508 dispatch=6508 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=3254 age=3 P=4.9812 V=0.000 I=0.000 est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=3254 ok=3254 reject=0 paused=3254 state=1 id=0x2921 fn=0x29
+[M65] seq=3254 age=5 P=4.6635 V=0.000 I=0.000 est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=3254 ok=3254 reject=0 paused=3254 state=1 id=0x2941 fn=0x29
+[T] ms=89260 run=36665 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=6608 dispatch=6608 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=3304 age=5 P=4.9812 V=0.000 I=0.000est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=3304 ok=3304 reject=0 paused=3304state=1 id=0x2921 fn=0x29
+[M65] seq=3304 age=7 P=4.6635 V=0.000 I=0.000est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=3304 ok=3304 reject=0 paused=3304state=1 id=0x2941 fn=0x29
+[T] ms=90260 run=37220 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=6708 dispatch=6708 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=3354 age=5 P=4.9812 V=0.000 I=0.000est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=3354 ok=3354 reject=0 paused=3354state=1 id=0x2921 fn=0x29
+[M65] seq=3354 age=7 P=4.6635 V=0.000 I=0.000est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=3354 ok=3354 reject=0 paused=3354state=1 id=0x2941 fn=0x29
+[T] ms=91261 run=37776 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=6808 dispatch=6808 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=3404 age=7 P=4.9812 V=0.000 I=0.000est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=3404 ok=3404 reject=0 paused=3404state=1 id=0x2921 fn=0x29
+[M65] seq=3404 age=7 P=4.6635 V=0.000 I=0.000est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=3404 ok=3404 reject=0 paused=3404state=1 id=0x2941 fn=0x29
+[T] ms=92261 run=38331 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=6908 dispatch=6908 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=3454 age=5 P=4.9812 V=0.000 I=0.000est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=3454 ok=3454 reject=0 paused=3454state=1 id=0x2921 fn=0x29
+[M65] seq=3454 age=7 P=4.6635 V=0.000 I=0.000est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=3454 ok=3454 reject=0 paused=3454state=1 id=0x2941 fn=0x29
+[T] ms=93262 run=38887 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=7008 dispatch=7008 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=3504 age=7 P=4.9812 V=0.000 I=0.000est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=3504 ok=3504 reject=0 paused=3504state=1 id=0x2921 fn=0x29
+[M65] seq=3504 age=9 P=4.6635 V=0.000 I=0.000est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=3504 ok=3504 reject=0 paused=3504state=1 id=0x2941 fn=0x29
+[T] ms=94262 run=39442 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=7108 dispatch=7108 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=3554 age=7 P=4.9812 V=0.000 I=0.000est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=3554 ok=3554 reject=0 paused=3554state=1 id=0x2921 fn=0x29
+[M65] seq=3554 age=9 P=4.6635 V=0.000 I=0.000est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=3554 ok=3554 reject=0 paused=3554state=1 id=0x2941 fn=0x29
+[T] ms=95263 run=39998 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=7208 dispatch=7208 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=3604 age=9 P=4.9812 V=0.000 I=0.000est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=3604 ok=3604 reject=0 paused=3604state=1 id=0x2921 fn=0x29
+[M65] seq=3604 age=10 P=4.6635 V=0.000 I=0.000 est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=3604 ok=3604 reject=0 paused=3604state=1 id=0x2941 fn=0x29
+[T] ms=96263 run=40553 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=7308 dispatch=7308 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=3654 age=7 P=4.9812 V=0.000 I=0.000est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=3654 ok=3654 reject=0 paused=3654state=1 id=0x2921 fn=0x29
+[M65] seq=3654 age=9 P=4.6635 V=0.000 I=0.000est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=3654 ok=3654 reject=0 paused=3654state=1 id=0x2941 fn=0x29
+[T] ms=97264 run=41109 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=7408 dispatch=7408 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=3704 age=9 P=4.9812 V=0.000 I=0.000est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=3704 ok=3704 reject=0 paused=3704state=1 id=0x2921 fn=0x29
+[M65] seq=3704 age=10 P=4.6635 V=0.000 I=0.000 est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=3704 ok=3704 reject=0 paused=3704state=1 id=0x2941 fn=0x29
+[T] ms=98265 run=41665 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=7508 dispatch=7508 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=3754 age=10 P=4.9812 V=0.000 I=0.000 est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=3754 ok=3754 reject=0 paused=3754state=1 id=0x2921 fn=0x29
+[M65] seq=3754 age=12 P=4.6635 V=0.000 I=0.000 est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=3754 ok=3754 reject=0 paused=3754state=1 id=0x2941 fn=0x29
+[T] ms=99265 run=42220 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=7608 dispatch=7608 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=3804 age=10 P=4.9812 V=0.000 I=0.000 est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=3804 ok=3804 reject=0 paused=3804state=1 id=0x2921 fn=0x29
+[M65] seq=3804 age=12 P=4.6635 V=0.000 I=0.000 est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=3804 ok=3804 reject=0 paused=3804state=1 id=0x2941 fn=0x29
+[T] ms=100266 run=42776 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=7708 dispatch=7708 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=3854 age=10 P=4.9812 V=0.000 I=0.000 est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=3854 ok=3854 reject=0 paused=3854state=1 id=0x2921 fn=0x29
+[M65] seq=3854 age=12 P=4.6635 V=0.000 I=0.000 est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=3854 ok=3854 reject=0 paused=3854state=1 id=0x2941 fn=0x29
+[T] ms=101266 run=43331 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=7808 dispatch=7808 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=3904 age=10 P=4.9812 V=0.000 I=0.000 est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=3904 ok=3904 reject=0 paused=3904state=1 id=0x2921 fn=0x29
+[M65] seq=3904 age=12 P=4.6635 V=0.000 I=0.000 est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=3904 ok=3904 reject=0 paused=3904state=1 id=0x2941 fn=0x29
+[T] ms=102267 run=43887 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=7908 dispatch=7908 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=3954 age=12 P=4.9812 V=0.000 I=0.000 est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=3954 ok=3954 reject=0 paused=3954state=1 id=0x2921 fn=0x29
+[M65] seq=3954 age=14 P=4.6635 V=0.000 I=0.000 est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=3954 ok=3954 reject=0 paused=3954state=1 id=0x2941 fn=0x29
+[T] ms=103267 run=44442 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=8008 dispatch=8008 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=4004 age=12 P=4.9812 V=0.000 I=0.000 est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=4004 ok=4004 reject=0 paused=4004state=1 id=0x2921 fn=0x29
+[M65] seq=4004 age=14 P=4.6635 V=0.000 I=0.000 est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=4004 ok=4004 reject=0 paused=4004state=1 id=0x2941 fn=0x29
+[T] ms=104268 run=44998 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=8108 dispatch=8108 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=4054 age=14 P=4.9812 V=0.000 I=0.000 est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=4054 ok=4054 reject=0 paused=4054state=1 id=0x2921 fn=0x29
+[M65] seq=4054 age=14 P=4.6635 V=0.000 I=0.000 est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=4054 ok=4054 reject=0 paused=4054state=1 id=0x2941 fn=0x29
+[T] ms=105268 run=45553 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=8208 dispatch=8208 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=4104 age=12 P=4.9812 V=0.000 I=0.000 est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=4104 ok=4104 reject=0 paused=4104state=1 id=0x2921 fn=0x29
+[M65] seq=4104 age=14 P=4.6635 V=0.000 I=0.000 est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=4104 ok=4104 reject=0 paused=4104state=1 id=0x2941 fn=0x29
+[T] ms=106269 run=46109 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=8308 dispatch=8308 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=4154 age=14 P=4.9812 V=0.000 I=0.000 est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=4154 ok=4154 reject=0 paused=4154state=1 id=0x2921 fn=0x29
+[M65] seq=4154 age=16 P=4.6635 V=0.000 I=0.000 est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=4154 ok=4154 reject=0 paused=4154state=1 id=0x2941 fn=0x29
+[T] ms=107270 run=46665 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=8408 dispatch=8408 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=4204 age=16 P=4.9812 V=0.000 I=0.000 est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=4204 ok=4204 reject=0 paused=4204state=1 id=0x2921 fn=0x29
+[M65] seq=4204 age=18 P=4.6635 V=0.000 I=0.000 est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=4204 ok=4204 reject=0 paused=4204state=1 id=0x2941 fn=0x29
+[T] ms=108270 run=47220 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=8508 dispatch=8508 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=4254 age=16 P=4.9812 V=0.000 I=0.000 est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=4254 ok=4254 reject=0 paused=4254state=1 id=0x2921 fn=0x29
+[M65] seq=4254 age=16 P=4.6635 V=0.000 I=0.000 est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=4254 ok=4254 reject=0 paused=4254state=1 id=0x2941 fn=0x29
+[T] ms=109271 run=47776 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=8608 dispatch=8608 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=4304 age=16 P=4.9812 V=0.000 I=0.000 est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=4304 ok=4304 reject=0 paused=4304state=1 id=0x2921 fn=0x29
+[M65] seq=4304 age=18 P=4.6635 V=0.000 I=0.000 est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=4304 ok=4304 reject=0 paused=4304state=1 id=0x2941 fn=0x29
+[T] ms=110271 run=48331 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=8708 dispatch=8708 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=4354 age=16 P=4.9812 V=0.000 I=0.000 est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=4354 ok=4354 reject=0 paused=4354state=1 id=0x2921 fn=0x29
+[M65] seq=4354 age=18 P=4.6635 V=0.000 I=0.000 est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=4354 ok=4354 reject=0 paused=4354state=1 id=0x2941 fn=0x29
+[T] ms=111272 run=48887 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=8809 dispatch=8809 bad=0 unknown=0 overrun=1 budget=0 last=0x2941 unk=0x0
+[M33] seq=4404 age=18 P=4.9812 V=0.000 I=0.000 est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=4404 ok=4404 reject=0 paused=4404state=1 id=0x2921 fn=0x29
+[M65] seq=4405 age=0 P=4.6635 V=0.000 I=0.000est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=4405 ok=4405 reject=0 paused=4405state=1 id=0x2941 fn=0x29
+[T] ms=112272 run=49442 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=8908 dispatch=8908 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=4454 age=18 P=4.9812 V=0.000 I=0.000 est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=4454 ok=4454 reject=0 paused=4454state=1 id=0x2921 fn=0x29
+[M65] seq=4454 age=19 P=4.6635 V=0.000 I=0.000 est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=4454 ok=4454 reject=0 paused=4454state=1 id=0x2941 fn=0x29
+[T] ms=113273 run=49998 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=9009 dispatch=9009 bad=0 unknown=0 overrun=1 budget=0 last=0x2941 unk=0x0
+[M33] seq=4504 age=18 P=4.9812 V=0.000 I=0.000 est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=4504 ok=4504 reject=0 paused=4504state=1 id=0x2921 fn=0x29
+[M65] seq=4505 age=0 P=4.6635 V=0.000 I=0.000est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=4505 ok=4505 reject=0 paused=4505state=1 id=0x2941 fn=0x29
+[T] ms=114273 run=50553 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=9109 dispatch=9109 bad=0 unknown=0 overrun=1 budget=0 last=0x2941 unk=0x0
+[M33] seq=4554 age=18 P=4.9882 V=0.000 I=0.000 est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=4554 ok=4554 reject=0 paused=4554state=1 id=0x2921 fn=0x29
+[M65] seq=4555 age=0 P=4.6635 V=0.000 I=0.000est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=4555 ok=4555 reject=0 paused=4555state=1 id=0x2941 fn=0x29
+[T] ms=115274 run=51109 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=9210 dispatch=9210 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=4605 age=0 P=4.9812 V=0.000 I=0.000est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=4605 ok=4605 reject=0 paused=4605state=1 id=0x2921 fn=0x29
+[M65] seq=4605 age=1 P=4.6635 V=0.000 I=0.000est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=4605 ok=4605 reject=0 paused=4605state=1 id=0x2941 fn=0x29
+[T] ms=116275 run=51665 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=9310 dispatch=9310 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=4655 age=1 P=4.9812 V=0.000 I=0.000est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=4655 ok=4655 reject=0 paused=4655state=1 id=0x2921 fn=0x29
+[M65] seq=4655 age=1 P=4.6635 V=0.000 I=0.000est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=4655 ok=4655 reject=0 paused=4655state=1 id=0x2941 fn=0x29
+[T] ms=117275 run=52220 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=9410 dispatch=9410 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=4705 age=0 P=4.8799 V=-2.117 I=0.000 est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=4705 ok=4705 reject=0 paused=4705state=1 id=0x2921 fn=0x29
+[M65] seq=4705 age=1 P=4.6635 V=0.000 I=0.000est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=4705 ok=4705 reject=0 paused=4705state=1 id=0x2941 fn=0x29
+[T] ms=118276 run=52776 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=9510 dispatch=9510 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=4755 age=1 P=4.5483 V=0.061 I=0.000est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=4755 ok=4755 reject=0 paused=4755state=1 id=0x2921 fn=0x29
+[M65] seq=4755 age=3 P=4.6635 V=0.000 I=0.000est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=4755 ok=4755 reject=0 paused=4755state=1 id=0x2941 fn=0x29
+[T] ms=119276 run=53331 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=9610 dispatch=9610 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=4805 age=1 P=4.7002 V=0.000 I=0.000est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=4805 ok=4805 reject=0 paused=4805state=1 id=0x2921 fn=0x29
+[M65] seq=4805 age=3 P=4.6635 V=0.000 I=0.000est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=4805 ok=4805 reject=0 paused=4805state=1 id=0x2941 fn=0x29
+[T] ms=120277 run=53887 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=9710 dispatch=9710 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=4855 age=3 P=4.7002 V=0.000 I=0.000est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=4855 ok=4855 reject=0 paused=4855state=1 id=0x2921 fn=0x29
+[M65] seq=4855 age=5 P=4.6635 V=0.000 I=0.000est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=4855 ok=4855 reject=0 paused=4855state=1 id=0x2941 fn=0x29
+[T] ms=121277 run=54442 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=9810 dispatch=9810 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=4905 age=1 P=4.7002 V=0.000 I=0.000est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=4905 ok=4905 reject=0 paused=4905state=1 id=0x2921 fn=0x29
+[M65] seq=4905 age=3 P=4.6635 V=0.000 I=0.000est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=4905 ok=4905 reject=0 paused=4905state=1 id=0x2941 fn=0x29
+[T] ms=122278 run=54998 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=9910 dispatch=9910 bad=0 unknown=0 overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=4955 age=3 P=4.7002 V=0.000 I=0.000est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=4955 ok=4955 reject=0 paused=4955state=1 id=0x2921 fn=0x29
+[M65] seq=4955 age=5 P=4.6635 V=0.000 I=0.000est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=4955 ok=4955 reject=0 paused=4955state=1 id=0x2941 fn=0x29
+[T] ms=123278 run=55553 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=10010 dispatch=10010 bad=0 unknown=0overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=5005 age=3 P=4.7002 V=0.000 I=0.000est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=5005 ok=5005 reject=0 paused=5005state=1 id=0x2921 fn=0x29
+[M65] seq=5005 age=5 P=4.6635 V=0.000 I=0.000est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=5005 ok=5005 reject=0 paused=5005state=1 id=0x2941 fn=0x29
+[T] ms=124279 run=56109 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=10110 dispatch=10110 bad=0 unknown=0overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=5055 age=5 P=4.7002 V=0.000 I=0.000est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=5055 ok=5055 reject=0 paused=5055state=1 id=0x2921 fn=0x29
+[M65] seq=5055 age=7 P=4.6635 V=0.000 I=0.000est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=5055 ok=5055 reject=0 paused=5055state=1 id=0x2941 fn=0x29
+[T] ms=125280 run=56665 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=10210 dispatch=10210 bad=0 unknown=0overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=5105 age=5 P=4.7002 V=0.000 I=0.000est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=5105 ok=5105 reject=0 paused=5105state=1 id=0x2921 fn=0x29
+[M65] seq=5105 age=7 P=4.6635 V=0.000 I=0.000est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=5105 ok=5105 reject=0 paused=5105state=1 id=0x2941 fn=0x29
+[T] ms=126280 run=57220 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=10310 dispatch=10310 bad=0 unknown=0overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=5155 age=5 P=4.7002 V=0.000 I=0.000est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=5155 ok=5155 reject=0 paused=5155state=1 id=0x2921 fn=0x29
+[M65] seq=5155 age=7 P=4.6635 V=0.000 I=0.000est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=5155 ok=5155 reject=0 paused=5155state=1 id=0x2941 fn=0x29
+[T] ms=127281 run=57776 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=10410 dispatch=10410 bad=0 unknown=0overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=5205 age=7 P=4.7002 V=0.000 I=0.000est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=5205 ok=5205 reject=0 paused=5205state=1 id=0x2921 fn=0x29
+[M65] seq=5205 age=9 P=4.6635 V=0.000 I=0.000est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=5205 ok=5205 reject=0 paused=5205state=1 id=0x2941 fn=0x29
+[T] ms=128281 run=58331 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=10510 dispatch=10510 bad=0 unknown=0overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=5255 age=7 P=4.7002 V=0.000 I=0.000est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=5255 ok=5255 reject=0 paused=5255state=1 id=0x2921 fn=0x29
+[M65] seq=5255 age=9 P=4.6635 V=0.000 I=0.000est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=5255 ok=5255 reject=0 paused=5255state=1 id=0x2941 fn=0x29
+[T] ms=129282 run=58887 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=10610 dispatch=10610 bad=0 unknown=0overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=5305 age=7 P=4.7002 V=0.000 I=0.000est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=5305 ok=5305 reject=0 paused=5305state=1 id=0x2921 fn=0x29
+[M65] seq=5305 age=9 P=4.6635 V=0.000 I=0.000est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=5305 ok=5305 reject=0 paused=5305state=1 id=0x2941 fn=0x29
+[T] ms=130282 run=59442 st=7 tx=0 fail=0 pack=0 us=0 max=0 err=0
+[I2C] wr=0 streak=0 rec=0 skip=0
+[CAN] rx=10710 dispatch=10710 bad=0 unknown=0overrun=1 budget=0 last=0x2921 unk=0x0
+[M33] seq=5355 age=7 P=4.7002 V=0.000 I=0.000est=0.000
+[MC33] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR33] seen=5355 ok=5355 reject=0 paused=5355state=1 id=0x2921 fn=0x29
+[M65] seq=5355 age=9 P=4.6635 V=0.000 I=0.000est=0.000
+[MC65] used=1 en=0 on=1 tx=0 mb=0 q=0 fail=0 invalid=0 id=0x0 cmd=0.000
+[MR65] seen=5355 ok=5355 reject=0 paused=5355state=1 id=0x2941 fn=0x29
+
+GUI
+
+F:\desktop\外骨骼\OpenExo>C:\Users\86135\AppData\Local\Programs\Python\Python310\python.exe f:/desktop/外骨骼/OpenExo/Python_GUI/GUI.py
+2026-10-22 22:08:29.558 | INFO     | _setup_logging            | ================================================================================
+2026-10-22 22:08:29.558 | INFO     | _setup_logging            | QtExoDeviceManager initialized
+2026-10-22 22:08:29.558 | INFO     | _setup_logging            | Log file: f:\desktop\外骨骼\OpenExo\Python_GUI\Saved_Data\logs\device_manager_20261022_220829.log
+2026-10-22 22:08:29.559 | INFO     | _setup_logging            | Python version: 3.10.8 (tags/v3.10.8:aaaf517, Oct 11 2022, 16:50:30) [MSC v.1933 64 bit (AMD64)]
+2026-10-22 22:08:29.559 | INFO     | _setup_logging            | BLE Available: True
+2026-10-22 22:08:29.559 | INFO     | _setup_logging            | ================================================================================
+2026-10-22 22:08:29.559 | INFO     | _install_exception_hooks  | Exception hooks installed - all unhandled exceptions will be logged
+2026-10-22 22:09:32.930 | INFO     | disconnect                | disconnect() called - intentional disconnect
+2026-10-22 22:09:32.930 | WARNING  | disconnect                | disconnect() called but no client exists
+2026-10-22 22:09:32.932 | INFO     | connect                   | connect() called - MAC: 95:CA:9E:8C:55:49
+2026-10-22 22:09:32.932 | INFO     | connect                   | Connect requested -> mac=95:CA:9E:8C:55:49
+2026-10-22 22:09:32.932 | INFO     | connect                   | Ensuring event loop is running
+2026-10-22 22:09:32.932 | INFO     | _ensure_loop              | Creating new event loop thread
+2026-10-22 22:09:32.935 | INFO     | _runner                   | Event loop thread started
+2026-10-22 22:09:32.935 | INFO     | _ensure_loop              | Event loop thread created (thread_id: 26656, name: BLE-EventLoop)
+2026-10-22 22:09:32.937 | INFO     | _connect_target           | Connecting to Saved device 95:CA:9E:8C:55:49
+2026-10-22 22:09:36.964 | INFO     | _connect_target           | Successfully connected to Saved device (95:CA:9E:8C:55:49)
+2026-10-22 22:09:36.966 | INFO     | _connect_target           | Connected; UART notifications started
+2026-10-22 22:09:36.966 | INFO     | _run_connect              | Connection attempt completed
+2026-10-22 22:09:42.208 | INFO     | disconnect                | disconnect() called - intentional disconnect
+2026-10-22 22:09:42.208 | INFO     | disconnect                | Client marked for disconnect, state cleared
+2026-10-22 22:09:55.937 | INFO     | disconnect                | disconnect() called - intentional disconnect
+2026-10-22 22:09:55.938 | WARNING  | disconnect                | disconnect() called but no client exists
+2026-10-22 22:09:55.940 | INFO     | connect                   | connect() called - MAC: 95:CA:9E:8C:55:49
+2026-10-22 22:09:55.941 | INFO     | connect                   | Connect requested -> mac=95:CA:9E:8C:55:49
+2026-10-22 22:09:55.941 | INFO     | connect                   | Ensuring event loop is running
+2026-10-22 22:09:55.942 | INFO     | _connect_target           | Connecting to Saved device 95:CA:9E:8C:55:49
+2026-10-22 22:09:57.371 | INFO     | _connect_target           | Successfully connected to Saved device (95:CA:9E:8C:55:49)
+2026-10-22 22:09:57.372 | INFO     | _connect_target           | Connected; UART notifications started
+2026-10-22 22:09:57.372 | INFO     | _run_connect              | Connection attempt completed
+2026-10-22 22:10:09.962 | WARNING  | _mark_disconnected        | Device disconnected. Reason: link lost, Intentional: True
+2026-10-22 22:10:09.962 | INFO     | _mark_disconnected        | Intentional disconnect - no signal emitted
+2026-10-22 22:16:59.511 | INFO     | disconnect                | disconnect() called - intentional disconnect
+2026-10-22 22:16:59.512 | WARNING  | disconnect                | disconnect() called but no client exists
+2026-10-22 22:17:05.960 | INFO     | disconnect                | disconnect() called - intentional disconnect
+2026-10-22 22:17:05.960 | WARNING  | disconnect                | disconnect() called but no client exists
+2026-10-22 22:17:05.963 | INFO     | connect                   | connect() called - MAC: 95:CA:9E:8C:55:49
+2026-10-22 22:17:05.963 | INFO     | connect                   | Connect requested -> mac=95:CA:9E:8C:55:49
+2026-10-22 22:17:05.963 | INFO     | connect                   | Ensuring event loop is running
+2026-10-22 22:17:05.964 | INFO     | _connect_target           | Connecting to Saved device 95:CA:9E:8C:55:49
+2026-10-22 22:17:13.976 | WARNING  | _connect_target           | Connect attempt cancelled for 95:CA:9E:8C:55:49
+2026-10-22 22:17:13.976 | WARNING  | _run_connect              | Direct connect timed out after 8.0 seconds
+2026-10-22 22:17:25.977 | ERROR    | _run_connect              | Connection timeout after 12 seconds
+2026-10-22 22:17:25.978 | INFO     | _run_connect              | Connection attempt completed
+2026-10-22 22:17:25.979 | ERROR    | OpenExo.MainWindow   | _on_dev_error             | Device error: Connection timeout after 12 seconds
+2026-10-22 22:17:29.290 | INFO     | disconnect                | disconnect() called - intentional disconnect
+2026-10-22 22:17:29.290 | WARNING  | disconnect                | disconnect() called but no client exists
+2026-10-22 22:17:33.789 | INFO     | disconnect                | disconnect() called - intentional disconnect
+2026-10-22 22:17:33.789 | WARNING  | disconnect                | disconnect() called but no client exists
+2026-10-22 22:17:40.302 | INFO     | connect                   | connect() called - MAC: 23:0F:E7:43:89:2D
+2026-10-22 22:17:40.303 | INFO     | connect                   | Connect requested -> mac=23:0F:E7:43:89:2D
+2026-10-22 22:17:40.303 | INFO     | connect                   | Ensuring event loop is running
+2026-10-22 22:17:40.303 | INFO     | _connect_target           | Connecting to Saved device 23:0F:E7:43:89:2D
+2026-10-22 22:17:42.606 | INFO     | _connect_target           | Successfully connected to Saved device (23:0F:E7:43:89:2D)
+2026-10-22 22:17:42.607 | INFO     | _connect_target           | Connected; UART notifications started
+2026-10-22 22:17:42.609 | INFO     | _run_connect              | Connection attempt completed
+2026-10-22 22:19:42.569 | WARNING  | OpenExo.MainWindow   | _check_telemetry          | Real-time telemetry silent for 2.9 s while BLE is still marked connected; motor stop is unconfirmed
+2026-10-22 22:20:37.915 | WARNING  | _mark_disconnected        | Device disconnected. Reason: link lost, Intentional: False
+2026-10-22 22:20:37.916 | INFO     | _mark_disconnected        | Disconnected signal emitted to UI
+2026-10-22 22:20:37.917 | WARNING  | OpenExo.MainWindow   | _on_dev_disconnected      | Device disconnected unexpectedly
+

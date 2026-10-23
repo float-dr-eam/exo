@@ -33,6 +33,9 @@ public:
      */
     BleMessage *handle_raw_data(char *buffer, int length);
 
+    // Discard partial commands and the previous result when a BLE link changes.
+    void reset();
+
     /**
      * @brief Packs data to be sent to the GUI, modifies the char array that you send it
      *
@@ -49,8 +52,8 @@ private:
     const char _delimiter = 'n';
     const int _maxChars = 12;
     
-    //Empty message
-    const BleMessage _empty_message = BleMessage();
+    // A result belongs to this parser and is cleared on every receive call.
+    BleMessage _returned_message = BleMessage();
 
     //The current working message, used by handle_raw_data
     BleMessage _working_message = BleMessage();

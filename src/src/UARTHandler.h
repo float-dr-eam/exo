@@ -27,7 +27,7 @@
 #define FIXED_POINT_FACTOR 100
 #define UART_BAUD 256000
 
-#define MAX_RX_LEN 192      //Bytes. Must fit the largest SLIP-decoded frame: config handshake is 2 header + 71 keys * 2 bytes (UART_DATA_TYPE) = 144 bytes. Capped at 255 because len and _partial_packet_len are uint8_t.
+#define MAX_RX_LEN 192      //Decoded bytes, including the 2-byte header. Fits the 144-byte config handshake.
 #define RX_TIMEOUT_US 1000  //Microseconds
 
 /* SLIP special character codes */
@@ -112,12 +112,15 @@ class UARTHandler
         /* Data */
         //circular_buffer<uint8_t, 64> _rx_raw;
 
-        float _timeout_us = RX_TIMEOUT_US;
-        
-        uint8_t _partial_packet[MAX_RX_LEN];
-        uint8_t _partial_packet_len = 0;
+        uint32_t _timeout_us = RX_TIMEOUT_US;
+        uint32_t _receive_start_us = 0;
+
+        // A frame and an escape sequence may span any number of poll() calls.
+        // Overlong or malformed frames are discarded through their terminating END.
         uint8_t _msg_buffer[MAX_RX_LEN];
-        uint8_t _msg_buffer_len = 0;
+        uint16_t _msg_buffer_len = 0;
+        bool _escape_pending = false;
+        bool _discard_frame = false;
 
 };
 

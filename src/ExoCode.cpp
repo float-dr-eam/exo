@@ -41,6 +41,7 @@
 //Logging
 #include "src/Logger.h"
 #include "src/PiLogger.h"
+#include "src/RuntimeDiagnostics.h"
 
 //Array used to store config information
 namespace config_info
@@ -53,6 +54,7 @@ void setup()
     analogReadResolution(12);
     
     Serial.begin(115200);
+    runtime_diagnostics::capture_crash_report();
     //delay(500);
 
     #ifdef SIMPLE_DEBUG

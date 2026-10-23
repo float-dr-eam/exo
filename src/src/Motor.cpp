@@ -10,10 +10,15 @@
 #include "error_codes.h"
 #include "Logger.h"
 #include "ErrorReporter.h"
+#include "RuntimeDiagnostics.h"
+#include "MotorCommand.h"
 //#define MOTOR_DEBUG           //Uncomment if you want to print debug statments to the serial monitor
 
 //Arduino compiles everything in the src folder even if not included so it causes and error for the nano if this is not included.
 #if defined(ARDUINO_TEENSY36)  || defined(ARDUINO_TEENSY41) 
+
+// Message definitions only; the FlexCAN driver is instantiated only in CAN.cpp.
+#include "FlexCAN_T4.h"
 
 
 _Motor::_Motor(config_defs::joint_id id, ExoData* exo_data, int enable_pin)
@@ -134,6 +139,15 @@ _CANMotor::_CANMotor(config_defs::joint_id id, ExoData* exo_data, int enable_pin
 
     _enable_response = false;
 
+    const bool extended = _motor_data->motor_type == uint8_t(config_defs::motor::AK60v3) ||
+                          _motor_data->motor_type == uint8_t(config_defs::motor::AK70v3);
+    if (!CAN::getInstance()->register_receiver(uint8_t(id), extended, this,
+        [](void* context, const CAN_message_t& frame, uint32_t received_us) {
+            static_cast<_CANMotor*>(context)->_receive_feedback(frame, received_us);
+        })) {
+        logger::println("CAN receiver table full", LogLevel::Error);
+    }
+
     #ifdef MOTOR_DEBUG
         logger::println("_CANMotor::_CANMotor : Leaving Constructor");
     #endif
@@ -142,252 +156,152 @@ _CANMotor::_CANMotor(config_defs::joint_id id, ExoData* exo_data, int enable_pin
 void _CANMotor::transaction(float torque)
 {
     //Send data and read response 
+    runtime_diagnostics::stage(runtime_diagnostics::Stage::motor_tx, uint8_t(_id));
     send_data(torque);
+    runtime_diagnostics::stage(runtime_diagnostics::Stage::motor_rx, uint8_t(_id));
     read_data();
+    runtime_diagnostics::stage(runtime_diagnostics::Stage::motor_check, uint8_t(_id));
     check_response();
+    runtime_diagnostics::stage(runtime_diagnostics::Stage::motor_complete, uint8_t(_id));
 };
+
+_CANMotor::~_CANMotor()
+{
+    CAN::getInstance()->unregister_receiver(this);
+}
 
 void _CANMotor::read_data()
 {
-    if (_motor_data->enabled)
+    CAN::getInstance()->poll();
+}
+
+void _CANMotor::_receive_feedback(const CAN_message_t& msg, uint32_t received_us)
+{
+    auto& diagnostics = _motor_data->can_diagnostics;
+    ++diagnostics.rx_seen;
+    diagnostics.last_rx_id = msg.id;
+    diagnostics.last_rx_function = msg.flags.extended ? uint8_t(msg.id >> 8) : 0;
+    if (!_motor_data->enabled) ++diagnostics.rx_while_disabled;
+
+    // Feedback describes the physical motor even while command output is paused.
+    // Output remains gated exclusively in send_data(); accepting a status frame
+    // must never enable a motor or start a controller.
+    const bool is_v3_protocol = (_motor_data->motor_type == uint8_t(config_defs::motor::AK60v3)) ||
+                                (_motor_data->motor_type == uint8_t(config_defs::motor::AK70v3));
+    if (is_v3_protocol)
     {
-        CAN* can = can->getInstance();
-        int direction_modifier = _motor_data->flip_direction ? -1 : 1;
-
-        CAN_message_t msg = {};
-        if (!can->read(msg))
+        if (!motor_feedback::accepts_v3_frame(msg.id, uint8_t(_motor_data->id), msg.len,
+                                             msg.flags.extended, msg.flags.remote))
+        {
+            ++diagnostics.rx_rejected;
             return;
-
-        // Determine if the motor uses the V3 extended-frame format.
-        bool is_v3_protocol = (_motor_data->motor_type == (uint8_t)config_defs::motor::AK60v3) ||
-            (_motor_data->motor_type == (uint8_t)config_defs::motor::AK70v3);
-
-        // When the motor uses the V3 protocol
-        if (is_v3_protocol) {
-            if (msg.len != 8 || !msg.flags.extended || msg.flags.remote) {
-                return;
-            }
-            // AK60v3: NEW message format
-            if ((msg.id & 0xFF) == uint8_t(_motor_data->id))
-            {
-                motor_feedback::Sample sample;
-                if (!motor_feedback::decode_v3(msg.buf, _v3_feedback_profile, _motor_data->flip_direction, sample))
-                    return;
-                _motor_data->p = sample.position;
-                _motor_data->v = sample.velocity;
-                _motor_data->i = sample.current;
-
-                /*
-                考虑是非需要限幅
-                p=constrain(p * PI / 180.0f, -_P_MAX, _P_MAX);//°转为弧度
-                v=constrain(v * PI / (30.0f * 21 * 9), -_V_MAX, _V_MAX);//rpm转为弧度每秒,21是极对数，9是减速比
-                i=constrain(i, -_I_MAX, _I_MAX);
-                */
-
-
-                _motor_data->torque_feedback.update(sample.current, _motor_data->kt, micros());
-
-                // The V3 temperature field is a signed 8-bit Celsius value.
-                const int8_t temp = static_cast<int8_t>(msg.buf[6] < 128 ? msg.buf[6] : msg.buf[6] - 256);                const uint8_t error_code = msg.buf[7];
-                if (error_code != 0 && error_code != _last_driver_error_code) {
-                    logger::print("_CANMotor::read_data(): Joint: ", LogLevel::Error);
-                    logger::print(static_cast<uint8_t>(_id), LogLevel::Error);
-                    logger::print(", Driver error code: ", LogLevel::Error);
-                    logger::print(error_code, LogLevel::Error);
-                    logger::print(", Temperature: ", LogLevel::Error);
-                    logger::print(temp, LogLevel::Error);
-                    logger::println(" C", LogLevel::Error);
-                    ErrorReporter::get_instance()->report_motor_driver_error(error_code, _id);
-                }
-                // A healthy frame re-arms reporting if the fault occurs again.
-                // Do not clear unrelated system errors with a NO_ERROR report.
-                _last_driver_error_code = error_code;
-                /*温度（Temperature）为 int8 类型，范围 -20 到 127，代表驱动板温度 -20°C 到 127°C；
-                错误代码（Error code）为 uint8 类型，0 表示无故障，1 表示电机过温故障，2 表示过流故障，3 表示过压故障，4 表示欠压故障，5 表示编码器故障，6 表示 MOSFET 过温故障，7 表示电机堵转。
-                int8_t temp = msg.buf[6];
-                uint8_t error_code = msg.buf[7];
-
-                */
-                // uint32_t p_int = (msg.buf[0] << 8) | msg.buf[1];
-                // uint32_t v_int = (msg.buf[2] << 8) | msg.buf[3];
-                // uint32_t i_int = (msg.buf[4] << 8) | msg.buf[5];
-                // _motor_data->p = direction_modifier * _uint_to_float(p_int, -_P_MAX, _P_MAX, 16);
-                // _motor_data->v = direction_modifier * _uint_to_float(v_int, -_V_MAX, _V_MAX, 12);
-                // _motor_data->i = direction_modifier * _uint_to_float(i_int, -_I_MAX, _I_MAX, 12);
-
-                #ifdef MOTOR_DEBUG
-                    logger::print("_CANMotor::read_data():Got data-");
-                    logger::print("ID:" + String(uint32_t(_motor_data->id)) + ",");
-                    logger::print("P:"+String(_motor_data->p) + "rad,V:" + String(_motor_data->v) + "rad/s,I:" + String(_motor_data->i) + "A");
-                    logger::print("\n");
-                #endif
-                _motor_data->timeout_count = 0;
-            }
         }
-        //When the motor type is a CAN motor other than a V3 motor.
-		else {
-            if (msg.len == 0 || msg.flags.extended) {
-                return;
-            }
-            // Old AK: OLD message format
-            if (msg.buf[0] == uint32_t(_motor_data->id))
-            {
-                uint32_t p_int = (msg.buf[1] << 8) | msg.buf[2];
-                uint32_t v_int = (msg.buf[3] << 4) | (msg.buf[4] >> 4);
-                uint32_t i_int = ((msg.buf[4] & 0xF) << 8) | msg.buf[5];
-                _motor_data->p = direction_modifier * _uint_to_float(p_int, -_P_MAX, _P_MAX, 16);
-                _motor_data->v = direction_modifier * _uint_to_float(v_int, -_V_MAX, _V_MAX, 12);
-                _motor_data->i = direction_modifier * _uint_to_float(i_int, -_I_MAX, _I_MAX, 12);
-                _motor_data->torque_feedback.update(_motor_data->i, _motor_data->kt, micros());
-                #ifdef MOTOR_DEBUG
-                    logger::print("_CANMotor::read_data():Got data-");
-                    logger::print("ID:" + String(uint32_t(_motor_data->id)) + ",");
-                    logger::print("P:"+String(_motor_data->p) + ",V:" + String(_motor_data->v) + ",I:" + String(_motor_data->i));
-                    logger::print("\n");
-                #endif
-                _motor_data->timeout_count = 0;
-            }
+        motor_feedback::Sample sample;
+        if (!motor_feedback::decode_v3(msg.buf, _v3_feedback_profile, _motor_data->flip_direction, sample))
+        {
+            ++diagnostics.rx_rejected;
+            return;
         }
+        _motor_data->p = sample.position;
+        _motor_data->v = sample.velocity;
+        _motor_data->i = sample.current;
+        _motor_data->torque_feedback.update(sample.current, _motor_data->kt, received_us);
+
+        const int8_t temp = static_cast<int8_t>(msg.buf[6] < 128 ? msg.buf[6] : msg.buf[6] - 256);
+        const uint8_t error_code = msg.buf[7];
+        if (error_code != 0 && error_code != _last_driver_error_code) {
+            logger::print("_CANMotor::read_data(): Joint: ", LogLevel::Error);
+            logger::print(static_cast<uint8_t>(_id), LogLevel::Error);
+            logger::print(", Driver error code: ", LogLevel::Error);
+            logger::print(error_code, LogLevel::Error);
+            logger::print(", Temperature: ", LogLevel::Error);
+            logger::print(temp, LogLevel::Error);
+            logger::println(" C", LogLevel::Error);
+            ErrorReporter::get_instance()->report_motor_driver_error(error_code, _id);
+        }
+        _last_driver_error_code = error_code;
     }
-    return;
-};
+    else
+    {
+        if (msg.len < 6 || msg.len > 8 || msg.flags.extended || msg.flags.remote ||
+            msg.buf[0] != uint8_t(_motor_data->id)) {
+            ++diagnostics.rx_rejected;
+            return;
+        }
+        const int direction_modifier = _motor_data->flip_direction ? -1 : 1;
+        const uint32_t p_int = (msg.buf[1] << 8) | msg.buf[2];
+        const uint32_t v_int = (msg.buf[3] << 4) | (msg.buf[4] >> 4);
+        const uint32_t i_int = ((msg.buf[4] & 0xF) << 8) | msg.buf[5];
+        _motor_data->p = direction_modifier * _uint_to_float(p_int, -_P_MAX, _P_MAX, 16);
+        _motor_data->v = direction_modifier * _uint_to_float(v_int, -_V_MAX, _V_MAX, 12);
+        _motor_data->i = direction_modifier * _uint_to_float(i_int, -_I_MAX, _I_MAX, 12);
+        _motor_data->torque_feedback.update(_motor_data->i, _motor_data->kt, received_us);
+    }
+    ++diagnostics.rx_accepted;
+    _motor_data->timeout_count = 0;
+#ifdef MOTOR_DEBUG
+    logger::print("_CANMotor::read_data():Got data-");
+    logger::print("ID:" + String(uint32_t(_motor_data->id)) + ",");
+    logger::print("P:" + String(_motor_data->p) + "rad,V:" + String(_motor_data->v) + "rad/s,I:" + String(_motor_data->i) + "A");
+    logger::print("\n");
+#endif
+}
+
+void _CANMotor::_send_frame(const CAN_message_t& msg)
+{
+    auto& diagnostics = _motor_data->can_diagnostics;
+    ++diagnostics.tx_attempts;
+    diagnostics.last_tx_id = msg.id;
+    diagnostics.last_tx_result = CAN::getInstance()->send(msg);
+    if (diagnostics.last_tx_result == 1) ++diagnostics.tx_mailbox;
+    else if (diagnostics.last_tx_result == -1) ++diagnostics.tx_queued;
+    else ++diagnostics.tx_failed;
+}
 
 void _CANMotor::send_data(float torque)
 {
-    #ifdef MOTOR_DEBUG
-        logger::print("Sending data: ");
-        logger::print(uint32_t(_motor_data->id));
-        logger::print("\n");
-    #endif
-
-    int direction_modifier = _motor_data->flip_direction ? -1 : 1;
-
+    const bool is_v3_protocol = (_motor_data->motor_type == uint8_t(config_defs::motor::AK60v3)) ||
+                                (_motor_data->motor_type == uint8_t(config_defs::motor::AK70v3));
     _motor_data->t_ff = torque;
-    const float current = torque / get_Kt();
+    const uint16_t status = _data->get_status();
+    const bool active_trial = status == status_defs::messages::trial_on ||
+        status == status_defs::messages::fsr_calibration || status == status_defs::messages::fsr_refinement;
+    const bool allowed = motor_command::output_allowed(_motor_data->enabled, active_trial,
+        _data->user_paused, _data->estop, _error);
+    // Output permission is separate from the requested enable state and from
+    // legacy enable() bookkeeping. Pause/fault sends a complete zero command.
+    if (!_output_gate.should_send(allowed)) return;
 
-    float p_sat = constrain(direction_modifier * _motor_data->p_des, -_P_MAX, _P_MAX);
-    float v_sat = constrain(direction_modifier * _motor_data->v_des, -_V_MAX, _V_MAX);
-    float kp_sat = constrain(_motor_data->kp, _KP_MIN, _KP_MAX);
-    float kd_sat = constrain(_motor_data->kd, _KD_MIN, _KD_MAX);
-    float i_sat = constrain(direction_modifier * current, -_I_MAX, _I_MAX);
-    _motor_data->last_command = i_sat;
-    uint32_t p_int = _float_to_uint(p_sat, -_P_MAX, _P_MAX, 16);
-    uint32_t v_int = _float_to_uint(v_sat, -_V_MAX, _V_MAX, 12);
-    uint32_t kp_int = _float_to_uint(kp_sat, _KP_MIN, _KP_MAX, 12);
-    uint32_t kd_int = _float_to_uint(kd_sat, _KD_MIN, _KD_MAX, 12);
-    uint32_t i_int = _float_to_uint(i_sat, -_I_MAX, _I_MAX, 12);
-
-    CAN_message_t msg;
-    
-    // Determine if this motor uses the V3 extended-frame format.
-    bool is_v3_protocol = (_motor_data->motor_type == (uint8_t)config_defs::motor::AK60v3) ||
-        (_motor_data->motor_type == (uint8_t)config_defs::motor::AK70v3);
-
-    if (is_v3_protocol) {
-        // AK60v3: Extended CAN, NEW format
-        msg.flags.extended = 1;
-        msg.id = ((uint32_t) 8 << 8) | (uint32_t)_motor_data->id;
-        // NEW format
-        msg.buf[0] = kp_int >> 4;
-        msg.buf[1] = ((kp_int&0xF) << 4) | (kd_int >> 8);
-        msg.buf[2] = (kd_int & 0xFF);
-        msg.buf[3] = p_int >> 8;
-        msg.buf[4] = p_int & 0xFF;
-        msg.buf[5] = v_int >> 4;
-        msg.buf[6] = ((v_int & 0xF) << 4) | (i_int >> 8);
-        msg.buf[7] = i_int & 0xFF;
-    } else {
-        // Old AK: Standard CAN, OLD format
-        msg.flags.extended = 0;
-        msg.id = (uint32_t)_motor_data->id;
-        // OLD format
-        msg.buf[0] = p_int >> 8;
-        msg.buf[1] = p_int & 0xFF;
-        msg.buf[2] = v_int >> 4;
-        msg.buf[3] = ((v_int & 0xF) << 4) | (kp_int >> 8);
-        msg.buf[4] = kp_int & 0xFF;
-        msg.buf[5] = kd_int >> 4;
-        msg.buf[6] = ((kd_int & 0xF) << 4) | (i_int >> 8);
-        msg.buf[7] = i_int & 0xFF;
-    }
-    logger::print("_CANMotor::send_data::t_sat:: ");
-    logger::print(torque);
-    logger::print("\n");
-
-    CAN* can = can->getInstance();
-
-    if (_motor_data->enabled)
+    const motor_command::Limits limits = {_P_MAX, _V_MAX, _KP_MAX, _KD_MAX,
+                                           is_v3_protocol ? _T_MAX : _I_MAX};
+    const motor_command::Command zero = {};
+    const motor_command::Command requested = {_motor_data->p_des, _motor_data->v_des,
+                                               _motor_data->kp, _motor_data->kd, torque};
+    motor_command::Packed packed;
+    if (!motor_command::pack(allowed ? requested : zero, limits,
+                             is_v3_protocol, _motor_data->flip_direction, get_Kt(), packed))
     {
-        //Set data in motor
-        can->send(msg);
-        _prev_motor_enabled = true;
+        ++_motor_data->can_diagnostics.tx_invalid;
+        if (!motor_command::pack(zero, limits, is_v3_protocol, false, get_Kt(), packed)) return;
     }
-    else if (_prev_motor_enabled)
-    {
-        // Motor was just disabled - send one final zero-torque command
-        // This is critical for AK60v3 which will otherwise hold the last command
-        uint32_t zero_p_int = _float_to_uint(0, -_P_MAX, _P_MAX, 16);
-        uint32_t zero_v_int = _float_to_uint(0, -_V_MAX, _V_MAX, 12);
-        uint32_t zero_kp_int = _float_to_uint(0, _KP_MIN, _KP_MAX, 12);
-        uint32_t zero_kd_int = _float_to_uint(0, _KD_MIN, _KD_MAX, 12);
-        uint32_t zero_i_int = _float_to_uint(0, -_I_MAX, _I_MAX, 12);
-
-        if (is_v3_protocol) {
-            msg.buf[0] = zero_kp_int >> 4;
-            msg.buf[1] = ((zero_kp_int&0xF) << 4) | (zero_kd_int >> 8);
-            msg.buf[2] = (zero_kd_int & 0xFF);
-            msg.buf[3] = zero_p_int >> 8;
-            msg.buf[4] = zero_p_int & 0xFF;
-            msg.buf[5] = zero_v_int >> 4;
-            msg.buf[6] = ((zero_v_int & 0xF) << 4) | (zero_i_int >> 8);
-            msg.buf[7] = zero_i_int & 0xFF;
-        } else {
-            msg.buf[0] = zero_p_int >> 8;
-            msg.buf[1] = zero_p_int & 0xFF;
-            msg.buf[2] = zero_v_int >> 4;
-            msg.buf[3] = ((zero_v_int & 0xF) << 4) | (zero_kp_int >> 8);
-            msg.buf[4] = zero_kp_int & 0xFF;
-            msg.buf[5] = zero_kd_int >> 4;
-            msg.buf[6] = ((zero_kd_int & 0xF) << 4) | (zero_i_int >> 8);
-            msg.buf[7] = zero_i_int & 0xFF;
-        }
-
-        can->send(msg);
-        _prev_motor_enabled = false;
-    }
-    return;
-};
+    _motor_data->last_command = is_v3_protocol ? packed.feedforward / get_Kt() : packed.feedforward;//电流
+    _motor_data->can_diagnostics.last_tx_torque = packed.output_torque;
+    CAN_message_t msg = {};
+    msg.flags.extended = is_v3_protocol;
+    msg.id = is_v3_protocol ? (uint32_t(8) << 8) | uint8_t(_motor_data->id) : uint8_t(_motor_data->id);
+    for (uint8_t index = 0; index < 8; ++index) msg.buf[index] = packed.bytes[index];
+    _send_frame(msg);
+    _output_gate.submitted(allowed, _motor_data->can_diagnostics.last_tx_result);
+    _prev_motor_enabled = _motor_data->enabled;
+}
 
 void _CANMotor::check_response()
 {
-    //Only run if the motor is supposed to be enabled
-    uint16_t exo_status = _data->get_status();
-    bool active_trial = (exo_status == status_defs::messages::trial_on) ||
-        (exo_status == status_defs::messages::fsr_calibration) ||
-        (exo_status == status_defs::messages::fsr_refinement);
-
-    if (_data->user_paused || !active_trial || _data->estop || _error)
-    {
-        return;
-    }
-
-    //Measured current variance should be non-zero
-    _measured_current.push(_motor_data->i);
-
-    if (_measured_current.size() > _current_queue_size)
-    {
-        _measured_current.pop();
-        auto pop_vals = utils::online_std_dev(_measured_current);
-
-        // Only attempt to re-enable if the motor is currently disabled
-        // Low variance during constant torque is normal and shouldn't trigger re-enable
-        if (pop_vals.second < _variance_threshold && !_motor_data->enabled)
-        {
-            _motor_data->enabled = true;
-            enable(true);
-        }
-
-    }
+    // Constant/zero current cannot prove a driver lost its enable state. Use
+    // accepted CAN sample timestamps and leave enable ownership to commands,
+    // disabled controllers and the existing fault/stop paths.
+    _motor_data->can_diagnostics.response_state =
+        _motor_data->torque_feedback.response_state(micros());
 };
 
 void _CANMotor::on_off()
@@ -481,8 +395,7 @@ bool _CANMotor::enable(bool overide)
             msg.buf[7] = 0xFD;
         }
 
-        CAN* can = can->getInstance();
-        can->send(msg);
+        _send_frame(msg);
         delayMicroseconds(500);
         read_data();
 
@@ -522,8 +435,7 @@ void _CANMotor::zero()
     msg.buf[5] = 0xFF;
     msg.buf[6] = 0xFF;
     msg.buf[7] = 0xFE;
-    CAN* can = can->getInstance();
-    can->send(msg);
+    _send_frame(msg);
 
     read_data();
 };
@@ -669,11 +581,12 @@ _CANMotor(id, exo_data, enable_pin)
 {
     _v3_feedback_profile = motor_feedback::profile_for(motor_feedback::V3Model::ak60_6);
     _I_MAX = 10.3f;
-    _V_MAX = 48.0f;
+    _T_MAX = 12.0f; // Official V3 MIT output torque field range, N.m.
+    _V_MAX = 60.0f;
 
-    // Experimentally determined AK60v3 Kt, including the internal 6:1 gearbox.
+    // Official V3 MIT module output torque constant (includes internal gearing).
     // External joint gearing is handled in Joint.cpp.
-    float kt = 0.185f * 6;
+    float kt = 0.5994f;
     set_Kt(kt);
     exo_data->get_joint_with(static_cast<uint8_t>(id))->motor.kt = kt;
 
@@ -691,9 +604,10 @@ _CANMotor(id, exo_data, enable_pin)
 {
     _v3_feedback_profile = motor_feedback::profile_for(motor_feedback::V3Model::ak70_9);
     _I_MAX = 23.8f;
+    _T_MAX = 32.0f; // Official V3 MIT output torque field range, N.m.
     _V_MAX = 30.0f; //320 × 2π / 60 = 33.51 rad/s
 
-    float kt = 1.0621f; //0.159f * 9.0f;
+    float kt = 1.0621f; // Official V3 MIT module output torque constant, N.m/A.
     set_Kt(kt);
     exo_data->get_joint_with(static_cast<uint8_t>(id))->motor.kt = kt;
 

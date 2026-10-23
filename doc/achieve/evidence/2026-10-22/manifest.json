@@ -1,0 +1,26 @@
+[
+  {
+    "source": "F:\\desktop\\8.txt",
+    "archived": "8.txt",
+    "bytes": 35146,
+    "sha256": "7159c50f5a0256ad95511b9b24eb945550f36cae91849de5d67ad981a90bde5f"
+  },
+  {
+    "source": "F:\\desktop\\外骨骼\\OpenExo\\Python_GUI\\Saved_Data\\trial_20261022_221751.csv",
+    "archived": "trial_20261022_221751.csv",
+    "bytes": 696962,
+    "sha256": "c21088404d0a8a15f643e8dbbef2a2ad461ca4036f1ab59fa1fbca0bd5476413"
+  },
+  {
+    "source": "F:\\desktop\\外骨骼\\OpenExo\\Python_GUI\\Saved_Data\\logs\\app_crash_20261022_220828.log",
+    "archived": "app_crash_20261022_220828.log",
+    "bytes": 4464,
+    "sha256": "568883841bddf0a1de75ead234f7be8e8b19d6fcb2cc8b0beb87e2661b7d810b"
+  },
+  {
+    "source": "F:\\desktop\\外骨骼\\OpenExo\\Python_GUI\\Saved_Data\\logs\\device_manager_20261022_220829.log",
+    "archived": "device_manager_20261022_220829.log",
+    "bytes": 10813,
+    "sha256": "b8a81c4b34dffc98fc203514152644d0d973fd59dc7d1d3b0856b2e6eaf9f456"
+  }
+]

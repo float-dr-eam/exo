@@ -1,0 +1,31 @@
+2026-10-22 22:08:28.526 | INFO     | OpenExo              | setup_crash_logger        | ====================================================================================================
+2026-10-22 22:08:28.527 | INFO     | OpenExo              | setup_crash_logger        | OpenExo Application Started
+2026-10-22 22:08:28.527 | INFO     | OpenExo              | setup_crash_logger        | Crash log file: f:\desktop\外骨骼\OpenExo\Python_GUI\Saved_Data\logs\app_crash_20261022_220828.log
+2026-10-22 22:08:28.527 | INFO     | OpenExo              | setup_crash_logger        | Python version: 3.10.8 (tags/v3.10.8:aaaf517, Oct 11 2022, 16:50:30) [MSC v.1933 64 bit (AMD64)]
+2026-10-22 22:08:28.527 | INFO     | OpenExo              | setup_crash_logger        | ====================================================================================================
+2026-10-22 22:08:28.527 | INFO     | OpenExo              | setup_crash_logger        | Global exception handler installed - all crashes will be logged
+2026-10-22 22:08:28.527 | INFO     | OpenExo              | main                      | Creating QApplication...
+2026-10-22 22:08:28.603 | INFO     | OpenExo              | main                      | Applying dark stylesheet...
+2026-10-22 22:08:28.603 | INFO     | OpenExo              | main                      | Creating MainWindow...
+2026-10-22 22:08:28.604 | INFO     | OpenExo.MainWindow   | __init__                  | Initializing MainWindow...
+2026-10-22 22:08:29.560 | INFO     | OpenExo.RtBridge     | __init__                  | Initializing RtBridge...
+2026-10-22 22:08:29.560 | INFO     | OpenExo.MainWindow   | __init__                  | Device manager log file: f:\desktop\外骨骼\OpenExo\Python_GUI\Saved_Data\logs\device_manager_20261022_220829.log
+2026-10-22 22:08:29.560 | INFO     | OpenExo              | main                      | Showing MainWindow...
+2026-10-22 22:08:29.757 | INFO     | OpenExo              | main                      | Application ready - entering event loop
+2026-10-22 22:09:36.966 | INFO     | OpenExo.MainWindow   | _on_dev_connected         | Device connected: Saved device 95:CA:9E:8C:55:49
+2026-10-22 22:09:57.372 | INFO     | OpenExo.MainWindow   | _on_dev_connected         | Device connected: Saved device 95:CA:9E:8C:55:49
+2026-10-22 22:17:25.979 | ERROR    | OpenExo.MainWindow   | _on_dev_error             | Device error: Connection timeout after 12 seconds
+2026-10-22 22:17:42.607 | INFO     | OpenExo.MainWindow   | _on_dev_connected         | Device connected: Saved device 23:0F:E7:43:89:2D
+2026-10-22 22:17:44.661 | INFO     | OpenExo.MainWindow   | _on_handshake             | Handshake payload received
+2026-10-22 22:17:44.661 | INFO     | OpenExo.MainWindow   | _on_param_names           | Received 11 parameter names
+2026-10-22 22:17:44.675 | INFO     | OpenExo.MainWindow   | _on_controller_matrix     | Received controller matrix with 14 entries
+2026-10-22 22:17:44.680 | INFO     | OpenExo.MainWindow   | _on_controller_values     | Controller value DB from device: 14 raw keys, 14 entries after matrix alignment
+2026-10-22 22:17:51.955 | INFO     | OpenExo.MainWindow   | _start_csv_auto           | Started CSV logging to: f:\desktop\外骨骼\OpenExo\Python_GUI\Saved_Data\trial_20261022_221751.csv
+2026-10-22 22:18:20.309 | INFO     | OpenExo.MainWindow   | _on_device_stop_motors    | Turning motors OFF
+2026-10-22 22:18:22.939 | INFO     | OpenExo.MainWindow   | _on_device_start          | Turning motors ON
+2026-10-22 22:19:20.236 | INFO     | OpenExo.MainWindow   | _on_update_controller     | Update controller requested, has_matrix=True
+2026-10-22 22:19:42.569 | WARNING  | OpenExo.MainWindow   | _check_telemetry          | Real-time telemetry silent for 2.9 s while BLE is still marked connected; motor stop is unconfirmed
+2026-10-22 22:20:37.917 | WARNING  | OpenExo.MainWindow   | _on_dev_disconnected      | Device disconnected unexpectedly
+2026-10-22 22:20:37.922 | INFO     | OpenExo.MainWindow   | _on_dev_disconnected      | Device already disconnected - skipping motor off/stop trial commands
+2026-10-22 22:20:37.922 | INFO     | OpenExo.MainWindow   | _on_dev_disconnected      | CSV closed after disconnect: f:\desktop\外骨骼\OpenExo\Python_GUI\Saved_Data\trial_20261022_221751.csv
+2026-10-22 22:26:33.063 | INFO     | OpenExo              | main                      | Application exited normally with code 0

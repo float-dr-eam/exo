@@ -1,86 +1,52 @@
 /**
  * @file CAN.h
- * @author Chancelor Cuddeback
- * @brief Uses the FlexCan library to send and receive CAN messages.
- * @date 2023-07-18
- * 
+ * @brief Foreground CAN routing API. The hardware driver lives only in CAN.cpp.
  */
-
 #ifndef CAN_H
 #define CAN_H
 
-#include "Logger.h"
 #include "Arduino.h"
 
- //Arduino compiles everything in the src folder even if not included so it causes and error for the nano if this is not included.
-#if defined(ARDUINO_TEENSY36)  || defined(ARDUINO_TEENSY41)
+#if defined(ARDUINO_TEENSY36) || defined(ARDUINO_TEENSY41)
 
-#include "FlexCAN_T4.h"
-#if defined(ARDUINO_TEENSY36)
-    static FlexCAN_T4<CAN0, RX_SIZE_256, TX_SIZE_16> Can0;
-#elif defined(ARDUINO_TEENSY41)
-    static FlexCAN_T4<CAN1, RX_SIZE_256, TX_SIZE_16> Can0;
-#endif
+struct CAN_message_t;
 
-/**
- * @brief CAN class for sending and receiving CAN messages. Singleton
- * 
- */
-class CAN 
+class CAN
 {
-    public:
-        /**
-         * @brief Get the Singleton object
-         * 
-         * @return CAN* 
-         */
-        static CAN* getInstance()
-        {
-            static CAN* instance = new CAN;
-            return instance;
-        }
+public:
+    using Receiver = void (*)(void*, const CAN_message_t&, uint32_t);
 
-        /**
-         * @brief Send a CAN message
-         * 
-         * @param msg CAN_message_t to send
-         */
-        void send(CAN_message_t msg)
-        {
-            if(!Can0.write(msg)) 
-            {
-                logger::println("Error Sending" + String(msg.id), LogLevel::Error);
-            }
-        }
+    struct Stats {
+        uint32_t received = 0, dispatched = 0, invalid = 0, unmatched = 0;
+        uint32_t overrun = 0, budget_hits = 0;
+        uint32_t last_rx_id = 0, last_unmatched_id = 0;
+        uint8_t last_rx_len = 0;
+        bool last_rx_extended = false;
+    };
 
-        /**
-         * @brief Read a CAN message
-         * 
-         * @return CAN_message_t 
-         */
-        CAN_message_t read()
-        {
-            CAN_message_t msg = {};
-            read(msg);
-            return msg;
-        }
+    static CAN* getInstance();
+    bool register_receiver(uint8_t id, bool extended, void* context, Receiver callback);
+    void unregister_receiver(void* context);
+    void poll();
+    Stats stats() const;
+    // FlexCAN: 1 = mailbox accepted, -1 = queued, 0 = not accepted.
+    // None of these is an acknowledgement from the addressed motor.
+    int send(CAN_message_t msg);
+    CAN_message_t read();
+    bool read(CAN_message_t& msg);
 
-        bool read(CAN_message_t& msg)
-        {
-            return Can0.read(msg) != 0;
-        }
+private:
+    struct ReceiverSlot {
+        uint8_t id = 0;
+        bool extended = false;
+        void* context = nullptr;
+        Receiver callback = nullptr;
+    };
+    ReceiverSlot _receivers[12];
+    Stats _stats;
+    bool _polling = false;
 
-    private:
-        /**
-         * @brief Construct a new CAN object and initialize the CAN bus. This is private 
-         * because this is a singleton.
-         * 
-         */
-        CAN()
-        {   
-            Can0.begin();
-            Can0.setBaudRate(1000000);
-        }
+    CAN();
 };
 
 #endif

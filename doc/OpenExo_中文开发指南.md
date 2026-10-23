@@ -18,6 +18,10 @@
 | 源码仓库本地位置 | F:\desktop\外骨骼\OpenExo|
 ---
 
+```powershell
+& "C:\Users\86135\.platformio\penv\Scripts\platformio.exe" '''
+```
+
 ## 目录
 
 1. [项目速览：两块单片机到底怎么分工](#1-项目速览两块单片机到底怎么分工)

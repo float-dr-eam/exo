@@ -2,103 +2,88 @@
 #include "BleMessageQueue.h"
 #include "Logger.h"
 
-//For mutex lock
 #if defined(ARDUINO_ARDUINO_NANO33BLE) | defined(ARDUINO_NANO_RP2040_CONNECT)
 #include "mbed.h"
 #include "rtos.h"
 static rtos::Mutex queue_mutex;
 #endif
 
-#define BLE_QUEUE_DEBUG 0
+namespace
+{
+    // Preserve the old effective capacity: its 10-slot array reserved index 0.
+    constexpr int capacity = 9;
+    BleMessage queue[capacity];
+    int head = 0;
+    int count = 0;
+    uint32_t rejected_full = 0;
+    const BleMessage empty_message;
 
-static const int k_max_size = 10;
-static BleMessage queue[k_max_size];
-static int m_size = 0;
-static const BleMessage empty_message = BleMessage();
+    // Operations below never call another public queue function while locked.
+    struct QueueLock
+    {
+        QueueLock()
+        {
+            #if defined(ARDUINO_ARDUINO_NANO33BLE) | defined(ARDUINO_NANO_RP2040_CONNECT)
+            queue_mutex.lock();
+            #endif
+        }
+        ~QueueLock()
+        {
+            #if defined(ARDUINO_ARDUINO_NANO33BLE) | defined(ARDUINO_NANO_RP2040_CONNECT)
+            queue_mutex.unlock();
+            #endif
+        }
+    };
+}
 
 BleMessage ble_queue::pop()
 {
-    #if defined(ARDUINO_ARDUINO_NANO33BLE) | defined(ARDUINO_NANO_RP2040_CONNECT)
-        queue_mutex.lock();
-    #endif
-
-    if(ble_queue::size()) 
-    {
-        BleMessage msg = queue[m_size];
-        m_size--;
-        #if defined(ARDUINO_ARDUINO_NANO33BLE) | defined(ARDUINO_NANO_RP2040_CONNECT)
-            queue_mutex.unlock();
-        #endif
-        return msg;
-    }
-    else
-    {
-        logger::println("BleMessageQueue::pop_queue->No messages in Queue!", LogLevel::Warn);
-        #if defined(ARDUINO_ARDUINO_NANO33BLE) | defined(ARDUINO_NANO_RP2040_CONNECT)
-            queue_mutex.unlock();
-        #endif
+    const QueueLock lock;
+    if (!count)
         return empty_message;
-    }
-
-    #if defined(ARDUINO_ARDUINO_NANO33BLE) | defined(ARDUINO_NANO_RP2040_CONNECT)
-        queue_mutex.unlock();
-    #endif
+    const BleMessage msg = queue[head];
+    head = (head + 1) % capacity;
+    --count;
+    return msg;
 }
 
 void ble_queue::push(BleMessage* msg)
 {
-    #if BLE_QUEUE_DEBUG
-        logger::println("BleMessageQueue::push_queue");
-        logger::print("m_size: ");
-        logger::println(m_size);
-        logger::print("msg: ");
-        BleMessage::print(*msg);
-    #endif
-
-    #if defined(ARDUINO_ARDUINO_NANO33BLE) | defined(ARDUINO_NANO_RP2040_CONNECT)
-        queue_mutex.lock();
-    #endif
-
-    if (m_size >= (k_max_size-1))
+    if (!msg || !msg->is_complete || msg->expecting < 0 || msg->expecting > _max_size)
     {
-        logger::println("BleMessageQueue::push_queue->Queue Full!", LogLevel::Warn);
-        #if defined(ARDUINO_ARDUINO_NANO33BLE) | defined(ARDUINO_NANO_RP2040_CONNECT)
-            queue_mutex.unlock();
-        #endif
+        logger::println("BleMessageQueue::push rejected invalid message", LogLevel::Warn);
         return;
     }
-
-    m_size++;
-    queue[m_size].copy(msg);
-
-    #if defined(ARDUINO_ARDUINO_NANO33BLE) | defined(ARDUINO_NANO_RP2040_CONNECT)
-        queue_mutex.unlock();
-    #endif
-
-    #if BLE_QUEUE_DEBUG
-        logger::print("m_size: ");
-        logger::println(m_size);
-        logger::print("msg: ");
-        BleMessage::print(queue[m_size]);
-    #endif
+    const QueueLock lock;
+    if (count == capacity)
+    {
+        // Never overwrite or move an older command to make room for a new one.
+        ++rejected_full;
+        logger::print("BleMessageQueue::push full; incoming command rejected, total=", LogLevel::Warn);
+        logger::println(rejected_full, LogLevel::Warn);
+        return;
+    }
+    queue[(head + count) % capacity].copy(msg);
+    ++count;
 }
 
 int ble_queue::size()
 {
-    return m_size;
+    const QueueLock lock;
+    return count;
 }
 
 int ble_queue::check_for(BleMessage msg)
 {
+    const QueueLock lock;
     int found = 0;
-    for (int i=0; i<m_size; i++)
-    {
-        found += BleMessage::matching(queue[i], msg);
-    }
+    for (int i = 0; i < count; ++i)
+        found += BleMessage::matching(queue[(head + i) % capacity], msg);
     return found;
 }
 
 void ble_queue::clear()
 {
-    m_size = 0;
+    const QueueLock lock;
+    head = count = 0;
 }

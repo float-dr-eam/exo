@@ -11,8 +11,23 @@ BleParser::BleParser()
     ;
 }
 
+void BleParser::reset()
+{
+    _working_message.clear();
+    _returned_message.clear();
+    _waiting_for_data = false;
+    _bytes_collected = 0;
+}
+
 BleMessage *BleParser::handle_raw_data(char *buffer, int length)
 {
+    _returned_message.clear();
+    if (buffer == nullptr || length <= 0)
+    {
+        reset();
+        return &_returned_message;
+    }
+
     #if BLE_PARSER_DEBUG
         logger::println("BleParser::handle_raw_data");
         logger::print("length: ");
@@ -26,11 +41,18 @@ BleMessage *BleParser::handle_raw_data(char *buffer, int length)
         logger::print("\n");
     #endif
 
-    static BleMessage *return_msg = new BleMessage();
+    BleMessage *return_msg = &_returned_message;
 
     //If we are not waiting for data, then we are expecting a new command
     if (!_waiting_for_data)
     {
+        // The existing protocol sends a one-byte command, followed by separate
+        // notifications carrying its binary doubles. Never silently drop bytes.
+        if (length != 1)
+        {
+            reset();
+            return return_msg;
+        }
         _handle_command(*buffer);
 
         //If the message is complete, then we can return it
@@ -54,28 +76,37 @@ BleMessage *BleParser::handle_raw_data(char *buffer, int length)
     }
     else
     {
+        // Validate before copying: an overlong notification must not overwrite
+        // this parser or turn a truncated command into a valid one.
+        const int parameters = _working_message.expecting;
+        if (parameters <= 0 || parameters > _max_size ||
+            parameters > int(sizeof(_buffer) / 8))
+        {
+            reset();
+            return return_msg;
+        }
+        const int expected_bytes = parameters * 8;
+        if (_bytes_collected < 0 || _bytes_collected > expected_bytes ||
+            length > expected_bytes - _bytes_collected)
+        {
+            reset();
+            return return_msg;
+        }
         //Add the data packet to the working message
         memcpy(&_buffer[_bytes_collected], buffer, length);
         _bytes_collected += length;
 
         //If we have collected all the data that we were expecting, then we can return the message
-        if (_bytes_collected == _working_message.expecting * 8)
+        if (_bytes_collected == expected_bytes)
         {
             return_msg->copy(&_working_message);
-            for (int i = 0; i < (_working_message.expecting * 8); i += 8)
+            for (int i = 0; i < expected_bytes; i += 8)
             {
                 double f_tmp = 0;
                 memcpy(&f_tmp, &_buffer[i], 8);
                 return_msg->data[i / 8] = (float)f_tmp;
             }
             return_msg->is_complete = true;
-            _working_message.clear();
-            _waiting_for_data = false;
-            _bytes_collected = 0;
-        }
-        //If we have collected more data than we were expecting, then we reset
-        else if (_bytes_collected >= _working_message.expecting * 8)
-        {
             _working_message.clear();
             _waiting_for_data = false;
             _bytes_collected = 0;
@@ -153,6 +184,7 @@ int BleParser::package_raw_data(byte *buffer, BleMessage &msg)
 
 void BleParser::_handle_command(char command)
 {
+    reset();
     #if BLE_PARSER_DEBUG
         logger::print("BleParser::_handle_command: ");
         logger::print(command);
@@ -170,7 +202,7 @@ void BleParser::_handle_command(char command)
             break;
         }
     }
-    if (length == -1)
+    if (length < 0 || length > _max_size || length > int(sizeof(_buffer) / 8))
     {
         //Didnt find command in list
         _working_message.clear();

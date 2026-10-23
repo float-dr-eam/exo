@@ -10,6 +10,7 @@
 #include "uart_commands.h"
 #include "Logger.h"
 #include "RuntimeDiagnostics.h"
+#include "CAN.h"
 
 //#define EXO_DEBUG  //Uncomment if you want the debug statements to print to serial monitor
 
@@ -39,12 +40,15 @@ Exo::Exo(ExoData* exo_data)
     #endif
 
     pinMode(logic_micro_pins::motor_stop_pin,INPUT_PULLUP);
-    #if SYNC_LED_AS_HEARTBEAT
-    pinMode(LED_BUILTIN, OUTPUT);
-    #endif
     
     #ifdef EXO_DEBUG
         logger::println("Exo :: Constructor : motor_stop_pin Mode set");
+    #endif
+
+    // All joint/IMU constructors have finished; configure the telemetry bus
+    // explicitly rather than relying on their incidental Wire.begin() calls.
+    #if REAL_TIME_I2C
+    real_time_i2c::init();
     #endif
 };
 
@@ -53,6 +57,7 @@ Exo::Exo(ExoData* exo_data)
  */
 bool Exo::run()
 {
+    runtime_diagnostics::drain_crash_report();
     //Check if we are within the system frequency we want.
     static UARTHandler* handler = UARTHandler::get_instance();
     static Time_Helper* t_helper = Time_Helper::get_instance();
@@ -89,9 +94,24 @@ bool Exo::run()
         {
             data->for_each_joint([](JointData* j_data, float* args){j_data->motor.enabled = false;});
         }
+
+        // Trace only the first complete pass after motors are enabled. UART
+        // changes below are observed at the beginning of the following pass.
+        #if RUNTIME_DIAGNOSTICS && defined(ARDUINO_TEENSY41)
+        const bool motors_enabled =
+            data->left_side.hip.motor.enabled || data->left_side.knee.motor.enabled ||
+            data->left_side.ankle.motor.enabled || data->left_side.elbow.motor.enabled ||
+            data->left_side.arm_1.motor.enabled || data->left_side.arm_2.motor.enabled ||
+            data->right_side.hip.motor.enabled || data->right_side.knee.motor.enabled ||
+            data->right_side.ankle.motor.enabled || data->right_side.elbow.motor.enabled ||
+            data->right_side.arm_1.motor.enabled || data->right_side.arm_2.motor.enabled;
+        runtime_diagnostics::begin_control_pass(motors_enabled);
+        #endif
 		
         //Record the side data and send new commands to the motors.
+        runtime_diagnostics::stage(runtime_diagnostics::Stage::left_side);
         left_side.run_side();
+        runtime_diagnostics::stage(runtime_diagnostics::Stage::right_side);
         right_side.run_side();
 		
         //Update status LED
@@ -103,7 +123,9 @@ bool Exo::run()
         #endif
 
         //Check for incoming UART messages
+        runtime_diagnostics::stage(runtime_diagnostics::Stage::uart_poll);
         UART_msg_t msg = handler->poll(UART_times::CONT_MCU_TIMEOUT);       //UART_times::CONT_MCU_TIMEOUT is in Config.h
+        runtime_diagnostics::stage(runtime_diagnostics::Stage::uart_handle);
         UART_command_utils::handle_msg(handler, data, msg);
 
         //Send the coms mcu the real time data every _real_time_msg_delay microseconds
@@ -119,15 +141,18 @@ bool Exo::run()
             #endif
             
             UART_msg_t msg;
+            runtime_diagnostics::stage(runtime_diagnostics::Stage::i2c_send);
             UART_command_handlers::get_real_time_data(handler, data, msg, data->config);
             rt_delta_t = 0;
         }
 
-        // Blink only after the whole control/communication pass completes.
+        // Blink only the sync LED after the whole pass completes.
+        // Leave LED_BUILTIN (pin 13) available for SPI SCK.
         #if SYNC_LED_AS_HEARTBEAT
         data->sync_led_state = sync_led.heartbeat(millis());
-        digitalWrite(LED_BUILTIN, data->sync_led_state ? HIGH : LOW);
         #endif
+        runtime_diagnostics::stage(runtime_diagnostics::Stage::control_complete);
+        runtime_diagnostics::end_control_pass();
         #if RUNTIME_DIAGNOSTICS
         static uint32_t cycles = 0, last_print_ms = 0;
         ++cycles;
@@ -140,6 +165,15 @@ bool Exo::run()
                 (unsigned long)now_ms, (unsigned long)cycles, data->get_status(),
                 (unsigned long)stats.tx_ok, (unsigned long)stats.tx_failed, (unsigned long)stats.pack_failed,
                 (unsigned long)stats.last_tx_us, (unsigned long)stats.max_tx_us, stats.last_tx_error);
+            runtime_diagnostics::print("[I2C] wr=%u streak=%lu rec=%lu skip=%lu\n",
+                stats.last_written, (unsigned long)stats.consecutive_failures,
+                (unsigned long)stats.recoveries, (unsigned long)stats.retry_skipped);
+            const auto can_stats = CAN::getInstance()->stats();
+            runtime_diagnostics::print("[CAN] rx=%lu dispatch=%lu bad=%lu unknown=%lu overrun=%lu budget=%lu last=0x%lX unk=0x%lX\n",
+                (unsigned long)can_stats.received, (unsigned long)can_stats.dispatched,
+                (unsigned long)can_stats.invalid, (unsigned long)can_stats.unmatched,
+                (unsigned long)can_stats.overrun, (unsigned long)can_stats.budget_hits,
+                (unsigned long)can_stats.last_rx_id, (unsigned long)can_stats.last_unmatched_id);
             const uint32_t now_us = micros();
             for (const MotorData* motor : {&data->right_side.hip.motor, &data->left_side.hip.motor})
             {
@@ -147,6 +181,18 @@ bool Exo::run()
                 runtime_diagnostics::print("[M%u] seq=%lu age=%ld P=%.4f V=%.3f I=%.3f est=%.3f\n",
                     uint8_t(motor->id), (unsigned long)motor->torque_feedback.sequence, age_ms,
                     motor->p, motor->v, motor->i, motor->torque_feedback.smoothed * motor->gearing);
+                const auto& diag = motor->can_diagnostics;
+                const JointData* joint = data->get_joint_with(uint8_t(motor->id));
+                runtime_diagnostics::print("[MC%u] used=%u en=%u on=%u tx=%lu mb=%lu q=%lu fail=%lu invalid=%lu id=0x%lX cmd=%.3f\n",
+                    uint8_t(motor->id), unsigned(joint && joint->is_used), unsigned(motor->enabled), unsigned(motor->is_on),
+                    (unsigned long)diag.tx_attempts, (unsigned long)diag.tx_mailbox, (unsigned long)diag.tx_queued,
+                    (unsigned long)diag.tx_failed, (unsigned long)diag.tx_invalid,
+                    (unsigned long)diag.last_tx_id, diag.last_tx_torque);
+                runtime_diagnostics::print("[MR%u] seen=%lu ok=%lu reject=%lu paused=%lu state=%u id=0x%lX fn=0x%02X\n",
+                    uint8_t(motor->id), (unsigned long)diag.rx_seen, (unsigned long)diag.rx_accepted,
+                    (unsigned long)diag.rx_rejected, (unsigned long)diag.rx_while_disabled,
+                    unsigned(diag.response_state),
+                    (unsigned long)diag.last_rx_id, unsigned(diag.last_rx_function));
             }
         }
         #endif

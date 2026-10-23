@@ -19,15 +19,17 @@ namespace motor_feedback
     {
         uint8_t pole_pairs;
         float internal_ratio;
-        // V3 manual calls Position the rotor position. A firmware configured
-        // to report an output encoder must use position_ratio=1 instead.
+        // Position is reported in output-shaft degrees by the current AK70
+        // firmware. Do not divide it by the internal ratio a second time.
+        // Keep this separate from ERPM velocity conversion; AK60 needs a
+        // physical output-angle check when that model is used.
         float position_ratio;
     };
 
     inline V3Profile profile_for(V3Model model)
     {
-        return model == V3Model::ak60_6 ? V3Profile{14, 6.0f, 6.0f}
-                                      : V3Profile{21, 9.0f, 9.0f};
+        return model == V3Model::ak60_6 ? V3Profile{14, 6.0f, 1.0f}
+                                      : V3Profile{21, 9.0f, 1.0f};
     }
 
     inline int32_t signed_be16(const uint8_t* bytes)
@@ -37,6 +39,15 @@ namespace motor_feedback
     }
 
     struct Sample { float position; float velocity; float current; };
+
+    inline bool accepts_v3_frame(uint32_t id, uint8_t node_id, uint8_t length,
+                                 bool extended, bool remote)
+    {
+        // 0x29 is the status/position/ERPM/current response. Other V3
+        // functions can share a node ID but have a different payload.
+        return extended && !remote && length == 8 &&
+               id == ((uint32_t(0x29) << 8) | node_id);
+    }
 
     inline bool decode_v3(const uint8_t* bytes, const V3Profile& profile,
                           bool flip, Sample& sample)
@@ -57,6 +68,7 @@ namespace motor_feedback
     }
 
     enum class TorqueSource : uint8_t { legacy = 0, sensor = 1, estimated = 2, unavailable = 3 };
+    enum class ResponseState : uint8_t { never_received = 0, fresh = 1, stale = 2 };
 
     struct TorqueEstimate
     {
@@ -82,6 +94,12 @@ namespace motor_feedback
         bool fresh(uint32_t now_us) const
         {
             return received && uint32_t(now_us - last_us) <= max_age_us;
+        }
+
+        ResponseState response_state(uint32_t now_us) const
+        {
+            return !received ? ResponseState::never_received :
+                fresh(now_us) ? ResponseState::fresh : ResponseState::stale;
         }
     };
 

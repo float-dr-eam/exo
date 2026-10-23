@@ -25,6 +25,8 @@ namespace real_time_i2c
         uint32_t tx_ok = 0, tx_failed = 0, pack_failed = 0;
         uint32_t rx_packets = 0, invalid = 0, overwritten = 0;
         uint32_t last_rx_ms = 0, last_tx_us = 0, max_tx_us = 0;
+        uint32_t consecutive_failures = 0, recoveries = 0, retry_skipped = 0;
+        uint8_t last_written = 0;
         uint8_t last_tx_error = 0;
     };
     Stats stats();

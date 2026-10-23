@@ -8,6 +8,10 @@
 #include "error_codes.h"
 #include "Logger.h"
 #include "GetBulkChar.h"
+#include "RuntimeDiagnostics.h"
+#include <utility/HCI.h>
+#include <math.h>
+#include <limits.h>
 
 #define EXOBLE_DEBUG 0
 
@@ -15,92 +19,12 @@ ExoBLE* ExoBLE::_instance = nullptr;
 
 namespace
 {
-    constexpr size_t kHandshakeChunkSize = 19;
+    char handshake_body[MAX_MESSAGE_SIZE] = {};
 
-    bool send_handshake_payload(BLECharacteristic &characteristic)
+    BleParser& receive_parser()
     {
-        const char ready_msg[] = "READY";
-        characteristic.writeValue(ready_msg);
-        delay(20);
-
-        const char *raw_payload = rxBuffer_bulkStr;
-        if (raw_payload == nullptr || raw_payload[0] == '\0')
-        {
-            return false;
-        }
-
-        static char sanitized_payload[MAX_MESSAGE_SIZE + 2] = {0};
-        size_t write_index = 0;
-        sanitized_payload[0] = '\0';
-
-        for (size_t i = 0; raw_payload[i] != '\0' && i < MAX_MESSAGE_SIZE; ++i)
-        {
-            if (write_index >= (MAX_MESSAGE_SIZE - 1))
-            {
-                break;
-            }
-
-            char c = raw_payload[i];
-            if (c == '\r')
-            {
-                continue;
-            }
-
-            sanitized_payload[write_index++] = (c == '\n') ? '|' : c;
-        }
-
-        if (write_index >= MAX_MESSAGE_SIZE)
-        {
-            write_index = MAX_MESSAGE_SIZE - 1;
-        }
-
-        sanitized_payload[write_index++] = '\n';
-        sanitized_payload[write_index] = '\0';
-
-        size_t offset = 0;
-        size_t chunk_count = 0;
-        while (offset < write_index)
-        {
-            size_t chunk_len = ((write_index - offset) > kHandshakeChunkSize) ? kHandshakeChunkSize : (write_index - offset);
-            characteristic.writeValue((const uint8_t *)(sanitized_payload + offset), chunk_len);
-            delay(20);
-            offset += chunk_len;
-            chunk_count++;
-        }
-
-        #ifdef SIMPLE_DEBUG
-        size_t row_count = 0;
-        size_t value_row_count = 0;
-        bool row_start = true;
-        for (size_t i = 0; i < write_index; ++i)
-        {
-            const char c = sanitized_payload[i];
-            if (row_start)
-            {
-                if (c == 'v')
-                {
-                    value_row_count++;
-                }
-                row_start = false;
-            }
-            if (c == '|')
-            {
-                row_count++;
-                row_start = true;
-            }
-        }
-
-        Serial.print("\nExoBLE::handshake_payload bytes=");
-        Serial.print(write_index);
-        Serial.print(" chunks=");
-        Serial.print(chunk_count);
-        Serial.print(" rows=");
-        Serial.print(row_count);
-        Serial.print(" value_rows=");
-        Serial.print(value_row_count);
-        #endif
-
-        return true;
+        static BleParser parser;
+        return parser;
     }
 }
 
@@ -142,10 +66,10 @@ bool ExoBLE::setup()
     }
 
     //Initialize char arrays
-    char name_char[name.length()];
-    char firmware_char[FirmwareVersion.length()];
-    char pcb_char[PCBVersion.length()];
-    char device_char[DeviceName.length()];
+    char name_char[name.length() + 1];
+    char firmware_char[FirmwareVersion.length() + 1];
+    char pcb_char[PCBVersion.length() + 1];
+    char device_char[DeviceName.length() + 1];
 
     //Add data to array
     name.toCharArray(name_char, name.length() + 1);
@@ -260,20 +184,10 @@ bool ExoBLE::handle_updates()
         BLE.poll();
         int32_t current_status = BLE.connected();
 
-        if (_connected == current_status)
-        {
-            #if EXOBLE_DEBUG
-                logger::print("ExoBLE::handle_updates:queue size:");
-                logger::print(ble_queue::size());
-                logger::print("\n");
-            #endif
-
-            return ble_queue::size();
-        }
-
         //The BLE connection status changed
         if (current_status < _connected)
         {
+            _reset_link();
             //Disconnection
             #if EXOBLE_DEBUG
                 logger::print("Disconnection");
@@ -289,28 +203,21 @@ bool ExoBLE::handle_updates()
             #endif
 
             // Mark connected; wait for TX subscribe before sending handshake.
-            _connected = current_status;
-            _tx_subscribed = false;
-            _handshake_sent_this_connection = false;
+            // BLE.poll() may already have delivered the subscribe callback.
+            // Do not erase its flag when observing this connection afterwards.
+            receive_parser().reset();
+            ble_queue::clear();
             _handshake_payload_pending = true;
         }
 
-        advertising_onoff(current_status == 0);
+        if (_connected != current_status)
+            advertising_onoff(current_status == 0);
         _connected = current_status;
     }
 
-    if (_connected > 0 &&
-        _tx_subscribed &&
-        !_handshake_sent_this_connection &&
-        _handshake_payload_pending &&
-        rxBuffer_bulkStr[0] != '\0')
-    {
-        if (send_handshake_payload(_gatt_db.TXChar))
-        {
-            _handshake_sent_this_connection = true;
-            _handshake_payload_pending = false;
-        }
-    }
+    // Run on every pass, including passes where the connection did not change.
+    // One short notification at most; UART, I2C and BLE commands keep running.
+    _service_notifications();
 
     #if EXOBLE_DEBUG
         logger::print("ExoBLE::handle_updates:queue size:");
@@ -325,31 +232,38 @@ bool ExoBLE::send_message(BleMessage &msg)
 {
     if (msg.expecting < 0 || msg.expecting > _max_size)
         return false;
-    if (!this->_connected)
+    if (!this->_connected || !_tx_subscribed)
     {
         return false; /* Don't bother sending anything if no one is listening */
+    }
+    // Live samples may be superseded by the next sample. Keep servicing GUI
+    // commands and I2C when the single central has exhausted HCI TX credits.
+    const bool realtime = msg.command == ble_names::send_real_time_data;
+    if (realtime && !_handshake.complete())
+    {
+        ++notifications_deferred;
+        return false;
     }
 
     #if EXOBLE_DEBUG
         BleMessage::print(msg);
     #endif
 
-    static const int k_preamble_length = 3;
-    int max_payload_length = ((k_preamble_length + msg.expecting) * (MAX_PARSER_CHARACTERS + 1));
-    byte buffer[max_payload_length];
+    // BleParser supports up to 12 digits per value, not the former 8-digit
+    // allocation assumption. Check casts before converting scaled values to int.
+    for (int i = 0; i < msg.expecting; ++i) {
+        const double scaled = round(double(msg.data[i]) * 100.0);
+        if (!isfinite(scaled) || scaled < double(INT_MIN) || scaled > double(INT_MAX))
+            return false;
+    }
+    byte buffer[ble_transport::Notifications::max_frame_bytes];
 
     int bytes_to_send = _ble_parser.package_raw_data(buffer, msg);
 
-    const uint32_t begin_us = micros();
-    const bool sent = _gatt_db.TXChar.writeValue(buffer, bytes_to_send);
-    last_notify_us = uint32_t(micros() - begin_us);
-    if (last_notify_us > max_notify_us)
-        max_notify_us = last_notify_us;
-    if (sent)
-        ++notifications_ok;
-    else
-        ++notifications_failed;
-    return sent;
+    const bool queued = bytes_to_send > 0 &&
+        _notifications.enqueue(buffer, size_t(bytes_to_send), realtime);
+    if (!queued) ++notifications_deferred;
+    return queued;
 }
 
 void ExoBLE::send_error(int error_code, int joint_id)
@@ -367,13 +281,8 @@ void ExoBLE::send_error(int error_code, int joint_id)
         logger::print("\n");
     #endif
 
-    String error_string = String(error_code) + ":" + String(joint_id);
-    
-    //Convert to char array
-    char error_char[error_string.length() + 1];
-    error_string.toCharArray(error_char, error_string.length() + 1);
-
-    _gatt_db.ErrorChar.writeValue(error_char);
+    snprintf(_pending_error, sizeof(_pending_error), "%d:%d", error_code, joint_id);
+    _error_pending = true;
 }
 
 void ExoBLE::_on_tx_subscribed(BLEDevice /*central*/, BLECharacteristic characteristic)
@@ -386,29 +295,125 @@ void ExoBLE::_on_tx_subscribed(BLEDevice /*central*/, BLECharacteristic characte
 
 void ExoBLE::_handle_tx_subscribed(BLECharacteristic characteristic)
 {
+    (void)characteristic;
     _tx_subscribed = true;
-    if (_connected <= 0 || _handshake_sent_this_connection)
-    {
+    _handshake_payload_pending = true;
+    receive_parser().reset();
+    ble_queue::clear();
+}
+
+void ExoBLE::_reset_link()
+{
+    _tx_subscribed = false;
+    _handshake_payload_pending = true;
+    _handshake_ack_pending = _handshake_retry_pending = false;
+    _handshake_failure_reported = false;
+    _handshake.reset();
+    _notifications.reset();
+    _error_pending = false;
+    receive_parser().reset();
+    ble_queue::clear(); // Commands from a closed link must not run after reconnection.
+}
+
+void ExoBLE::_begin_handshake()
+{
+    _handshake_payload_pending = false;
+    _handshake_ack_pending = _handshake_retry_pending = false;
+    _handshake_failure_reported = false;
+    _notifications.reset();
+    size_t read = 0, length = 0;
+    for (; read < MAX_MESSAGE_SIZE && rxBuffer_bulkStr[read]; ++read) {
+        const char c = rxBuffer_bulkStr[read];
+        if (c != '\r') handshake_body[length++] = c == '\n' ? '|' : c;
+    }
+    const bool valid = read < MAX_MESSAGE_SIZE && length >= 3 &&
+        memcmp(handshake_body + length - 3, ",??", 3) == 0;
+    if (valid) handshake_body[length] = '\0';
+    _handshake.start(valid ? handshake_body : nullptr, valid ? length : 0, millis());
+    runtime_diagnostics::print("[NHS] begin bytes=%lu crc=%08lX valid=%u\n",
+        (unsigned long)length, (unsigned long)_handshake.checksum(), unsigned(valid));
+}
+
+bool ExoBLE::_write_chunk(BLECharacteristic& characteristic, const uint8_t* data, size_t length)
+{
+    if (!HCI.aclCanSend()) return false;
+    const uint32_t begin_us = micros();
+    const bool sent = characteristic.writeValue(data, int(length));
+    last_notify_us = uint32_t(micros() - begin_us);
+    if (last_notify_us > max_notify_us) max_notify_us = last_notify_us;
+    if (!sent) ++notifications_failed;
+    return sent;
+}
+
+void ExoBLE::_service_notifications()
+{
+    if (_connected <= 0 || !_tx_subscribed) return;
+    const uint32_t now = millis();
+    if (_handshake_payload_pending) _begin_handshake();
+    if (_handshake_retry_pending) {
+        _handshake_retry_pending = false;
+        _handshake.retry(now);
+        _notifications.reset();
+    }
+    if (_handshake_ack_pending) {
+        _handshake_ack_pending = false;
+        if (_handshake.acknowledge(_handshake_ack_crc))
+            runtime_diagnostics::print("[NHS] accepted crc=%08lX attempts=%u\n",
+                (unsigned long)_handshake.checksum(), _handshake.attempts());
+    }
+    _handshake.poll(now);
+    if (!_handshake.complete()) {
+        if (_handshake.phase() == ble_transport::Handshake::Phase::failed && !_handshake_failure_reported) {
+            _handshake_failure_reported = true;
+            runtime_diagnostics::print("[NHS] failed attempts=%u; reconnect after checking GUI\n", _handshake.attempts());
+        }
+        const uint8_t* data = nullptr;
+        const size_t length = _handshake.peek(now, data);
+        if (length && _write_chunk(_gatt_db.TXChar, data, length)) _handshake.sent(now);
         return;
     }
-
-    const bool delivered = send_handshake_payload(characteristic);
-    _handshake_payload_pending = !delivered;
-    if (delivered)
-    {
-        _handshake_sent_this_connection = true;
+    if (_error_pending) {
+        if (_write_chunk(_gatt_db.ErrorChar, reinterpret_cast<const uint8_t*>(_pending_error), strlen(_pending_error)))
+            _error_pending = false;
+        return;
     }
+    const uint8_t* data = nullptr;
+    const size_t length = _notifications.peek(data);
+    if (length && _write_chunk(_gatt_db.TXChar, data, length)) {
+        if (_notifications.sent(length)) ++notifications_ok;
+    }
+}
+
+bool ExoBLE::transport_control(const char* data, int length)
+{
+    if (!data || length <= 0 || !_instance) return false;
+    // Old GUI ACKs have no integrity information. Consume them without
+    // passing '$' into a partly received binary motor command.
+    if (length == 1 && data[0] == '$') return true;
+    if (length == 1 && data[0] == '!') {
+        _instance->_handshake_retry_pending = true;
+        return true;
+    }
+    // An 8-byte binary double may contain '@'. Only the exact 9-byte ASCII
+    // control frame is eligible; other payloads belong to the command parser.
+    if (length != 9 || data[0] != '@') return false;
+    uint32_t crc = 0;
+    for (int i = 1; i < 9; ++i) {
+        const char c = data[i];
+        unsigned digit;
+        if (c >= '0' && c <= '9') digit = unsigned(c - '0');
+        else if (c >= 'A' && c <= 'F') digit = unsigned(c - 'A') + 10;
+        else if (c >= 'a' && c <= 'f') digit = unsigned(c - 'a') + 10;
+        else return false;
+        crc = (crc << 4) | digit;
+    }
+    _instance->_handshake_ack_crc = crc;
+    _instance->_handshake_ack_pending = true;
+    return true;
 }
 
 void ble_rx::on_rx_recieved(BLEDevice central, BLECharacteristic characteristic)
 {
-    static BleMessage *empty_msg = new BleMessage();
-    static BleParser *parser = new BleParser();
-    static BleMessage *msg = new BleMessage();
-
-    //Must reset message to avoid duplicate data
-    (*msg) = *empty_msg;
-
     char data[255] = {0};
     int len = characteristic.valueLength();
     if (len > (int)sizeof(data))
@@ -416,6 +421,7 @@ void ble_rx::on_rx_recieved(BLEDevice central, BLECharacteristic characteristic)
         len = sizeof(data);
     }
     characteristic.readValue(data, len);
+    if (ExoBLE::transport_control(data, len)) return;
 
         #if EXOBLE_DEBUG
             logger::print("On Rx Recieved: ");
@@ -427,7 +433,7 @@ void ble_rx::on_rx_recieved(BLEDevice central, BLECharacteristic characteristic)
             logger::print("\n");
         #endif
 
-    msg = parser->handle_raw_data(data, len);
+    BleMessage* msg = receive_parser().handle_raw_data(data, len);
     
     if (msg->is_complete)
     {

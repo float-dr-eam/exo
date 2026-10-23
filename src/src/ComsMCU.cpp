@@ -443,9 +443,10 @@ void ComsMCU::completed_loop()
         runtime_diagnostics::print("[N] ms=%lu run=%lu rx=%lu age=%ld bad=%lu ov=%lu ble=%u\n",
             (unsigned long)now_ms, (unsigned long)cycles, (unsigned long)stats.rx_packets,
             age, (unsigned long)stats.invalid, (unsigned long)stats.overwritten, _exo_ble->connected());
-        runtime_diagnostics::print("[NBLE] ok=%lu fail=%lu us=%lu max=%lu\n",
+        runtime_diagnostics::print("[NBLE] ok=%lu fail=%lu us=%lu max=%lu defer=%lu\n",
             (unsigned long)_exo_ble->notifications_ok, (unsigned long)_exo_ble->notifications_failed,
-            (unsigned long)_exo_ble->last_notify_us, (unsigned long)_exo_ble->max_notify_us);
+            (unsigned long)_exo_ble->last_notify_us, (unsigned long)_exo_ble->max_notify_us,
+            (unsigned long)_exo_ble->notifications_deferred);
     }
     #endif
 }

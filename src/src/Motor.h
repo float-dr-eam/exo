@@ -19,8 +19,10 @@
 #include "ParseIni.h"
 #include "Board.h"
 #include "Utilities.h"
+#include "MotorCommand.h"
 
 #include <stdint.h>
+struct CAN_message_t;
 
 /**
  * @brief Abstract class to define the interface for all motors.
@@ -110,7 +112,7 @@ class _Motor
         bool _prev_motor_enabled; 
         bool _prev_on_state;
         bool _error = false;
-        float _Kt;                                  /**< Torque constant of the motor, at the motor output. [Nm/A] */  
+        float _Kt = 0.0f;                           /**< Torque constant of the motor, at the motor output. [Nm/A] */
 };
 
 /**
@@ -177,7 +179,7 @@ class _CANMotor : public _Motor
 {
     public:
         _CANMotor(config_defs::joint_id id, ExoData* exo_data, int enable_pin);
-        virtual ~_CANMotor(){};
+        virtual ~_CANMotor();
         void transaction(float torque);
         void read_data();
         void send_data(float torque);
@@ -186,12 +188,14 @@ class _CANMotor : public _Motor
         bool enable(bool overide);
         void zero();
         float get_Kt();
-        void check_response();
+        void check_response(); // Feedback freshness diagnostics; never changes enabled.
         void set_error();
         
     protected:
 
         void set_Kt(float Kt);
+        void _receive_feedback(const CAN_message_t& msg, uint32_t received_us);
+        void _send_frame(const CAN_message_t& msg);
         
         /**
          * @brief Packs a float into the uint format needed to be sent to the motor.
@@ -229,15 +233,14 @@ class _CANMotor : public _Motor
         float _KD_MAX;                              /**< Upper limit of the D gain for the motor */
         float _P_MAX;                               /**< Max angle of the motor */
         float _I_MAX;                               /**< Max current of the motor */
+        float _T_MAX = 0.0f;                         /**< V3 MIT torque field limit, module output N.m. */
         float _V_MAX;                               /**< Max velocity of the motor */
         bool _enable_response;                      /**< True if the motor responded to an enable command */
         uint8_t _last_driver_error_code = 0;        /**< Suppress repeated identical driver fault reports. */
         motor_feedback::V3Profile _v3_feedback_profile = {0, 1.0f, 1.0f};
         const uint32_t _timeout = 500;              /**< Time to wait for response from the motor in micro-seconds */
 
-        std::queue<float> _measured_current;        /**< Queue of the measured current values */
-        const int _current_queue_size = 25;         /**< Size of the queue of measured current values */
-        const float _variance_threshold = 0.01;     /**< Threshold for the variance of the measured current values */
+        motor_command::OutputGate _output_gate;
 };
 
 /**

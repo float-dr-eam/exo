@@ -42,13 +42,23 @@ UARTHandler* UARTHandler::get_instance()
 
 void UARTHandler::UART_msg(uint8_t msg_id, uint8_t len, uint8_t joint_id, float *buffer)
 {
+    // The SLIP peer has the same decoded-frame limit. Check before calculating
+    // an 8-bit length or packing; a large payload must never wrap that length.
+#if UART_PACK_FLOATS
+    const size_t bytes_per_value = sizeof(float);
+#else
+    const size_t bytes_per_value = sizeof(UART_DATA_TYPE);
+#endif
+    const size_t packed_length = DATA_START + size_t(len) * bytes_per_value;
+    if ((len && !buffer) || len > UART_MSG_T_MAX_DATA_LEN || packed_length > MAX_RX_LEN)
+        return;
     uint8_t _packed_len = _get_packed_length(msg_id, len, joint_id, buffer);
 
     #if DEBUG_UART_HANDLER
     logger::print("UARTHandler::UART_msg->Packing Bytes: "); logger::println(_packed_len);
     #endif
 
-    uint8_t _byte_data[_packed_len] = {0};
+    uint8_t _byte_data[MAX_RX_LEN] = {0};
     _pack(msg_id, len, joint_id, buffer, _byte_data);
 
     #if DEBUG_UART_HANDLER
@@ -80,86 +90,24 @@ void UARTHandler::UART_msg(UART_msg_t msg)
 
 UART_msg_t UARTHandler::poll(float timeout_us)
 {
-    static UART_msg_t empty_msg = {0, 0, 0, 0};
-    _timeout_us = timeout_us;
-    
-    uint32_t _available_bytes = check_for_data();
-    if (!_available_bytes) {return empty_msg;}
+    const UART_msg_t empty_msg = {};
+    // Preserve the public float API, but measure elapsed micros with unsigned
+    // integer subtraction, including across the 32-bit micros() rollover.
+    _timeout_us = timeout_us > 0 && timeout_us < 4294967295.0f
+        ? uint32_t(timeout_us) : 0;
+    if (!check_for_data())
+        return empty_msg;
 
-    #if DEBUG_UART_HANDLER
-        logger::print("UARTHandler::poll->Bytes Available: "); logger::println(_available_bytes);
-    #endif
-
-    uint8_t _msg_buffer[MAX_RX_LEN];
-    int _recv_len = _recv_packet(_msg_buffer, MAX_RX_LEN);
-    
-    if (_recv_len > 0)
-    {
-      //Add the partial data to the message
-      if (_partial_packet_len) 
-      {
-        //This occurs if there was a timeout during _recv_packet and we have a complete message
-        #if DEBUG_UART_HANDLER
-            logger::println("UARTHandler::poll->_recv_len > 0 && _partial_packet_len");
-        #endif
-
-        //Shift _msg_buffer _partial_packet_len bytes to fit the previous partial packet using memmove
-        memmove(_msg_buffer + _partial_packet_len, _msg_buffer, _recv_len);
-        
-        //Copy the partial packet to the beginning of the buffer
-        memcpy(_msg_buffer, _partial_packet, _partial_packet_len);
-
-        _recv_len += _partial_packet_len;
-
-       _reset_partial_packet();
-     }
-
-      UART_msg_t msg = _unpack(_msg_buffer, _recv_len);
-
-      #if DEBUG_UART_HANDLER
-          logger::print("UARTHandler::poll->Got Message: ");
-          UART_msg_t_utils::print_msg(msg);
-      #endif
-
-      return msg;
-    }
-
-    if (_recv_len < 0)
-    {
-      //This only occurs if there was a timeout during the previous _recv_packet and an end flag before any new data, in this case the partial packet is the full message
-      #if DEBUG_UART_HANDLER
-        logger::println("UARTHandler::poll->_recv_len < 0");
-      #endif
-
-      //Append the _partial packet to the full message
-      memcpy(_msg_buffer, _partial_packet, _partial_packet_len);
-       
-      #if DEBUG_UART_HANDLER
-        logger::println("UARTHandler::poll->_msg_buffer after copyting _packed_data: ");
-          for (int i=0; i<(_partial_packet_len); i++)
-          {
-            logger::print(_msg_buffer[i]); logger::print(", ");
-          }
-          logger::println();
-      #endif
-
-      UART_msg_t msg = _unpack(_msg_buffer, _partial_packet_len);
-
-      _reset_partial_packet();
-
-      #if DEBUG_UART_HANDLER
-          logger::print("UARTHandler::poll->Got Message: ");
-          UART_msg_t_utils::print_msg(msg);
-      #endif
-
-      return msg;
-     }
-    return empty_msg;
+    const int received = _recv_packet(_msg_buffer, MAX_RX_LEN);
+    return received > 0 ? _unpack(_msg_buffer, uint8_t(received)) : empty_msg;
 }
 
-inline uint8_t UARTHandler::check_for_data()
+uint8_t UARTHandler::check_for_data()
 {
-    return MY_SERIAL.available();
+    // available() may exceed 255 on Teensy. In particular, 256 must not wrap
+    // to zero and make a full UART buffer appear empty.
+    const int available = MY_SERIAL.available();
+    return available > 255 ? 255 : (available > 0 ? uint8_t(available) : 0);
 }
 
 void UARTHandler::_pack(uint8_t msg_id, uint8_t len, uint8_t joint_id, float *data, uint8_t *data_to_pack)
@@ -189,23 +137,27 @@ void UARTHandler::_pack(uint8_t msg_id, uint8_t len, uint8_t joint_id, float *da
 
 UART_msg_t UARTHandler::_unpack(uint8_t* data, uint8_t len)
 {
-    UART_msg_t msg;
+    UART_msg_t msg = {};
+    if (len < DATA_START)
+        return msg;
+#if UART_UNPACK_FLOATS
+    const size_t bytes_per_value = sizeof(float);
+#else
+    const size_t bytes_per_value = sizeof(UART_DATA_TYPE);
+#endif
+    const size_t payload_bytes = size_t(len) - DATA_START;
+    const size_t value_count = payload_bytes / bytes_per_value;
+    if (payload_bytes % bytes_per_value || value_count > UART_MSG_T_MAX_DATA_LEN)
+        return msg;
+
     msg.command = data[COMMAND];
     msg.joint_id = data[JOINT_ID];
-    float _total_len = len*sizeof(uint8_t);
-    float _meta_len = sizeof(msg.command)+sizeof(msg.joint_id);
-#if UART_UNPACK_FLOATS
-    float _bytes_per = sizeof(float);
-    msg.len = (uint8_t)((_total_len - _meta_len) / _bytes_per);
-#else
-    float _bytes_per = sizeof(UART_DATA_TYPE);
-    msg.len = (uint8_t)((_total_len - _meta_len) / _bytes_per);
-#endif
+    msg.len = uint8_t(value_count);
 
     //Fill msg.data, converting the payload to floats as needed.
     for (int i=0; i<msg.len; i++)
     {
-        uint8_t _data_offset = (DATA_START) + (i * (uint8_t)_bytes_per);
+        const size_t _data_offset = DATA_START + size_t(i) * bytes_per_value;
 #if UART_UNPACK_FLOATS
         float tmp = 0;
         memcpy(&tmp, (uint8_t*)data + _data_offset, sizeof(float));
@@ -222,16 +174,14 @@ UART_msg_t UARTHandler::_unpack(uint8_t* data, uint8_t len)
 
 uint8_t UARTHandler::_get_packed_length(uint8_t msg_id, uint8_t len, uint8_t joint_id, float *data)
 {
-    uint8_t _val = 0;
+    (void)data;
 #if UART_PACK_FLOATS
-    _val += (float)len * sizeof(float);
+    const size_t payload_bytes = size_t(len) * sizeof(float);
 #else
-    //We are converting from float to short int, we must multiply by the size difference
-    _val += (float)len * sizeof(UART_DATA_TYPE);
+    const size_t payload_bytes = size_t(len) * sizeof(UART_DATA_TYPE);
 #endif
-    _val += sizeof(msg_id);
-    _val += sizeof(joint_id); 
-    return _val;
+    // UART_msg() has already checked that this length fits the frame buffer.
+    return uint8_t(payload_bytes + sizeof(msg_id) + sizeof(joint_id));
 }
 
 
@@ -290,162 +240,79 @@ void UARTHandler::_send_packet(uint8_t* p, uint8_t len)
   _send_char(END);
 }
 
-/* RECV_PACKET: receives a packet into the buffer located at "p".
-           If more than len bytes are received, the packet will
-           be truncated.
-           Returns the number of bytes stored in the buffer.
-*/
+/* Receive one complete SLIP frame. State persists across timeouts without
+ * copying or concatenating partial buffers. An invalid frame is discarded up
+ * to END so that its suffix can never become a different valid command. */
 int UARTHandler::_recv_packet(uint8_t *p, uint8_t len)
 {
-  uint8_t c;
-  int received = 0;
-  int bytes_left;
-  
   _time_left(1);
-  while (_time_left())
+  // A zero timeout is non-blocking: consume only the bytes already available.
+  unsigned consumed = 0;
+  while (consumed < MAX_RAW_BUFFER_SIZE && (!_timeout_us || _time_left()))
   {
-    if (!check_for_data()) 
+    if (!check_for_data())
     {
+      if (!_timeout_us)
+        break;
+      continue;
+    }
+    uint8_t c = _recv_char();
+    ++consumed;
+    if (c == END)
+    {
+      const int received = !_discard_frame && !_escape_pending
+          ? _msg_buffer_len : 0;
+      _reset_partial_packet();
+      if (received)
+        return received;
+      continue;
+    }
+    if (_discard_frame)
+      continue;
+    if (_escape_pending)
+    {
+      _escape_pending = false;
+      if (c == ESC_END)
+        c = END;
+      else if (c == ESC_ESC)
+        c = ESC;
+      else
+      {
+        _discard_frame = true;
+        _msg_buffer_len = 0;
+        continue;
+      }
+    }
+    else if (c == ESC)
+    {
+      // Do not read a second byte until available() says it exists. Its value
+      // may arrive in a later poll(), including after this call times out.
+      _escape_pending = true;
       continue;
     }
 
-    c = _recv_char();
-
-    #if DEBUG_UART_HANDLER
-        logger::print("UARTHandler::_recv_packet->Got char: ");
-        logger::println(c);
-    #endif
-
-    //Handle bytestuffing if necessary
-    switch (c) 
+    if (_msg_buffer_len >= len)
     {
-
-      //If it's an END character then we're done with the packet
-      case END:
-        #if DEBUG_UART_HANDLER
-            logger::println("UARTHandler::_recv_packet->END CASE");
-        #endif
-
-        if (received)
-        {
-            #if DEBUG_UART_HANDLER
-                logger::print("UARTHandler::_recv_packet->Returning: ");
-                logger::println(received);
-            #endif
-
-            return received;
-        }
-        else if (_partial_packet_len)
-        {
-            #if DEBUG_UART_HANDLER
-                logger::print("UARTHandler::_recv_packet->Returning because of _partial_packet: ");
-                logger::println(_partial_packet_len);
-            #endif
-
-            return -1;
-        }
-        else
-        {   
-            break;
-        }
-
-      /* If it's the same code as an ESC character, wait and get another character and then figure out what to store in the packet based on that. */
-      case ESC:
-        c = _recv_char();
-
-        #if DEBUG_UART_HANDLER
-            logger::println("UARTHandler::_recv_packet->ESC CASE");
-            logger::print("UARTHandler::_recv_packet->ESC Char: ");
-            logger::println(c);
-        #endif
-
-        /* If "c" is not one of these two, then we have a protocol violation.  The best bet seems to be to leave the byte alone and just stuff it into the packet */
-        switch (c) 
-        {
-          case ESC_END:
-              #if DEBUG_UART_HANDLER
-                logger::println("UARTHandler::_recv_packet->ESC_END");
-              #endif
-            c = END;
-            break;
-          case ESC_ESC:
-              #if DEBUG_UART_HANDLER
-                logger::println("UARTHandler::_recv_packet->ESC_ESC");
-              #endif
-
-            c = ESC;
-            break;
-        }
-
-      default:
-        #if DEBUG_UART_HANDLER
-            logger::println("UARTHandler::_recv_packet->Default CASE");
-        #endif
-
-        if (received < len)
-        {
-          #if DEBUG_UART_HANDLER
-            logger::println("UARTHandler::_recv_packet->Added to buffer");
-          #endif
-
-          p[received++] = c;
-        }
+      _discard_frame = true;
+      _msg_buffer_len = 0;
+      continue;
     }
+    p[_msg_buffer_len++] = c;
   }
-
- //There was a timeout before a full message was recieved, save the data to be reconstructed later
-  int prior_packet_len = _partial_packet_len;
-  _partial_packet_len += received;
-
-  #if DEBUG_UART_HANDLER
-      logger::println("UARTHandler::_recv_packet->Timeout!");
-      logger::print("UARTHandler::_recv_packet->Saved Bytes: "); 
-      logger::print("Prior Packet Length: "); 
-      logger::print(prior_packet_len);
-      logger::print("\t");
-      logger::print("Received: ");
-      logger::print(received);
-      logger::print("\t");
-      logger::print("Partial Packet Length: ");
-      logger::println(_partial_packet_len);
-  #endif
-
-  for (int i=0; i<(_partial_packet_len); i++)
-  {
-    _partial_packet[i+prior_packet_len] = p[i];
-
-    #if DEBUG_UART_HANDLER
-        logger::print(_partial_packet[i]); logger::println(", ");
-    #endif
-  }
-
-  #if DEBUG_UART_HANDLER
-    logger::println();
-  #endif
-
   return 0;
 }
 
 
 uint8_t UARTHandler::_time_left(uint8_t should_latch)
 {
-    static float _start_time;
     if (should_latch)
-    {
-      _start_time = micros();
-
-      #if DEBUG_UART_HANDLER
-          logger::print("UARTHandler::_time_left->Latching on ");
-          logger::println(_start_time);
-      #endif
-    }
-    float del_t = micros() - _start_time;
-
-    return (del_t <= _timeout_us);
+      _receive_start_us = micros();
+    return uint32_t(micros() - _receive_start_us) < _timeout_us;
 }
 
 void UARTHandler::_reset_partial_packet()
 {
-  memset(_partial_packet, 0, _partial_packet_len);
-  _partial_packet_len = 0;
+  _msg_buffer_len = 0;
+  _escape_pending = false;
+  _discard_frame = false;
 }

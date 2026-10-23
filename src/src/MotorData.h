@@ -35,12 +35,22 @@ class MotorData
         
         config_defs::joint_id id;   /**< Motor id, should be the same as the joint id. */ 
         uint8_t motor_type;         /**< Type of motor being used. */
-        float last_command;         /**< Last command sent to the motor. */
+        float last_command;         /**< CAN equivalent current A; Maxon retains its native command units. */
         float p;                    /**< Module output shaft position, rad, motor direction applied once. */
         float v;                    /**< Module output shaft velocity, rad/s, motor direction applied once. */
         float i;                    /**< Feedback current, A, in the same direction convention as p/v. */
         float kt;                   /**< Module output torque constant, N.m/A, includes internal gearing. */
         motor_feedback::TorqueEstimate torque_feedback; /**< Updated only by accepted CAN feedback. */
+        struct CanDiagnostics {
+            uint32_t tx_attempts = 0, tx_mailbox = 0, tx_queued = 0, tx_failed = 0, tx_invalid = 0;
+            uint32_t last_tx_id = 0;
+            int last_tx_result = 0; // FlexCAN: 1 mailbox, -1 queued, 0 rejected.
+            float last_tx_torque = 0.0f; // Direction-adjusted module output command, N.m.
+            uint32_t rx_seen = 0, rx_accepted = 0, rx_rejected = 0, rx_while_disabled = 0;
+            uint32_t last_rx_id = 0;
+            uint8_t last_rx_function = 0;
+            motor_feedback::ResponseState response_state = motor_feedback::ResponseState::never_received;
+        } can_diagnostics;
         float p_des = 0;            /**< Desired position, not currently used but available for position control */
         float v_des = 0;            /**< Desired velocity, not currently used but available for velocity control */
         float kp = 0;               /**< Proportional gain */

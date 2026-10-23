@@ -318,7 +318,8 @@ float _Controller::_get_percent_gait(bool simulate)
 {
     if (!simulate)
     {
-        return _side_data->percent_stance;
+        //return _side_data->percent_stance;
+        return _side_data->percent_gait;
     }
 
     _sim_elapsed_us += _t_helper->tick(_sim_context());

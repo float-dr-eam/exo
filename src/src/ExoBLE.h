@@ -25,6 +25,7 @@
 #include "GattDb.h"
 #include "BleMessage.h"
 #include "BleMessageQueue.h"
+#include "BleTransport.h"
 
 class ExoBLE 
 {
@@ -67,6 +68,7 @@ class ExoBLE
         bool send_message(BleMessage &msg);
         bool connected() const { return _connected > 0; }
         uint32_t notifications_ok = 0, notifications_failed = 0;
+        uint32_t notifications_deferred = 0;
         uint32_t last_notify_us = 0, max_notify_us = 0;
 
         /**
@@ -75,6 +77,8 @@ class ExoBLE
          * @param error_code 
          */
         void send_error(int error_code, int joint_id);
+        // Handle transport-only ACK/retry messages before the binary command parser.
+        static bool transport_control(const char* data, int length);
 
     private:
 
@@ -82,7 +86,13 @@ class ExoBLE
         int _connected = 0;
         bool _handshake_payload_pending = true;
         bool _tx_subscribed = false;
-        bool _handshake_sent_this_connection = false;
+        bool _handshake_ack_pending = false, _handshake_retry_pending = false;
+        bool _handshake_failure_reported = false;
+        uint32_t _handshake_ack_crc = 0;
+        ble_transport::Handshake _handshake;
+        ble_transport::Notifications _notifications;
+        char _pending_error[32] = {};
+        bool _error_pending = false;
         
         //The Gatt database which defines the services and characteristics
         GattDb _gatt_db = GattDb();
@@ -93,6 +103,10 @@ class ExoBLE
         static ExoBLE* _instance;
         static void _on_tx_subscribed(BLEDevice central, BLECharacteristic characteristic);
         void _handle_tx_subscribed(BLECharacteristic characteristic);
+        void _begin_handshake();
+        void _service_notifications();
+        void _reset_link();
+        bool _write_chunk(BLECharacteristic& characteristic, const uint8_t* data, size_t length);
 };
 
 /**

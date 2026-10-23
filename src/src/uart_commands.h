@@ -200,6 +200,10 @@ namespace UART_command_handlers
 
     inline static void update_status(UARTHandler *handler, ExoData *exo_data, UART_msg_t msg)
     {
+        if (msg.len != uint8_t(UART_command_enums::status::LENGTH) ||
+            !(msg.data[0] >= 0.0f && msg.data[0] <= 65535.0f) ||
+            msg.data[0] != float(uint16_t(msg.data[0])))
+            return;
         exo_data->set_status(msg.data[(uint8_t)UART_command_enums::status::STATUS]);
 #if defined(ARDUINO_TEENSY36) || defined(ARDUINO_TEENSY41)
         if (msg.data[(uint8_t)UART_command_enums::status::STATUS] == status_defs::messages::trial_on)
@@ -275,6 +279,11 @@ namespace UART_command_handlers
     }
     inline static void update_motor_enable_disable(UARTHandler *handler, ExoData *exo_data, UART_msg_t msg)
     {
+        // A complete SLIP header alone is not a valid motor enable command.
+        // Accept only one explicit boolean; NaN/Inf and missing data are rejected.
+        if (msg.len != uint8_t(UART_command_enums::motor_enable_disable::LENGTH) ||
+            (msg.data[0] != 0.0f && msg.data[0] != 1.0f))
+            return;
         // logger::println("UART_command_handlers::update_motor_enable_disable->Got msg");
         exo_data->for_each_joint([](JointData *j_data, float *args)
                                  {if (j_data->is_used) j_data->motor.enabled = (bool)args[0]; },

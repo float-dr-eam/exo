@@ -9,7 +9,7 @@ import sys
 import time
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
-gui_root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("F:/desktop/外骨骼/OpenExo/Python_GUI")
+gui_root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "Python_GUI"
 sys.path.insert(0, str(gui_root))
 from PySide6 import QtWidgets, QtGui
 from services import QtExoDeviceManager

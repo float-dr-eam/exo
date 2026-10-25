@@ -9,9 +9,9 @@ import sys
 
 os.environ['QT_QPA_PLATFORM'] = 'offscreen'
 root = Path(__file__).resolve().parents[2]
-gui = Path(sys.argv[1]) if len(sys.argv) > 1 else Path('F:/desktop/外骨骼/OpenExo/Python_GUI')
+gui = Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'Python_GUI'
 sys.path.insert(0, str(gui))
-# A staged overlay permits reviewing/testing before installing external GUI edits.
+# An explicitly supplied overlay permits comparing an alternate GUI revision.
 if len(sys.argv) > 2:
     overlay = Path(sys.argv[2])
     for package in ('utils', 'services', 'pages'):
@@ -45,7 +45,8 @@ assert parser.feed('S?13c100n') == []
 parser.reset()
 assert parser.feed(wire) == [('?', values)]
 
-csv_path = gui / 'Saved_Data/trial_20261016_201545.csv'
+csv_path = Path(os.environ.get('OPENEXO_GUI_REPLAY_CSV',
+    str(root / 'doc/achieve/evidence/2026-10-22/trial_20261022_221751.csv')))
 rows = list(csv.DictReader(csv_path.open(encoding='utf-8-sig')))
 samples = []
 for row in rows:

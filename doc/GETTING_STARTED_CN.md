@@ -1,7 +1,7 @@
 # OpenExo 上手运行方案（双侧髋关节 / AK70-9 V3.0 KV60）
 
-适用于：PCB + Teensy 4.1 + Arduino Nano 33 BLE + 扭矩传感器 + 电机/电池/CAN线 + micro SD（暂无 FSR）。
-> 电机为 CubeMars **AK70-9 V3.0**，代码暂无对应配置项，**必须先看第二节第 1 条**。
+当前适用：Teensy 4.1 + Arduino Nano 33 BLE + 双侧 AK70-9 V3.0 + SD，未使用外置力矩传感器。PCB 或面包板按实际接线核对；FSR 到货前仅进行对应的台架验证。
+> 2026-10-25 起，固件、`Python_GUI/`、`SDCard/` 均在本仓库维护。`AK70v3` 已实现，不再需要按早期说明重复新增类。下一次实验优先阅读[角度/速度及 FSR 助力流程](双髋角度速度验收与FSR助力测试流程.md)。
 
 ## 官方资源
 
@@ -30,7 +30,7 @@
 5. **FSR 暂时不接**：首测用的 `step`（以及 `constantTorque`/`chirp`/`zeroTorque`）完全不依赖 FSR，只靠 `millis()` 定时。
    > 注意：`franksCollinsHip`、`spline` 依赖由 FSR 触发算出的 `percent_gait` 步态相位；`phmc` 状态机直接读 `toe_fsr`/`heel_fsr` 判支撑/摆动；踝关节 `PJMC`/`TREC`/`SPV2` 同样依赖 FSR。没有 FSR 时这些控制器不可用（`franksCollinsHip`/`spline` 可开 `sim_gait` 参数用 1 秒仿真周期，但与真实步态不同步）。
 6. **micro SD 卡**：先在电脑上把 `SDCard/` 文件夹全部内容拷到卡根目录，再插进 Teensy 卡槽。
-7. **急停**：新版代码默认禁用急停（wiki 2025/8/29 更新）。若电机无法使能，检查急停两脚是否短接，见 PCB Guide 的 "Emergency Stop"。
+7. **急停**：当前 `Exo.cpp` 仍关闭物理急停采样。先按真实电路实现并验证独立撤力/断电方式，不能以短接急停或GUI按钮代替穿戴前的急停验收。
 8. **电机 ID（Driver ID）**：左髋 = **65**、右髋 = **33**（`ExoCode/src/ParseIni.h:135,143` 的注释 "Set Motor ID to: 65/33"）。V3.0 用 **CubeMars Tool V3.0 + RUBIK LINK V3.0** 设置；该值就是扩展帧 ID 的低 8 位（`Motor.cpp:245`：`(8 << 8) | id`），0–255 合法。两台必须不同。
 
 ```bash
@@ -48,22 +48,24 @@
 
 **本分支已新增 `AK70v3` 配置项；不要把 AK70-9 V3.0 配成旧款 `AK70`。**
 
-新增 `AK70v3` 的参数（AK V3.0 手册 + CubeMars 规格：峰值扭矩 29.2 Nm、峰值电流 23.8 ADC、Kt 0.159 Nm/A、空载 320 rpm、`hipGearRatio` 仍填 1，9:1 计在电机类里）：
+当前 `AK70v3` 已实现的关键参数如下。内置减速器后的输出轴是约定轴端，`hipGearRatio=1` 表示没有额外机械减速器；早期 `0.159×9` 估算及按电流编码V3前馈的写法已被修正。
 
 | 参数 | 值 | 依据 |
 | --- | --- | --- |
-| `kt` | `0.159 * 9` = 1.431 | Kt(电机侧)×9，与 `AK60v3` 写法一致 |
-| `_I_MAX` | `23.8` | 峰值电流 23.8 ADC（与 `AK60v3` 用峰值电流的做法一致） |
-| `_V_MAX` | `33.5`（或手册力控范围 30） | 空载 320 rpm = 33.5 rad/s；`AK70` 旧类的 15.5 即对应 AK70-10 输出转速 |
+| `kt` | `1.0621 N·m/A` | 当前模组输出端电流估算系数，仍需独立力矩参考验收 |
+| `_I_MAX` | `23.8 A` | 型号保留字段，不用于V3前馈的N·m量程编码 |
+| `_T_MAX` | `32 N·m` | V3 MIT前馈字段协议范围，不是人体安全力矩限值 |
+| `_V_MAX` | `30 rad/s` | 当前V3 MIT速度指令范围 |
+| 反馈位置除数 | `1` | 不重复除内部9；速度ERPM换算仍使用21极对、9:1 |
 | `_P_MAX` | `12.5`（保持默认） | 手册位置范围 ±12.56 rad |
 | `_KP_MAX` / `_KD_MAX` | `500` / `5`（保持默认） | V3.0 MIT 力控输入范围 |
 
-新增类还要两处"沿用 AK60v3 的行为"：
+当前驱动已经处理两类V3行为：
 
-1. **收发帧格式**：`Motor.cpp` 里 `bool is_ak60v3 = (motor_type == config_defs::motor::AK60v3)`（约 :162、:242）要扩展成"是否 V3 协议"，否则新类仍走标准帧；
-2. **跳过老式 enable**：`Joint.cpp:670-676` 对 AK60v3 不发 enable（V3.0 上电自动使能），新类同样跳过（`Joint.cpp` 共 5 处 `is_AK60v3` 判断）。
+1. **收发帧格式**：AK60v3/AK70v3走扩展帧，发送按N·m编码，接收仅接受节点匹配的完整0x29状态帧。
+2. **跳过旧协议 enable**：V3不发送旧协议 `FF…FC` 使能帧；软件输出许可仍由试验状态、暂停、故障等共同决定。
 
-做完后 `config.ini` 填 `hip = AK70v3`，并 **Teensy 重新编译烧录**（电机类是编译期决定的，不像控制器能运行时切换）。
+当前 `config.ini` 使用 `hip=AK70v3`。只修改已支持型号的SD选择时需更新实物卡并重启；新增驱动类或修改驱动实现时才涉及重新编译下载。完整反馈约定见[专项说明](电机反馈力矩选源与A05修正说明.md)。
 
 ### 2. Config.h 板型
 `ExoCode/src/Config.h:24`：
@@ -80,7 +82,7 @@
 [Exo]
 name = Hip                  ; 或 bilateralHip
 sides = bilateral
-hip = AK70v3                ; 新增类后；冒烟阶段可临时用 AK60v3。AK70 是老款 AK70-10，不能用
+hip = AK70v3                ; 不要用AK60v3或旧AK70作为AK70-9 V3的占位配置
 hipGearRatio = 1            ; 直驱或减速在电机内的填 1（AK70-9 的 9:1 计在电机类里）
 hipDefaultController = step ; 首测用 step，不依赖任何传感器
 hipUseTorqueSensor = 0      ; 首测先关，跑通后再按需开启
@@ -225,11 +227,13 @@ python GUI.py
 
 ### 3. 必须注意的坑
 
-- **每次 Start Trial 固件都会自动做一次 5 秒的 FSR 初始标定**（`ble_commands.h:192` 发 `update_cal_fsr`，`FSR.h:103` `_cal_time=5000`）。没接 FSR 时它读的是悬空脚噪声，**无害**，状态灯会显示 `fsr_calibration` 约 5 秒；`step` 不受影响，`constantTorque` 这 5 秒输出 0。
+- **当前试验入口会触发FSR初标定及精化。** 初标定窗口约5秒，精化需要每通道约7次有效变化；未接FSR时悬空读数不构成步态输入，也不能凭状态灯认定标定成功。FSR标定或手转实验应先用确认PID关闭的零前馈配置，不能保持默认Step并假定标定期间不会出力。
 - **不要在 GUI 里点 FSR 标定/Refine 按钮**：Refinement 会把悬空脚噪声当成有效标定值，之后噪声就可能被误判为"触地"，让 `percent_gait` 乱跳。不做 refine 时 `_ground_contact` 恒为 false（`FSR.cpp:200`），步态相位保持无效，反而安全。
 - `phmc` 不要选；`franksCollinsHip` 要么接 FSR，要么把 csv 第 10 列 `sim %gait` 改成 `1`（开环 1 秒周期，不与真实步态同步）。
 
 ### 4. zeroTorque（零力矩/透明关节）怎么给值
+
+**以下PID透明关节说明仅适用于有有效外置力矩传感器的场景。当前 `hipUseTorqueSensor=0`，角度检查/FSR接入应使用 `use_pid=0`，例如第一组 `0,0,0,0`；迁入文件仍为 `1,1,0,0`，本次未自动修改。**
 
 `zeroTorque` 的 `cmd_ff` 恒为 0（`Controller.cpp:316`），输出完全来自 PID：`cmd = −P·torque_reading − I·∫ − D·dT/dt`（`Controller.cpp:207-268`），即**把扭矩传感器读数压到 0**。
 
@@ -253,7 +257,7 @@ use_pid,p_gain,i_gain,d_gain
 | `d_gain` | `0` | `zeroTorque` 传给 `_pid` 的是**未滤波**的 `torque_reading`（不像 `constantTorque`/`step` 有 `Alpha` 滤波参数，`zeroTorque.csv` 也没有），500 Hz 下微分会放大噪声；仓库 PJMC 的 `d=0.03` 是配了 `torque_alpha` 滤波的 |
 
 - 参考量级：`constantTorque.csv` 里也带一组 `P=10, D=50`，但那行 `PID Flag=0`（未启用）且有滤波，**不要照抄到 zeroTorque**。
-- 无控制器级力矩限幅，只有电机侧 `±I_MAX·Kt` 兜底（AK60v3 占位类 ≈11.4 Nm，正式 AK70v3 类 ≈34 Nm），所以**从最小 P 开始**。
+- 协议发送限幅不能代替控制器/人体安全限幅。当前AK70v3的V3前馈按±32N·m协议范围编码；启用实际力矩闭环前需另行验收反馈、限幅、变化率和退出条件。
 - 生效方式：改 SD 卡后重启；或在 GUI 控制器面板**运行时**改（`ble_commands.h:328` 起的参数下发）。
 - 看效果要看 `torque_reading` 曲线（应被压向 0），`ff_setpoint`/`desired_torque` 恒为 0（`Controller.cpp:328-331`），别误判成"没输出"。
 

@@ -2,7 +2,7 @@
 
 > **读者对象**：第一次接触本仓库、需要在两块单片机（Teensy 4.1 + Arduino Nano 33 BLE）上完成编译下载、理解系统数据流与控制算法、并进行二次开发的工程师。
 >
-> **本文档基于**：本仓库源码（`ExoCode/`、`SDCard/`、`Documentation/`）静态阅读 + 官方在线资料（readthedocs / wiki / GitHub `naubiomech/OpenExo`）。文中 `文件:行号` 均指向本仓库真实位置，可直接跳转核对。
+> **本文档基于**：本仓库源码静态阅读及官方资料。当前固件入口为 `src/ExoCode.cpp`，核心实现为 `src/src/`，GUI 为 `Python_GUI/`，SD 文件源为 `SDCard/`。旧上游路径和行号保留处代表编写时位置，核对时以当前文件和符号为准。
 
 **官方资源**
 
@@ -13,13 +13,16 @@
 | 源码仓库 | https://github.com/naubiomech/OpenExo |
 | 官网 | https://theopenexo.nau.edu |
 | 视频教程 | YouTube @TheOpenExo |
-| 本地英文总文档 | `Documentation/README.md` |
-| 本地编译下载 | `Documentation/BUILD_AND_FLASH.md` |
-| 源码仓库本地位置 | F:\desktop\外骨骼\OpenExo|
+| 本地英文总文档 | `doc/Documentation/README.md` |
+| 本地编译下载 | `doc/Documentation/BUILD_AND_FLASH.md` |
+| 源码仓库本地位置 | `F:\86135\Documents\PlatformIO\Projects\openexo` |
+
+2026-10-25 起，固件、GUI 与 SD 文件统一在本工作区修改。旧外部副本不再作为开发位置；电脑中的 SD 文件需复制到实物卡后才生效。下一次实验以[双髋角度速度验收与 FSR 助力流程](双髋角度速度验收与FSR助力测试流程.md)为操作入口。
 ---
 
 ```powershell
-& "C:\Users\86135\.platformio\penv\Scripts\platformio.exe" '''
+& "C:\Users\86135\.platformio\penv\Scripts\platformio.exe" run -e teensy41 -e nano33ble
+python .\Python_GUI\GUI.py
 ```
 
 ## 目录

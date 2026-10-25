@@ -1,7 +1,7 @@
 """Offscreen regression checks for GUI metadata, grouped BLE writes, and axes.
 
-Run with the GUI's Python and -B. Optional GUI_STAGE_ROOT selects staged sources
-before deployment; otherwise tests import the real external Python_GUI sources.
+Run with the GUI's Python and -B. Tests use this repository's Python_GUI by
+default. Optional GUI_STAGE_ROOT explicitly selects an alternate source overlay.
 """
 import asyncio
 import csv
@@ -17,7 +17,8 @@ import zlib
 from unittest.mock import patch
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
-GUI = next(pathlib.Path('F:/desktop').glob('*/OpenExo/Python_GUI'))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+GUI = ROOT / 'Python_GUI'
 STAGE = pathlib.Path(os.environ.get('GUI_STAGE_ROOT', GUI))
 sys.path.insert(0, str(GUI))
 from PySide6 import QtWidgets

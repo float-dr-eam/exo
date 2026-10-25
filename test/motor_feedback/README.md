@@ -30,3 +30,13 @@ calibrated external joint torque.
 
 These host tests do not confirm motor ID, wiring, power, physical torque,
 firmware feedback encoder selection, or a Bluetooth link.
+
+The GUI source/CSV check defaults to this repository's `Python_GUI/`:
+
+```powershell
+python -B test/motor_feedback/check_gui.py
+```
+
+The broader `python -B test/runtime_diagnostics/check_gui_stream.py` includes
+these GUI checks and replays the repository's archived CSV, without requiring
+a personal `Python_GUI/Saved_Data` file. Neither test connects to hardware.

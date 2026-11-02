@@ -174,7 +174,7 @@ void _CANMotor::read_data()
 {
     CAN::getInstance()->poll();
 }
-
+//_receive_feedback是CAN消息接收的回调函数，用于处理从电机接收到的反馈数据。
 void _CANMotor::_receive_feedback(const CAN_message_t& msg, uint32_t received_us)
 {
     auto& diagnostics = _motor_data->can_diagnostics;
@@ -237,6 +237,26 @@ void _CANMotor::_receive_feedback(const CAN_message_t& msg, uint32_t received_us
         _motor_data->i = direction_modifier * _uint_to_float(i_int, -_I_MAX, _I_MAX, 12);
         _motor_data->torque_feedback.update(_motor_data->i, _motor_data->kt, received_us);
     }
+    const bool new_position_epoch = _motor_data->position_reference.update(
+        _motor_data->p, _motor_data->v, _motor_data->enabled, received_us);
+    #if RUNTIME_DIAGNOSTICS
+    const auto& position = _motor_data->position_reference;
+    if (new_position_epoch && (position.epoch == 1 ||
+        uint32_t(received_us - diagnostics.last_position_event_log_us) >= 250000))
+    {
+        diagnostics.last_position_event_log_us = received_us;
+        // Foreground CAN dispatch only; best-effort, <=4 events/s per motor.
+        runtime_diagnostics::print("[PE%u] ep=%lu why=%u rx_us=%lu en=%u P=%.5f dP=%.5f id=%lX len=%u data=%02X%02X%02X%02X%02X%02X%02X%02X\n",
+            uint8_t(_motor_data->id), (unsigned long)position.epoch, unsigned(position.reason),
+            (unsigned long)received_us, unsigned(_motor_data->enabled), _motor_data->p,
+            position.last_delta, (unsigned long)msg.id, unsigned(msg.len),
+            unsigned(msg.buf[0]), unsigned(msg.buf[1]), unsigned(msg.buf[2]), unsigned(msg.buf[3]),
+            unsigned(msg.buf[4]), unsigned(msg.buf[5]),
+            unsigned(msg.len > 6 ? msg.buf[6] : 0), unsigned(msg.len > 7 ? msg.buf[7] : 0));
+    }
+    #else
+    (void)new_position_epoch;
+    #endif
     ++diagnostics.rx_accepted;
     _motor_data->timeout_count = 0;
 #ifdef MOTOR_DEBUG
@@ -396,6 +416,8 @@ bool _CANMotor::enable(bool overide)
         }
 
         _send_frame(msg);
+        if (_motor_data->can_diagnostics.last_tx_result != 0)
+            _motor_data->position_reference.invalidate();
         delayMicroseconds(500);
         read_data();
 
@@ -436,6 +458,8 @@ void _CANMotor::zero()
     msg.buf[6] = 0xFF;
     msg.buf[7] = 0xFE;
     _send_frame(msg);
+    if (_motor_data->can_diagnostics.last_tx_result != 0)
+        _motor_data->position_reference.invalidate();
 
     read_data();
 };

@@ -435,7 +435,7 @@ void ComsMCU::completed_loop()
     digitalWrite(LED_BUILTIN, _loop_heartbeat.update(now_ms) ? HIGH : LOW);
     static uint32_t cycles = 0, last_print_ms = 0;
     ++cycles;
-    if (uint32_t(now_ms - last_print_ms) >= 2000)
+    if (uint32_t(now_ms - last_print_ms) >= RUNTIME_DIAGNOSTICS_INTERVAL_MS)
     {
         last_print_ms = now_ms;
         const auto stats = real_time_i2c::stats();

@@ -31,6 +31,17 @@ calibrated external joint torque.
 These host tests do not confirm motor ID, wiring, power, physical torque,
 firmware feedback encoder selection, or a Bluetooth link.
 
+Position-reference boundary tests (same production header, no Arduino dependency):
+
+```powershell
+g++ -std=c++11 -Wall -Wextra -Werror test/motor_feedback/test_position.cpp -o .pio/motor_position_test.exe
+./.pio/motor_position_test.exe
+```
+
+These cover per-motor reference epochs, enable/reset/gap boundaries, delayed
+coordinate jumps, invalid data, timestamp wrap, and retaining large real motion.
+They do not establish a physical anatomical zero or a driver's turn-count rules.
+
 The GUI source/CSV check defaults to this repository's `Python_GUI/`:
 
 ```powershell

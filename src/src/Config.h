@@ -30,7 +30,28 @@
     #define REAL_TIME_I2C 1
     // Breadboard diagnostics. Set SYNC_LED_AS_HEARTBEAT=0 to restore optical sync.
     #define SYNC_LED_AS_HEARTBEAT 1
+    // Master switch: also removes FLOW/breadcrumb work and the motion log.
+    // Guards allow explicit build-flag overrides for diagnostic/release checks.
+    #ifndef RUNTIME_DIAGNOSTICS
     #define RUNTIME_DIAGNOSTICS 1
+    #endif
+    #ifndef RUNTIME_DIAGNOSTICS_INTERVAL_MS
+    #define RUNTIME_DIAGNOSTICS_INTERVAL_MS 5000
+    #endif
+    // Motion records are independent of the slow health-summary interval.
+    // Set to 0 when only communication health / crash context is needed.
+    #ifndef MOTOR_KINEMATICS_LOG
+    #define MOTOR_KINEMATICS_LOG 1
+    #endif
+    #ifndef MOTOR_KINEMATICS_INTERVAL_MS
+    #define MOTOR_KINEMATICS_INTERVAL_MS 50 // 20 Hz; use 100 for 10 Hz.
+    #endif
+    #if RUNTIME_DIAGNOSTICS && RUNTIME_DIAGNOSTICS_INTERVAL_MS <= 0
+    #error RUNTIME_DIAGNOSTICS_INTERVAL_MS must be positive
+    #endif
+    #if RUNTIME_DIAGNOSTICS && MOTOR_KINEMATICS_LOG && MOTOR_KINEMATICS_INTERVAL_MS <= 0
+    #error MOTOR_KINEMATICS_INTERVAL_MS must be positive
+    #endif
     #define LOOP_FREQ_HZ 500
     #define LOOP_TIME_TOLERANCE 0.1 
     

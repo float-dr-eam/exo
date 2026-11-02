@@ -15,6 +15,7 @@
 #include "ParseIni.h"
 #include "Board.h"
 #include "MotorFeedback.h"
+#include "MotorPosition.h"
 
 #include <stdint.h>
 
@@ -41,6 +42,7 @@ class MotorData
         float i;                    /**< Feedback current, A, in the same direction convention as p/v. */
         float kt;                   /**< Module output torque constant, N.m/A, includes internal gearing. */
         motor_feedback::TorqueEstimate torque_feedback; /**< Updated only by accepted CAN feedback. */
+        motor_feedback::PositionReference position_reference; /**< Segmented local P; never changes raw p or commands. */
         struct CanDiagnostics {
             uint32_t tx_attempts = 0, tx_mailbox = 0, tx_queued = 0, tx_failed = 0, tx_invalid = 0;
             uint32_t last_tx_id = 0;
@@ -49,6 +51,7 @@ class MotorData
             uint32_t rx_seen = 0, rx_accepted = 0, rx_rejected = 0, rx_while_disabled = 0;
             uint32_t last_rx_id = 0;
             uint8_t last_rx_function = 0;
+            uint32_t last_position_event_log_us = 0;
             motor_feedback::ResponseState response_state = motor_feedback::ResponseState::never_received;
         } can_diagnostics;
         float p_des = 0;            /**< Desired position, not currently used but available for position control */

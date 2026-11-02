@@ -31,6 +31,17 @@ namespace runtime_diagnostics
     inline void print(const char* format, ...)
     {
         #if RUNTIME_DIAGNOSTICS
+        // Skip floating-point formatting as well as writing when USB is closed
+        // or has no room. A later capacity check still covers the full line.
+        #if defined(ARDUINO_ARDUINO_NANO33BLE)
+        if (!_SerialUSB.connected())
+            return;
+        #elif defined(ARDUINO_TEENSY36) || defined(ARDUINO_TEENSY41)
+        if (!Serial || Serial.availableForWrite() <= 0)
+            return;
+        #else
+        return;
+        #endif
         char buffer[192];
         va_list args;
         va_start(args, format);
@@ -41,8 +52,6 @@ namespace runtime_diagnostics
         #if defined(ARDUINO_ARDUINO_NANO33BLE)
         // Nano Serial is a UART wrapper. Reach the existing USB object to use
         // its nonblocking send API instead of the wrapper's blocking write.
-        if (!_SerialUSB.connected())
-            return;
         uint32_t actual = 0;
         _SerialUSB.send_nb(reinterpret_cast<uint8_t*>(buffer), uint32_t(count), &actual);
         #elif defined(ARDUINO_TEENSY36) || defined(ARDUINO_TEENSY41)

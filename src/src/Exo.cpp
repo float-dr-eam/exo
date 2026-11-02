@@ -157,7 +157,7 @@ bool Exo::run()
         static uint32_t cycles = 0, last_print_ms = 0;
         ++cycles;
         const uint32_t now_ms = millis();
-        if (uint32_t(now_ms - last_print_ms) >= 1000)
+        if (uint32_t(now_ms - last_print_ms) >= RUNTIME_DIAGNOSTICS_INTERVAL_MS)
         {
             last_print_ms = now_ms;
             const auto stats = real_time_i2c::stats();
@@ -174,13 +174,8 @@ bool Exo::run()
                 (unsigned long)can_stats.invalid, (unsigned long)can_stats.unmatched,
                 (unsigned long)can_stats.overrun, (unsigned long)can_stats.budget_hits,
                 (unsigned long)can_stats.last_rx_id, (unsigned long)can_stats.last_unmatched_id);
-            const uint32_t now_us = micros();
             for (const MotorData* motor : {&data->right_side.hip.motor, &data->left_side.hip.motor})
             {
-                const long age_ms = motor->torque_feedback.received ? long(uint32_t(now_us - motor->torque_feedback.last_us) / 1000) : -1;
-                runtime_diagnostics::print("[M%u] seq=%lu age=%ld P=%.4f V=%.3f I=%.3f est=%.3f\n",
-                    uint8_t(motor->id), (unsigned long)motor->torque_feedback.sequence, age_ms,
-                    motor->p, motor->v, motor->i, motor->torque_feedback.smoothed * motor->gearing);
                 const auto& diag = motor->can_diagnostics;
                 const JointData* joint = data->get_joint_with(uint8_t(motor->id));
                 runtime_diagnostics::print("[MC%u] used=%u en=%u on=%u tx=%lu mb=%lu q=%lu fail=%lu invalid=%lu id=0x%lX cmd=%.3f\n",
@@ -195,6 +190,33 @@ bool Exo::run()
                     (unsigned long)diag.last_rx_id, unsigned(diag.last_rx_function));
             }
         }
+        #if MOTOR_KINEMATICS_LOG
+        static uint32_t last_motor_log_ms = 0;
+        if (uint32_t(now_ms - last_motor_log_ms) >= MOTOR_KINEMATICS_INTERVAL_MS)
+        {
+            last_motor_log_ms = now_ms; // No catch-up burst after a delayed pass.
+            if (Serial)
+            {
+                // CAN::poll supplies this receipt/dispatch time; it is not the
+                // motor's internal sampling clock or a CAN hardware timestamp.
+                const uint32_t log_us = micros();
+                for (const MotorData* motor : {&data->right_side.hip.motor, &data->left_side.hip.motor})
+                {
+                    const auto& feedback = motor->torque_feedback;
+                    const long age_ms = feedback.received ? long(uint32_t(log_us - feedback.last_us) / 1000) : -1;
+                    const bool valid = feedback.fresh(log_us) && isfinite(motor->p) &&
+                                       isfinite(motor->v) && isfinite(motor->i);
+                    const auto position = motor->position_reference.point(log_us);
+                    runtime_diagnostics::print("[M%u] seq=%lu rx_us=%lu log_us=%lu age=%ld valid=%u en=%u st=%u P=%.5f V=%.5f I=%.3f est=%.3f ep=%lu pv=%u Pr=%.5f\n",
+                        uint8_t(motor->id), (unsigned long)feedback.sequence,
+                        (unsigned long)feedback.last_us, (unsigned long)log_us,
+                        age_ms, unsigned(valid), unsigned(motor->enabled), data->get_status(),
+                        motor->p, motor->v, motor->i, feedback.smoothed * motor->gearing,
+                        (unsigned long)position.epoch, unsigned(position.valid), position.relative);
+                }
+            }
+        }
+        #endif
         #endif
         delta_t = 0;
         return true;

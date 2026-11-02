@@ -40,6 +40,9 @@
 ```bash
 & "C:\Users\86135\.platformio\penv\Scripts\platformio.exe" device monitor -e teensy41
 ```
+
+当前两个环境均在 `platformio.ini` 设置 `monitor_speed = 115200`，也可在命令中显式加 `-b 115200`。旧日志头部的 `9600 8-N-1` 来自此前监视器默认值；两板使用原生USB调试串口，不要求把代码的 `Serial.begin(115200)` 改成9600。该设置与两板间的硬件UART波特率无关。
+
 ---
 
 ## 二、软件配置

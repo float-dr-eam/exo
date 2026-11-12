@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1000" viewBox="0 0 1500 1000"><g font-family="Segoe UI, Microsoft YaHei, sans-serif"><rect width="1500" height="1000" fill="white"/>
+<text x="40" y="45" font-size="27" fill="#16324f" text-anchor="start" font-weight="bold">OpenExo PCB：连接与电源域参考</text>
+<text x="40" y="78" font-size="16" fill="#526575" text-anchor="start" font-weight="normal">信号引脚已对照当前源码；端子针序为新板提案，必须建立独立封装映射。</text>
+<rect x="50" y="125" width="290" height="180" rx="7" fill="#f3f8fc" stroke="#7992aa" stroke-width="1.5"/>
+<text x="66" y="155" font-size="20" fill="#16324f" text-anchor="start" font-weight="bold">Teensy 4.1</text>
+<text x="66" y="185" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">35 TX8 / 34 RX8</text>
+<text x="66" y="212" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">18 SDA / 19 SCL</text>
+<text x="66" y="239" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">22 CTX1 / 23 CRX1</text>
+<text x="66" y="266" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">USB / VIN 5V / 3V3_T</text>
+<rect x="890" y="125" width="450" height="180" rx="7" fill="#f3f8fc" stroke="#7992aa" stroke-width="1.5"/>
+<text x="906" y="155" font-size="20" fill="#16324f" text-anchor="start" font-weight="bold">Arduino Nano 33 BLE</text>
+<text x="906" y="185" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">D0 RX / D1 TX</text>
+<text x="906" y="212" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">A4 SDA / A5 SCL（3.3V）</text>
+<text x="906" y="239" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">USB / VIN 5V / 独立3.3V稳压</text>
+<text x="906" y="266" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">天线区域全层禁铜：按模块要求复核</text>
+<polyline points="340,163 890,163" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="610" y="154" font-size="16" fill="#16324f" text-anchor="middle" font-weight="normal">35 TX → D0 RX；34 RX ← D1 TX</text>
+<polyline points="340,206 890,206" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="610" y="197" font-size="16" fill="#16324f" text-anchor="middle" font-weight="normal">18 SDA ↔ A4；19 SCL ↔ A5</text>
+<polyline points="340,250 890,250" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="610" y="241" font-size="16" fill="#16324f" text-anchor="middle" font-weight="normal">GND ↔ GND；不并联两板3.3V输出</text>
+<text x="610" y="340" font-size="17" fill="#16324f" text-anchor="middle" font-weight="normal">I²C 上拉预留 4.7k；核查 Nano 已有上拉后决定装配</text>
+<rect x="50" y="400" width="290" height="205" rx="7" fill="#f3f8fc" stroke="#7992aa" stroke-width="1.5"/>
+<text x="66" y="430" font-size="20" fill="#16324f" text-anchor="start" font-weight="bold">四路 FSR 成品AO模块</text>
+<text x="66" y="460" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">LH AO → 38 / A14</text>
+<text x="66" y="487" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">LT AO → 39 / A15</text>
+<text x="66" y="514" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">RH AO → 17 / A3</text>
+<text x="66" y="541" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">RT AO → 16 / A2</text>
+<text x="66" y="568" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">3V3_T供电；不分配激励GPIO</text>
+<polyline points="190,305 190,400" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<rect x="450" y="400" width="330" height="205" rx="7" fill="#f3f8fc" stroke="#7992aa" stroke-width="1.5"/>
+<text x="466" y="430" font-size="20" fill="#16324f" text-anchor="start" font-weight="bold">现有3.3V CAN模块</text>
+<text x="466" y="460" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">TXD ← Teensy 22</text>
+<text x="466" y="487" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">RXD → Teensy 23</text>
+<text x="466" y="514" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">VCC=3V3_T；GND=GND_LOGIC</text>
+<text x="466" y="541" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">实物芯片型号待确认</text>
+<text x="466" y="568" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">SN65HVD230脚号仅作参考</text>
+<polyline points="340,290 400,290 400,435 450,435" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<rect x="890" y="400" width="450" height="205" rx="7" fill="#f3f8fc" stroke="#7992aa" stroke-width="1.5"/>
+<text x="906" y="430" font-size="20" fill="#16324f" text-anchor="start" font-weight="bold">CAN 主干 → 双电机</text>
+<text x="906" y="460" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">H / L 双绞 + 参考地</text>
+<text x="906" y="487" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">仅总线物理两端各装120Ω</text>
+<text x="906" y="514" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">主板终端做跳线；电机侧先查内置终端</text>
+<text x="906" y="541" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">大电流由线束/独立电源分配承担</text>
+<text x="906" y="568" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">电机接口视图、编号须实物通断核对</text>
+<polyline points="780,455 890,455" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="780,480 890,480" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="835" y="443" font-size="16" fill="#16324f" text-anchor="middle" font-weight="normal">CANH / L</text>
+<rect x="50" y="700" width="620" height="210" rx="7" fill="#f3f8fc" stroke="#7992aa" stroke-width="1.5"/>
+<text x="66" y="730" font-size="20" fill="#16324f" text-anchor="start" font-weight="bold">动力支路（独立于小信号主板）</text>
+<text x="66" y="760" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">电池 → 保险 → 直流额定切断装置 → 电机电源</text>
+<text x="66" y="787" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">按满充电压、峰值/持续电流、堵转与回生选型</text>
+<text x="66" y="814" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">切断电源后的残余运动、再生过压须验证</text>
+<text x="66" y="841" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">独立撤力不由 GPIO enabled 或 GUI Stop 替代</text>
+<rect x="750" y="700" width="650" height="210" rx="7" fill="#f3f8fc" stroke="#7992aa" stroke-width="1.5"/>
+<text x="766" y="730" font-size="20" fill="#16324f" text-anchor="start" font-weight="bold">逻辑支路：当前实现按第2.4节</text>
+<text x="766" y="760" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">35.75～54.6V → LM5164 Buck → 两板VIN</text>
+<text x="766" y="787" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">非隔离共地；1A为验收目标；未完成实机验收</text>
+<text x="766" y="814" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">Teensy 3.3V → CAN/FSR模块；核算模块耗流</text>
+<text x="766" y="841" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">BAT−与逻辑共地；动力独立回流；USB须防倒灌</text>
+<polyline points="1060,605 1060,670 350,670 350,700" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="700" y="653" font-size="17" fill="#16324f" text-anchor="middle" font-weight="normal">电机大电流不经过 FSR/MCU 连接器</text>
+<text x="50" y="958" font-size="19" fill="#9b3b25" text-anchor="start" font-weight="normal">注意：Teensy 34 已用于 UART，不能再接旧 irq；16/17 已用于 FSR，不能直接改作 Wire1。</text></g></svg>

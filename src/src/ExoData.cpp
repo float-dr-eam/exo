@@ -61,6 +61,7 @@ ExoData::ExoData(uint8_t* config_to_send)
 
 void ExoData::reconfigure(uint8_t* config_to_send) 
 {
+    encoder_research = ::encoder_research::Data{};
     left_side.reconfigure(config_to_send);
     right_side.reconfigure(config_to_send);
 };

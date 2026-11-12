@@ -82,6 +82,9 @@ class Side
          * 
          */
         void _check_thresholds();
+        void _read_fsr();
+        void _reset_fsr_history();
+        bool _fsr_bypassed = false;
 		
         /**
          * @brief Calculates the percentage of gait cycle based on the ground contact reading

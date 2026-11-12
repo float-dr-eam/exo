@@ -85,7 +85,7 @@ namespace motor_feedback
             if (!received || dt > max_age_us)
                 smoothed = raw; // First sample / reacquisition has no stale filter state.
             else
-                smoothed += (float(dt) / (smoothing_time_us + float(dt))) * (raw - smoothed);
+                smoothed += (float(dt) / (smoothing_time_us + float(dt))) * (raw - smoothed);//数学公式：y(t) = y(t-1) + (dt / (T + dt)) * (x(t) - y(t-1))
             received = true;
             last_us = now_us;
             ++sequence;

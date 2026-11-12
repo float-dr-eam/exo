@@ -538,6 +538,7 @@ HipJoint::HipJoint(config_defs::joint_id id, ExoData* exo_data)
 , _constant_torque(id, exo_data)
 , _chirp(id, exo_data)
 , _step(id, exo_data)
+, _encoder_shadow(id, exo_data)
 , _proportional_hip_moment(id, exo_data)
 , _calibr_manager(id, exo_data)
 {
@@ -744,6 +745,9 @@ void HipJoint::set_controller(uint8_t controller_id)
             break;
         case (uint8_t)config_defs::hip_controllers::step:
             _controller = &_step;
+            break;
+        case (uint8_t)config_defs::hip_controllers::encoder_shadow:
+            _controller = &_encoder_shadow;
             break;
         case (uint8_t)config_defs::hip_controllers::phmc:
             _controller = &_proportional_hip_moment;

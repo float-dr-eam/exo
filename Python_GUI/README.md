@@ -35,4 +35,4 @@ python -B .\test\runtime_diagnostics\check_gui_stream.py
 - SD 文件源在仓库 `SDCard/`，需把里面的文件及子目录复制到实物卡根目录，重启读取。
 - 当前迁入配置为双髋 AK70v3、默认 Step、无外置力矩传感器、仅翻转左髋方向；Step 仍是两秒输出、五次重复。
 - 当前 `zeroTorque.csv` 开启 PID，不能仅凭控制器名称认定是纯零前馈；无传感器检查时应按实验文档准备 PID 关闭的配置。
-- 具体操作见[双髋角度速度验收与 FSR 助力测试流程](../doc/双髋角度速度验收与FSR助力测试流程.md)。
+- 具体操作见[双髋角度速度验收与 FSR 助力测试流程](../doc/guides/双髋角度速度验收与FSR助力测试流程.md)。

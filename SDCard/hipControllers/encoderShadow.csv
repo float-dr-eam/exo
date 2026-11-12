@@ -1,0 +1,6 @@
+5,"header Size; encoder research only"
+3,"parameter number; theoretical DOFC only"
+,Encoder phase and DOFC shadow; actual motor command is zero
+,Parameter order:
+DofcGain,DelayMs,FilterMs
+0,100,50

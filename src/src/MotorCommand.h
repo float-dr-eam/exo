@@ -45,6 +45,13 @@ namespace motor_command
         float torque;
     };
 
+    // Shadow research must suppress every MIT channel, even with residual or
+    // invalid caller setpoints. Software zero is not hardware power removal.
+    inline Command command_for_output(const Command& requested, bool allowed, bool shadow)
+    {
+        return allowed && !shadow ? requested : Command{};
+    }
+
     struct Packed
     {
         uint8_t bytes[8] = {};

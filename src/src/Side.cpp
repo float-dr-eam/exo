@@ -85,7 +85,7 @@ void Side::run_side()
         logger::println("Side :: run_side : reading data");
     #endif
 
-    _check_thresholds();
+    if (_side_data->uses_fsr()) _check_thresholds();
 
     //Read all the data before we calculate and send the new motor commands
     read_data();
@@ -100,7 +100,7 @@ void Side::run_side()
 
 }; 
 
-void Side::read_data()
+void Side::_read_fsr()
 {
     //Check the FSRs
     _side_data->heel_fsr = _heel_fsr.read();
@@ -142,6 +142,11 @@ void Side::read_data()
 
     //Check the inclination
     _side_data->inclination = inclination_detector->check(_side_data->toe_stance, _side_data->do_calibration_refinement_toe_fsr, _side_data->ankle.joint_position);
+}
+
+void Side::read_data()
+{
+    if (_side_data->uses_fsr()) _read_fsr();
     
     //Check the joint sensors if the joint is used.
     if (_side_data->hip.is_used)
@@ -175,6 +180,18 @@ void Side::check_calibration()
 {
     if (_side_data->is_used)
     {
+        const bool bypass = !_side_data->uses_fsr();
+        if (bypass != _fsr_bypassed) {
+            _reset_fsr_history();
+            _fsr_bypassed = bypass;
+        }
+        if (bypass) {
+            _side_data->reset_fsr_calibration = false;
+            _side_data->do_calibration_toe_fsr = false;
+            _side_data->do_calibration_heel_fsr = false;
+            _side_data->do_calibration_refinement_toe_fsr = false;
+            _side_data->do_calibration_refinement_heel_fsr = false;
+        }
         if (_side_data->reset_fsr_calibration)
         {
             _toe_fsr.reset_calibration();
@@ -231,6 +248,28 @@ void Side::check_calibration()
         
     }        
 };
+
+void Side::_reset_fsr_history()
+{
+    _toe_fsr.reset_calibration();
+    _heel_fsr.reset_calibration();
+    _side_data->heel_fsr = _side_data->toe_fsr = -1.0f;
+    _side_data->percent_gait = _side_data->percent_stance = _side_data->percent_swing = -1.0f;
+    _side_data->expected_step_duration = _side_data->expected_stance_duration =
+        _side_data->expected_swing_duration = -1.0f;
+    _side_data->ground_strike = _side_data->toe_strike = _side_data->toe_off = _side_data->toe_on = false;
+    _side_data->heel_stance = _side_data->toe_stance = false;
+    _side_data->prev_heel_stance = _side_data->prev_toe_stance = false;
+    _side_data->inclination = Inclination::Level;
+    _prev_heel_contact_state = _prev_toe_contact_state = true;
+    _prev_toe_contact_state_toe_off = _prev_toe_contact_state_toe_on = true;
+    _ground_strike_timestamp = _prev_ground_strike_timestamp = 0;
+    _toe_strike_timestamp = _prev_toe_strike_timestamp = 0;
+    _toe_off_timestamp = _prev_toe_off_timestamp = 0;
+    _expected_step_duration = _expected_stance_duration = _expected_swing_duration = 0;
+    for (uint8_t i = 0; i < _num_steps_avg; ++i)
+        _step_times[i] = _stance_times[i] = _swing_times[i] = 0;
+}
 
 void Side::_check_thresholds()
 {

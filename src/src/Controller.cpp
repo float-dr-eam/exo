@@ -381,6 +381,26 @@ float ZeroTorque::calc_motor_cmd()
 
 //****************************************************
 
+EncoderShadow::EncoderShadow(config_defs::joint_id id, ExoData* exo_data)
+: _Controller(id, exo_data)
+{
+}
+
+float EncoderShadow::calc_motor_cmd()
+{
+    // Theory is computed once per control pass by the independent research
+    // module. Never put its result in the real actuator command or invoke PID.
+    _controller_data->ff_setpoint = 0.0f;
+    _controller_data->desired_torque = 0.0f;
+    _controller_data->filtered_cmd = 0.0f;
+    _joint_data->motor.kp = 0.0f;
+    _joint_data->motor.kd = 0.0f;
+    _joint_data->motor.p_des = 0.0f;
+    _joint_data->motor.v_des = 0.0f;
+    reset_integral();
+    return 0.0f;
+}
+
 TREC::TREC(config_defs::joint_id id, ExoData* exo_data)
 : _Controller(id, exo_data)
 {

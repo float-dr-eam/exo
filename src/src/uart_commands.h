@@ -254,12 +254,8 @@ namespace UART_command_handlers
     inline static void update_cal_fsr(UARTHandler *handler, ExoData *exo_data, UART_msg_t msg)
     {
         // logger::println("UART_command_handlers::update_cal_fsr->Got msg");
-        exo_data->right_side.reset_fsr_calibration = true;
-        exo_data->right_side.do_calibration_toe_fsr = 1;
-        exo_data->right_side.do_calibration_heel_fsr = 1;
-        exo_data->left_side.reset_fsr_calibration = true;
-        exo_data->left_side.do_calibration_toe_fsr = 1;
-        exo_data->left_side.do_calibration_heel_fsr = 1;
+        exo_data->right_side.request_fsr_calibration(false);
+        exo_data->left_side.request_fsr_calibration(false);
     }
 
     inline static void get_refine_fsr(UARTHandler *handler, ExoData *exo_data, UART_msg_t msg)
@@ -268,10 +264,8 @@ namespace UART_command_handlers
     inline static void update_refine_fsr(UARTHandler *handler, ExoData *exo_data, UART_msg_t msg)
     {
         // logger::println("UART_command_handlers::update_refine_fsr->Got msg");
-        exo_data->right_side.do_calibration_refinement_toe_fsr = 1;
-        exo_data->right_side.do_calibration_refinement_heel_fsr = 1;
-        exo_data->left_side.do_calibration_refinement_toe_fsr = 1;
-        exo_data->left_side.do_calibration_refinement_heel_fsr = 1;
+        exo_data->right_side.request_fsr_calibration(true);
+        exo_data->left_side.request_fsr_calibration(true);
     }
 
     inline static void get_motor_enable_disable(UARTHandler *handler, ExoData *exo_data, UART_msg_t msg)

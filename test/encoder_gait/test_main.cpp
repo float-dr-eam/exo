@@ -1,0 +1,232 @@
+#include "../../src/src/EncoderGaitEstimator.h"
+#include <assert.h>
+#include <stdio.h>
+#include <limits>
+
+using encoder_gait::EncoderGaitEstimator;
+using encoder_gait::Input;
+using encoder_gait::State;
+using encoder_gait::two_pi;
+
+static float phase_error(float actual, float expected)
+{
+    float delta = actual - expected;
+    while (delta > encoder_gait::pi) delta -= two_pi;
+    while (delta < -encoder_gait::pi) delta += two_pi;
+    return delta;
+}
+
+struct Stream
+{
+    EncoderGaitEstimator estimator;
+    uint32_t us = 1000, seq = 0, epoch = 1;
+    Input last = {0, 0, 0, 1, 1000, true};
+
+    void sample(float q, float v, uint32_t interval_us = 20000)
+    {
+        us += interval_us;
+        last = Input{q, v, ++seq, epoch, us, true};
+        assert(estimator.update(last, us));
+    }
+
+    void sine(float time_s, float frequency = 1.0f, float amplitude = 0.4f, float center = 0.8f,
+              float phase_offset = 0.0f, uint32_t interval_us = 20000)
+    {
+        const float phi = two_pi * frequency * time_s + phase_offset;
+        sample(center + amplitude * cosf(phi), -two_pi * frequency * amplitude * sinf(phi), interval_us);
+    }
+};
+
+int main()
+{
+    Stream stationary;
+    for (int i = 0; i < 150; ++i) stationary.sample(1.5f, 0);
+    assert(stationary.estimator.output().state == State::stationary);
+    assert(!stationary.estimator.output().valid);
+    assert(stationary.estimator.output().confidence == 0);
+
+    Stream periodic;
+    float error_sq = 0;
+    unsigned error_count = 0;
+    int first_lock = -1;
+    for (int i = 0; i < 500; ++i)
+    {
+        const float t = float(i) * 0.02f;
+        periodic.sine(t);
+        const auto& out = periodic.estimator.output();
+        if (out.valid && first_lock < 0) first_lock = i;
+        if (i > 200)
+        {
+            assert(out.valid && out.state == State::periodic);
+            const float err = phase_error(out.phase_rad, fmodf(two_pi * t, two_pi));
+            error_sq += err * err;
+            ++error_count;
+            assert(fabsf(out.center - 0.8f) < 0.01f);
+            assert(fabsf(out.frequency_hz - 1.0f) < 0.02f);
+            assert(out.amplitude > 0.35f && out.amplitude < 0.41f);
+            assert(out.confidence > 0.6f && out.confidence <= 1.0f);
+        }
+    }
+    assert(first_lock >= 140 && first_lock < 165); // Two measured complete periods after the first peak.
+    const float rmse_cycles = sqrtf(error_sq / float(error_count)) / two_pi;
+    assert(rmse_cycles < 0.055f); // Includes the causal 40 ms filter's phase lag.
+
+    // Repeated controller-loop reads cannot advance phase or manufacture cycles.
+    const auto before_duplicate = periodic.estimator.output();
+    for (unsigned i = 1; i < 100; ++i)
+        assert(!periodic.estimator.update(periodic.last, periodic.us + i * 500));
+    assert(periodic.estimator.output().phase_rad == before_duplicate.phase_rad);
+    assert(periodic.estimator.output().sequence == before_duplicate.sequence);
+    assert(!periodic.estimator.update(periodic.last, periodic.us + 100001));
+    assert(periodic.estimator.output().state == State::invalid);
+
+    Stream restamped;
+    for (int i = 0; i < 350; ++i) restamped.sine(float(i) * 0.02f);
+    assert(restamped.estimator.output().valid);
+    Input same_sequence = restamped.last;
+    same_sequence.received_us += 20000;
+    assert(!restamped.estimator.update(same_sequence, same_sequence.received_us));
+    assert(restamped.estimator.output().state == State::invalid);
+
+    // Reacquisition starts from empty history after a missing-feedback interval.
+    periodic.sine(10.0f, 1, 0.4f, 0.8f, 0, 150000);
+    assert(!periodic.estimator.output().valid);
+    for (int i = 1; i < 90; ++i) periodic.sine(10.0f + float(i) * 0.02f);
+    assert(!periodic.estimator.output().valid);
+
+    Stream stopped;
+    for (int i = 0; i < 350; ++i) stopped.sine(float(i) * 0.02f);
+    assert(stopped.estimator.output().valid);
+    int stationary_after = -1;
+    for (int i = 0; i < 50; ++i)
+    {
+        stopped.sample(0.8f, 0);
+        if (stopped.estimator.output().state == State::stationary && stationary_after < 0)
+            stationary_after = i;
+    }
+    assert(stationary_after >= 0 && stationary_after < 30);
+    assert(!stopped.estimator.output().valid && stopped.estimator.output().frequency_hz == 0);
+    for (int i = 0; i < 90; ++i) stopped.sine(float(i) * 0.02f);
+    assert(!stopped.estimator.output().valid); // Stationary clears captured cycles.
+
+    Stream changed;
+    for (int i = 0; i < 350; ++i) changed.sine(float(i) * 0.02f);
+    assert(changed.estimator.output().valid);
+    ++changed.epoch;
+    changed.sample(6.5f, 0);
+    assert(!changed.estimator.output().valid);
+    assert(changed.estimator.output().epoch == 2);
+    assert(changed.estimator.output().frequency_hz == 0);
+    assert(changed.estimator.output().filtered_position == 6.5f);
+
+    // Bad position validity / numeric input / sequence replay must invalidate.
+    Input bad = changed.last;
+    bad.valid = false;
+    assert(!changed.estimator.update(bad, changed.us));
+    assert(changed.estimator.output().state == State::invalid);
+    bad = changed.last;
+    bad.position = std::numeric_limits<float>::quiet_NaN();
+    assert(!changed.estimator.update(bad, changed.us));
+    bad = changed.last;
+    bad.velocity = std::numeric_limits<float>::infinity();
+    assert(!changed.estimator.update(bad, changed.us));
+    changed.sample(0, 0);
+    bad = changed.last;
+    bad.sequence -= 1;
+    bad.received_us += 20000;
+    assert(!changed.estimator.update(bad, bad.received_us));
+    assert(!changed.estimator.output().valid);
+    changed.sample(0, 0);
+    bad = changed.last;
+    ++bad.sequence;
+    assert(!changed.estimator.update(bad, bad.received_us));
+    assert(changed.estimator.output().state == State::invalid);
+    changed.sample(0, 0);
+    bad = changed.last;
+    ++bad.sequence;
+    --bad.received_us;
+    assert(!changed.estimator.update(bad, changed.us));
+    assert(changed.estimator.output().state == State::invalid);
+
+    Stream small;
+    for (int i = 0; i < 400; ++i) small.sine(float(i) * 0.02f, 1, 0.02f);
+    assert(!small.estimator.output().valid); // A small closed loop is not enough activity.
+
+    Stream nonperiodic;
+    for (int i = 0; i < 400; ++i) nonperiodic.sample(float(i) * 0.004f, 0.2f);
+    assert(!nonperiodic.estimator.output().valid);
+
+    Stream too_fast, too_slow;
+    for (int i = 0; i < 1200; ++i)
+    {
+        too_fast.sine(float(i) * 0.02f, 3.0f);
+        too_slow.sine(float(i) * 0.02f, 0.2f);
+        assert(!too_fast.estimator.output().valid);
+        assert(!too_slow.estimator.output().valid);
+    }
+
+    // Phase is not forced forward when direction reverses during a locked cycle.
+    Stream reverse;
+    for (int i = 0; i < 350; ++i) reverse.sine(float(i) * 0.02f);
+    reverse.sample(0.8f, -2.5f);
+    const float phase_before_reversal = reverse.estimator.output().phase_rad;
+    for (int i = 0; i < 10; ++i) reverse.sample(0.8f + 0.01f * float(i), 1.5f);
+    assert(phase_error(reverse.estimator.output().phase_rad, phase_before_reversal) < -0.3f);
+
+    // Continuous chirp: qdot uses the derivative of its actual input phase.
+    Stream variable;
+    float chirp_phase = 0;
+    for (int i = 0; i < 700; ++i)
+    {
+        const float f = 0.7f + 0.7f * float(i) / 700.0f;
+        chirp_phase += two_pi * f * 0.02f;
+        variable.sample(0.2f + 0.4f * cosf(chirp_phase), -two_pi * f * 0.4f * sinf(chirp_phase));
+    }
+    assert(variable.estimator.output().valid);
+    assert(fabsf(variable.estimator.output().frequency_hz - 1.4f) < 0.1f);
+
+    Stream faster_sampling, jittered_sampling;
+    float actual_time = 0;
+    const uint32_t intervals[4] = {12000, 28000, 17000, 23000};
+    for (int i = 0; i < 700; ++i)
+    {
+        faster_sampling.sine(float(i) * 0.01f, 1, 0.4f, 0.8f, 0, 10000);
+        const uint32_t interval = intervals[i % 4];
+        actual_time += float(interval) * 1e-6f;
+        jittered_sampling.sine(actual_time, 1, 0.4f, 0.8f, 0, interval);
+    }
+    assert(faster_sampling.estimator.output().valid && jittered_sampling.estimator.output().valid);
+    assert(fabsf(faster_sampling.estimator.output().frequency_hz - 1) < 0.02f);
+    assert(fabsf(jittered_sampling.estimator.output().frequency_hz - 1) < 0.02f);
+    assert(fabsf(phase_error(jittered_sampling.estimator.output().phase_rad,
+        fmodf(two_pi * actual_time, two_pi))) / two_pi < 0.055f);
+
+    Stream wrap;
+    wrap.us = 0xffff0000u;
+    wrap.seq = 0xffffff80u;
+    for (int i = 0; i < 400; ++i) wrap.sine(float(i) * 0.02f);
+    assert(wrap.estimator.output().valid);
+    assert(fabsf(wrap.estimator.output().frequency_hz - 1) < 0.02f);
+
+    Stream left, right;
+    for (int i = 0; i < 400; ++i)
+    {
+        left.sine(float(i) * 0.02f);
+        right.sine(float(i) * 0.02f, 1, 0.4f, -1.2f, encoder_gait::pi);
+    }
+    assert(left.estimator.output().valid && right.estimator.output().valid);
+    const float bilateral_phase_error = fabsf(fabsf(phase_error(left.estimator.output().phase_rad,
+        right.estimator.output().phase_rad)) - encoder_gait::pi);
+    assert(bilateral_phase_error < 0.02f);
+    ++left.epoch;
+    left.sample(0, 0);
+    assert(!left.estimator.output().valid && right.estimator.output().valid);
+
+    encoder_gait::Config invalid_config;
+    invalid_config.min_frequency_hz = 0;
+    EncoderGaitEstimator invalid(invalid_config);
+    assert(!invalid.update(Input{0, 0, 1, 1, 1, true}, 1));
+
+    printf("PASS: encoder phase baseline, stationary/restart, causal sine RMSE %.3f cycles, lock %.2fs, variable frequency, duplicate/stale/epoch/invalid/replay/wrap and independent sides.\n",
+           rmse_cycles, float(first_lock) * 0.02f);
+}

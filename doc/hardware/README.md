@@ -1,0 +1,14 @@
+# 硬件专题
+
+| 文档 | 范围 |
+|---|---|
+| [面包板接线与启动](BREADBOARD_BRINGUP_CN.md) | 双板、电机通信及接线核对 |
+| [PCB与FSR替换](PCB_DESIGN_AND_FSR_REPLACEMENT_CN.md) | 板级连接、接口和传感器替换方案 |
+| [国产足底压力选型](DOMESTIC_FOOT_PRESSURE_SELECTION_CN.md) | FSR/压力模块的选型与接法 |
+| [48V转5V电源审阅](POWER_48V_5V_1A_REVIEW_CN.md) | 电源器件与设计依据 |
+| [电源器件清单](48V_5V_器件清单.csv) | 配套BOM |
+| [Nano腰部IMU融合备选](NANO33BLE_WAIST_IMU_GAIT_FUSION_CN.md) | 增加传感器后的扩展路线；不作为当前仅电机反馈功能已实现的证据 |
+
+图片仍统一保存在[assets/](../assets/)，本次未改动硬件图、BOM数值或原始来源。
+
+[返回总入口](../README.md)

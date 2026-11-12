@@ -38,6 +38,32 @@ class SideData {
          * @param configuration array
          */
         void reconfigure(uint8_t* config_to_send);
+
+        // The new mode is deliberately restricted to a hip-only side. A hip
+        // shadow controller must not remove FSR from another joint's controller.
+        bool encoder_research_mode() const
+        {
+            return is_used && hip.is_used &&
+                hip.controller.controller == uint8_t(config_defs::hip_controllers::encoder_shadow) &&
+                !knee.is_used && !ankle.is_used && !elbow.is_used &&
+                !arm_1.is_used && !arm_2.is_used;
+        }
+
+        bool uses_fsr() const { return is_used && !encoder_research_mode(); }
+
+        // Reject requests from older GUI clients in the explicit no-FSR mode.
+        void request_fsr_calibration(bool refinement)
+        {
+            if (!uses_fsr()) return;
+            if (refinement) {
+                do_calibration_refinement_toe_fsr = true;
+                do_calibration_refinement_heel_fsr = true;
+            } else {
+                reset_fsr_calibration = true;
+                do_calibration_toe_fsr = true;
+                do_calibration_heel_fsr = true;
+            }
+        }
         
         JointData hip;      /**< Data for the hip joint */
         JointData knee;     /**< Data for the knee joint */

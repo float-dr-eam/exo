@@ -53,6 +53,7 @@
             {(uint8_t)config_defs::hip_controllers::chirp,"hipControllers/chirp.csv"},
             {(uint8_t)config_defs::hip_controllers::step,"hipControllers/step.csv"},
             {(uint8_t)config_defs::hip_controllers::phmc,"hipControllers/PHMC.csv"},
+            {(uint8_t)config_defs::hip_controllers::encoder_shadow,"hipControllers/encoderShadow.csv"},
         };
         
         const ParamFilenameKey knee

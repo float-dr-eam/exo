@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1750" height="1430" viewBox="0 0 1750 1430"><g font-family="Segoe UI, Microsoft YaHei, sans-serif"><rect width="1750" height="1430" fill="white"/>
+<text x="40" y="45" font-size="27" fill="#16324f" text-anchor="start" font-weight="bold">TPS54560：选定单路固定5V、非隔离参考连接</text>
+<text x="40" y="78" font-size="16" fill="#526575" text-anchor="start" font-weight="normal">2026-11-07 · 以TI EVM-515为基线，按1A目标验收；不是三路开源工程位号映射或投产原理图</text>
+<text x="50" y="125" font-size="20" fill="#16324f" text-anchor="start" font-weight="bold">正常输入35.75～54.6V；芯片工作上限60V，65V绝对最大不能作为工作额定。</text>
+<text x="50" y="163" font-size="18" fill="#9b3b25" text-anchor="start" font-weight="normal">输入保险/反接/瞬态处理、5V独立故障保护与磁件/环路仍须定型；图中VIN为保护后输入。</text>
+<rect x="540" y="220" width="430" height="490" rx="7" fill="#f3f8fc" stroke="#7992aa" stroke-width="1.5"/>
+<text x="556" y="250" font-size="20" fill="#16324f" text-anchor="start" font-weight="bold">U_PWR TPS54560DDAR</text>
+<text x="560" y="286" font-size="20" fill="#16324f" text-anchor="start" font-weight="normal">2 VIN</text>
+<text x="560" y="386" font-size="20" fill="#16324f" text-anchor="start" font-weight="normal">3 EN</text>
+<text x="560" y="486" font-size="20" fill="#16324f" text-anchor="start" font-weight="normal">4 RT/CLK</text>
+<text x="560" y="586" font-size="20" fill="#16324f" text-anchor="start" font-weight="normal">5 FB</text>
+<text x="560" y="666" font-size="20" fill="#16324f" text-anchor="start" font-weight="normal">6 COMP</text>
+<text x="950" y="286" font-size="20" fill="#16324f" text-anchor="end" font-weight="normal">1 BOOT</text>
+<text x="950" y="386" font-size="20" fill="#16324f" text-anchor="end" font-weight="normal">8 SW</text>
+<text x="810" y="686" font-size="18" fill="#16324f" text-anchor="middle" font-weight="normal">7 GND / 9 PowerPAD</text>
+<polyline points="60,280 540,280" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="60" y="253" font-size="19" fill="#16324f" text-anchor="start" font-weight="bold">VIN（保护后）</text>
+<polyline points="180,280 180,515.0" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="165,515.0 195,515.0" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="165,525.0 195,525.0" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="180,525.0 180,760" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="201" y="526.0" font-size="16" fill="#16324f" text-anchor="start" font-weight="normal"></text>
+<circle cx="180" cy="280" r="4" fill="#176b67"/>
+<text x="205" y="520" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">CIN：4×2.2µF</text>
+<text x="205" y="548" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">100V / X7R</text>
+<text x="205" y="576" font-size="16" fill="#16324f" text-anchor="start" font-weight="normal">核对偏置有效容量</text>
+<polyline points="465,380 540,380" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="455" y="386" font-size="18" fill="#16324f" text-anchor="end" font-weight="bold">EN</text>
+<polyline points="465,480 540,480" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="455" y="486" font-size="18" fill="#16324f" text-anchor="end" font-weight="bold">RT_CFG</text>
+<polyline points="465,580 540,580" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="455" y="586" font-size="18" fill="#16324f" text-anchor="end" font-weight="bold">FB</text>
+<polyline points="465,660 540,660" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="455" y="666" font-size="18" fill="#16324f" text-anchor="end" font-weight="bold">COMP</text>
+<polyline points="970,280 1040,280" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="1040,280 1040,325.0" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="1025,325.0 1055,325.0" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="1025,335.0 1055,335.0" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="1040,335.0 1040,380" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="1061" y="336.0" font-size="16" fill="#16324f" text-anchor="start" font-weight="normal"></text>
+<text x="1061" y="308" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">CBOOT 100nF</text>
+<text x="1061" y="335" font-size="16" fill="#16324f" text-anchor="start" font-weight="normal">跨BOOT-SW</text>
+<polyline points="970,380 1200,380" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<circle cx="1040" cy="380" r="4" fill="#176b67"/>
+<polyline points="1200.0,380.0 1200.511112605664,375.3412571881546 1202.0096189432334,371.0 1204.3933982822018,367.27207793864216 1207.5,364.4115427318801 1211.1177143234622,362.61333512679676 1215.0,362.0 1218.8822856765378,362.61333512679676 1222.5,364.4115427318801 1225.6066017177982,367.27207793864216 1227.9903810567666,371.0 1229.488887394336,375.3412571881546 1230.0,380.0 1230.0,380.0 1230.511112605664,375.3412571881546 1232.0096189432334,371.0 1234.3933982822018,367.27207793864216 1237.5,364.4115427318801 1241.1177143234622,362.61333512679676 1245.0,362.0 1248.8822856765378,362.61333512679676 1252.5,364.4115427318801 1255.6066017177982,367.27207793864216 1257.9903810567666,371.0 1259.488887394336,375.3412571881546 1260.0,380.0 1260.0,380.0 1260.511112605664,375.3412571881546 1262.0096189432334,371.0 1264.3933982822018,367.27207793864216 1267.5,364.4115427318801 1271.1177143234622,362.61333512679676 1275.0,362.0 1278.8822856765378,362.61333512679676 1282.5,364.4115427318801 1285.6066017177982,367.27207793864216 1287.9903810567666,371.0 1289.488887394336,375.3412571881546 1290.0,380.0 1290.0,380.0 1290.511112605664,375.3412571881546 1292.0096189432334,371.0 1294.3933982822018,367.27207793864216 1297.5,364.4115427318801 1301.1177143234622,362.61333512679676 1305.0,362.0 1308.8822856765378,362.61333512679676 1312.5,364.4115427318801 1315.6066017177982,367.27207793864216 1317.9903810567666,371.0 1319.488887394336,375.3412571881546 1320.0,380.0" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="1260" y="345" font-size="17" fill="#16324f" text-anchor="middle" font-weight="normal">L_PWR 7.2µH（基线）</text>
+<polyline points="1320,380 1660,380" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="1660" y="350" font-size="20" fill="#16324f" text-anchor="end" font-weight="bold">+5V → 两板VIN</text>
+<text x="1660" y="416" font-size="17" fill="#16324f" text-anchor="end" font-weight="normal">能力验收目标1A</text>
+<circle cx="1120" cy="380" r="4" fill="#176b67"/>
+<polyline points="1120,380 1120,505" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="1099,515 1099,505 1141,505 1141,495" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polygon points="1100,550 1140,550 1120,505" fill="white" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="1120,550 1120,760" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="1147" y="495" font-size="16" fill="#16324f" text-anchor="start" font-weight="normal">K</text>
+<text x="1147" y="571" font-size="16" fill="#16324f" text-anchor="start" font-weight="normal">A</text>
+<text x="1160" y="625" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">D_PWR B5100C</text>
+<text x="1160" y="653" font-size="17" fill="#9b3b25" text-anchor="start" font-weight="normal">5A / 100V；替换B560C</text>
+<polyline points="1460,380 1460,565.0" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="1445,565.0 1475,565.0" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="1445,575.0 1475,575.0" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="1460,575.0 1460,760" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="1481" y="576.0" font-size="16" fill="#16324f" text-anchor="start" font-weight="normal"></text>
+<circle cx="1460" cy="380" r="4" fill="#176b67"/>
+<text x="1490" y="530" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">COUT 3×47µF</text>
+<text x="1490" y="558" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">16V / X5R / 1210</text>
+<text x="1490" y="586" font-size="16" fill="#16324f" text-anchor="start" font-weight="normal">核对有效容量/环路</text>
+<polyline points="810,710 810,760" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="60,760 1660,760" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<circle cx="180" cy="760" r="4" fill="#176b67"/>
+<circle cx="810" cy="760" r="4" fill="#176b67"/>
+<circle cx="1120" cy="760" r="4" fill="#176b67"/>
+<circle cx="1460" cy="760" r="4" fill="#176b67"/>
+<polyline points="810,760 810,769" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="793,769 827,769" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="799,776 821,776" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="805,783 815,783" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="60" y="812" font-size="21" fill="#9b3b25" text-anchor="start" font-weight="bold">BAT− = Buck GND = GND_LOGIC；动力回流走独立粗线，不穿过MCU/FSR/USB。</text>
+<rect x="50" y="850" width="815" height="185" rx="7" fill="#f3f8fc" stroke="#7992aa" stroke-width="1.5"/>
+<text x="66" y="880" font-size="20" fill="#16324f" text-anchor="start" font-weight="bold">FB：反馈从输出电容端取样，电阻均0.1%</text>
+<text x="75" y="952" font-size="18" fill="#16324f" text-anchor="start" font-weight="bold">+5V</text>
+<polyline points="130,946 170,946" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="170,946 263.0,946" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<rect x="263.0" y="937" width="64" height="18" fill="white" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="327.0,946 420,946" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="295.0" y="924" font-size="16" fill="#16324f" text-anchor="middle" font-weight="normal">53.6k</text>
+<polyline points="420,946 490,946" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<circle cx="455" cy="946" r="4" fill="#176b67"/>
+<polyline points="490,946 583.0,946" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<rect x="583.0" y="937" width="64" height="18" fill="white" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="647.0,946 740,946" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="615.0" y="924" font-size="16" fill="#16324f" text-anchor="middle" font-weight="normal">10.2k</text>
+<polyline points="740,946 740,955" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="723,955 757,955" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="729,962 751,962" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="735,969 745,969" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="455" y="982" font-size="18" fill="#16324f" text-anchor="middle" font-weight="bold">FB → pin5</text>
+<text x="75" y="1012" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">VOUT ≈ 0.8×(1+53.6/10.2) = 5.0039V</text>
+<rect x="895" y="850" width="805" height="185" rx="7" fill="#f3f8fc" stroke="#7992aa" stroke-width="1.5"/>
+<text x="911" y="880" font-size="20" fill="#16324f" text-anchor="start" font-weight="bold">EN：沿用参考启动分压，不是13串欠压保护</text>
+<text x="920" y="952" font-size="18" fill="#16324f" text-anchor="start" font-weight="bold">VIN</text>
+<polyline points="970,946 1000,946" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="1000,946 1093.0,946" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<rect x="1093.0" y="937" width="64" height="18" fill="white" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="1157.0,946 1250,946" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="1125.0" y="924" font-size="16" fill="#16324f" text-anchor="middle" font-weight="normal">442k</text>
+<polyline points="1250,946 1320,946" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<circle cx="1285" cy="946" r="4" fill="#176b67"/>
+<polyline points="1320,946 1413.0,946" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<rect x="1413.0" y="937" width="64" height="18" fill="white" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="1477.0,946 1570,946" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="1445.0" y="924" font-size="16" fill="#16324f" text-anchor="middle" font-weight="normal">90.9k</text>
+<polyline points="1570,946 1570,955" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="1553,955 1587,955" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="1559,962 1581,962" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="1565,969 1575,969" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="1285" y="982" font-size="18" fill="#16324f" text-anchor="middle" font-weight="bold">EN → pin3</text>
+<text x="920" y="1012" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">参考约6.5V开启 / 5V关闭；电池低压由BMS等处理</text>
+<rect x="50" y="1075" width="1650" height="190" rx="7" fill="#f3f8fc" stroke="#7992aa" stroke-width="1.5"/>
+<text x="66" y="1105" font-size="20" fill="#16324f" text-anchor="start" font-weight="bold">RT、COMP与磁件约束：同名网相连</text>
+<text x="66" y="1135" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">RT_CFG（pin4）→ 243kΩ → GND：约400kHz。</text>
+<text x="66" y="1162" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">COMP（pin6）→ 16.9kΩ → 4.7nF → GND；另COMP → 47pF → GND。</text>
+<text x="66" y="1189" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">L可按8.2µH方向替代审核；补齐Isat/Irms/DCR，改变L/COUT/ESR后复核环路和启动。</text>
+<text x="66" y="1216" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">7 GND与9 PowerPAD可靠接地、散热；VIN/SW/输入旁路/续流二极管回路紧凑，远离FSR。</text>
+<text x="60" y="1320" font-size="21" fill="#9b3b25" text-anchor="start" font-weight="bold">关键：芯片开关限流最高8.8A，负载只用1A不会自动变成1A短路限流。</text>
+<text x="60" y="1360" font-size="20" fill="#9b3b25" text-anchor="start" font-weight="normal">100V外围不提高芯片60V工作上限；必须实测热插拔、刹车回生和BMS相关工况的VIN尖峰。</text></g></svg>

@@ -108,6 +108,13 @@ bool Exo::run()
         runtime_diagnostics::begin_control_pass(motors_enabled);
         #endif
 		
+        // Fix the two-hip snapshot before either joint sends a command. CAN
+        // transactions later in this pass may dispatch samples for the next pass.
+        if (data->left_side.hip.controller.controller == uint8_t(config_defs::hip_controllers::encoder_shadow) ||
+            data->right_side.hip.controller.controller == uint8_t(config_defs::hip_controllers::encoder_shadow) ||
+            data->encoder_research.left_selected || data->encoder_research.right_selected)
+            _update_encoder_research();
+
         //Record the side data and send new commands to the motors.
         runtime_diagnostics::stage(runtime_diagnostics::Stage::left_side);
         left_side.run_side();
@@ -214,6 +221,7 @@ bool Exo::run()
                         motor->p, motor->v, motor->i, feedback.smoothed * motor->gearing,
                         (unsigned long)position.epoch, unsigned(position.valid), position.relative);
                 }
+                _log_encoder_research(log_us);
             }
         }
         #endif
@@ -225,6 +233,95 @@ bool Exo::run()
     return false;
 };
 
+namespace
+{
+    bool encoder_selected(const JointData& hip)
+    {
+        return hip.is_used && hip.controller.controller == uint8_t(config_defs::hip_controllers::encoder_shadow);
+    }
+
+    encoder_gait::Input encoder_input(const JointData& hip, uint32_t now_us)
+    {
+        const auto point = hip.motor.position_reference.point(now_us);
+        const auto& feedback = hip.motor.torque_feedback;
+        const float gearing = hip.motor.gearing;
+        const bool valid = hip.is_used && point.valid && feedback.fresh(now_us) &&
+            point.received_us == feedback.last_us && isfinite(gearing) && gearing > 0.0f &&
+            isfinite(hip.motor.p) && isfinite(hip.motor.v) && isfinite(hip.motor.i);
+        // p/v already include the configured motor direction. Pr is the local
+        // segment displacement, not an anatomical zero or a recovered turn count.
+        return encoder_gait::Input{valid ? point.relative / gearing : 0.0f,
+            valid ? hip.motor.v / gearing : 0.0f, feedback.sequence, point.epoch,
+            point.received_us, valid};
+    }
+
+    encoder_research::Parameters encoder_parameters(const JointData& hip)
+    {
+        encoder_research::Parameters result;
+        if (encoder_selected(hip)) {
+            const float* p = hip.controller.parameters;
+            result.dofc_gain = p[controller_defs::encoder_shadow::dofc_gain_nm_idx];
+            result.delay_ms = p[controller_defs::encoder_shadow::delay_ms_idx];
+            result.filter_ms = p[controller_defs::encoder_shadow::filter_tau_ms_idx];
+        }
+        return result;
+    }
+}
+
+void Exo::_update_encoder_research()
+{
+    const uint32_t started_us = micros();
+    CAN::getInstance()->poll();
+    const uint32_t now_us = micros();
+    const auto& left = data->left_side.hip;
+    const auto& right = data->right_side.hip;
+    const auto l = encoder_input(left, now_us), r = encoder_input(right, now_us);
+    const uint16_t status = data->get_status();
+    const bool trial_active = status == status_defs::messages::trial_on ||
+        status == status_defs::messages::fsr_calibration || status == status_defs::messages::fsr_refinement;
+    const bool theory_allowed = trial_active && left.motor.enabled && right.motor.enabled &&
+        !data->user_paused && !data->estop && data->error_code == 0;
+    _encoder_research.update(l, r, encoder_selected(left), encoder_selected(right),
+        encoder_parameters(left), encoder_parameters(right), theory_allowed, now_us, data->encoder_research);
+    data->encoder_research.runtime_us = uint32_t(micros() - started_us); // Includes foreground poll.
+}
+
+void Exo::_log_encoder_research(uint32_t now_us)
+{
+    #if RUNTIME_DIAGNOSTICS && MOTOR_KINEMATICS_LOG
+    const auto& research = data->encoder_research;
+    const encoder_gait::Output* points[] = {&research.left, &research.right};
+    const bool selected[] = {research.left_selected, research.right_selected};
+    const uint8_t ids[] = {uint8_t(data->left_side.hip.motor.id), uint8_t(data->right_side.hip.motor.id)};
+    for (uint8_t i = 0; i < 2; ++i) {
+        if (!selected[i]) continue;
+        const auto& p = *points[i];
+        // [G] 单侧编码器步态估计日志：
+        // v=版本；seq=样本序号；rx_us=反馈接收时间；ep=位置参考段；
+        // st=状态；ok=相位是否有效且反馈未过期；ph=相位(rad)；
+        // hz=频率(Hz)；cf=置信度；q=滤波后位置(rad)；
+        // amp=振幅(rad)；ctr=运动中心(rad)；out=预留输出字段；
+        // us=本轮研究处理耗时(us)。
+        runtime_diagnostics::print("[G%u] v=1 seq=%lu rx_us=%lu ep=%lu st=%u ok=%u ph=%.4f hz=%.3f cf=%.3f q=%.5f amp=%.4f ctr=%.4f out=0 us=%lu\n",
+            ids[i], (unsigned long)p.sequence, (unsigned long)p.received_us, (unsigned long)p.epoch,
+            unsigned(p.state), unsigned(p.valid && uint32_t(now_us - p.received_us) <= motor_feedback::max_age_us), p.phase_rad, p.frequency_hz, p.confidence,
+            p.filtered_position, p.amplitude, p.center, (unsigned long)research.runtime_us);
+    }
+    if (research.left_selected || research.right_selected)
+        // [GD] 左右配对的 DOFC 研究日志：
+        // log_us=当前日志时间；rx_us=DOFC 配对反馈时间；
+        // cfg=左右参数是否均合法且一致；active=是否检测到运动；
+        // warm=延迟历史是否已填充；ok=理论输出是否有效；
+        // L/R=左右理论力矩(N.m)，不是实际电机输出；out=预留输出字段。
+        runtime_diagnostics::print("[GD] v=1 log_us=%lu rx_us=%lu cfg=%u active=%u warm=%u ok=%u L=%.4f R=%.4f out=0\n",
+            (unsigned long)now_us, (unsigned long)research.dofc.received_us,
+            unsigned(research.pair_parameters_valid), unsigned(research.dofc.active),
+            unsigned(research.dofc.warmed_up), unsigned(research.dofc.valid),
+            research.dofc.left_torque, research.dofc.right_torque);
+    #else
+    (void)now_us;
+    #endif
+}
 
 
 #endif

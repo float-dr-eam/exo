@@ -576,22 +576,22 @@ FreeRTOS Mutex 提供基本优先级继承，但不能消除所有反转，也�
 
 | 结论 | 当前源码依据 |
 | --- | --- |
-| 双构建环境和外部库目录 | [platformio.ini](../platformio.ini) |
-| 启动配置和双 MCU 分支 | [ExoCode.cpp](../src/ExoCode.cpp)，67、71、73、389、757、819 行附近 |
-| 500 Hz、I2C、板型和日志 | [Config.h](../src/src/Config.h)，24–43 行附近 |
-| 软件时间门控、急停和 UART | [Exo.cpp](../src/src/Exo.cpp)，65、79、101 行附近 |
-| FSR 读取与关节调用 | [Side.cpp](../src/src/Side.cpp)，103、315、561 行附近 |
-| Step 的状态判断 | [Controller.cpp](../src/src/Controller.cpp)，1797–1823 行附近 |
-| I2C 分配与长度语义 | [RealTimeI2C.cpp](../src/src/RealTimeI2C.cpp)、[RealTimeI2C.h](../src/src/RealTimeI2C.h) |
-| 通信板实时数组 | [ComsMCU.cpp](../src/src/ComsMCU.cpp)，162 行附近 |
-| 配置 71 项、AK70v3 映射 | [ParseIni.h](../src/src/ParseIni.h)，25、111、478 行附近 |
-| 接收缓冲和非线程安全约定 | [UARTHandler.h](../src/src/UARTHandler.h)，文件说明与 30 行附近 |
-| Start、使能和标定命令 | [ble_commands.h](../src/src/ble_commands.h)，153 行附近 |
-| 参数重装、校验、ACK 与打印 | [uart_commands.h](../src/src/uart_commands.h)，201、524、777 行附近 |
-| 参数有效性检查 | [ParamUpdateValidation.h](../src/src/ParamUpdateValidation.h) |
-| 控制器表筛选 | [ListCtrlParams.cpp](../src/src/ListCtrlParams.cpp)，80、94 行附近 |
-| 动态错误队列 | [ErrorManager.h](../src/src/ErrorManager.h) |
+| 双构建环境和外部库目录 | [platformio.ini](../../platformio.ini) |
+| 启动配置和双 MCU 分支 | [ExoCode.cpp](../../src/ExoCode.cpp)，67、71、73、389、757、819 行附近 |
+| 500 Hz、I2C、板型和日志 | [Config.h](../../src/src/Config.h)，24–43 行附近 |
+| 软件时间门控、急停和 UART | [Exo.cpp](../../src/src/Exo.cpp)，65、79、101 行附近 |
+| FSR 读取与关节调用 | [Side.cpp](../../src/src/Side.cpp)，103、315、561 行附近 |
+| Step 的状态判断 | [Controller.cpp](../../src/src/Controller.cpp)，1797–1823 行附近 |
+| I2C 分配与长度语义 | [RealTimeI2C.cpp](../../src/src/RealTimeI2C.cpp)、[RealTimeI2C.h](../../src/src/RealTimeI2C.h) |
+| 通信板实时数组 | [ComsMCU.cpp](../../src/src/ComsMCU.cpp)，162 行附近 |
+| 配置 71 项、AK70v3 映射 | [ParseIni.h](../../src/src/ParseIni.h)，25、111、478 行附近 |
+| 接收缓冲和非线程安全约定 | [UARTHandler.h](../../src/src/UARTHandler.h)，文件说明与 30 行附近 |
+| Start、使能和标定命令 | [ble_commands.h](../../src/src/ble_commands.h)，153 行附近 |
+| 参数重装、校验、ACK 与打印 | [uart_commands.h](../../src/src/uart_commands.h)，201、524、777 行附近 |
+| 参数有效性检查 | [ParamUpdateValidation.h](../../src/src/ParamUpdateValidation.h) |
+| 控制器表筛选 | [ListCtrlParams.cpp](../../src/src/ListCtrlParams.cpp)，80、94 行附近 |
+| 动态错误队列 | [ErrorManager.h](../../src/src/ErrorManager.h) |
 
-当前中文指南可用作背景资料，但涉及旧路径、缓冲值、电机支持和行号时应重新查源码：[OpenExo 中文开发指南](OpenExo_中文开发指南.md)、[上手说明](GETTING_STARTED_CN.md)、[面包板调试说明](BREADBOARD_BRINGUP_CN.md)。
+当前中文指南可用作背景资料，但涉及旧路径、缓冲值、电机支持和行号时应重新查源码：[OpenExo 中文开发指南](OpenExo_中文开发指南.md)、[上手说明](GETTING_STARTED_CN.md)、[面包板调试说明](../hardware/BREADBOARD_BRINGUP_CN.md)。
 
 FreeRTOS 部分使用官方 API 资料核对周期等待、ISR 通知和 Mutex；上述具体任务布局、优先级、预算和迁移路线是本文的设计建议，并非官方对这个项目的实现要求。

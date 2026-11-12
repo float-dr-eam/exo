@@ -1,0 +1,430 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1177.2pt" height="907.323598pt" viewBox="0 0 1177.2 907.323598" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-11-11T23:42:53.839007</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 907.323598 
+L 1177.2 907.323598 
+L 1177.2 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 46.1538 136.2042 
+L 1131.0462 136.2042 
+Q 1140.3486 136.2042 1140.3486 129.8394 
+L 1140.3486 79.7166 
+Q 1140.3486 73.3518 1131.0462 73.3518 
+L 46.1538 73.3518 
+Q 36.8514 73.3518 36.8514 79.7166 
+L 36.8514 129.8394 
+Q 36.8514 136.2042 46.1538 136.2042 
+z
+" clip-path="url(#p12c9abfd62)" style="fill: #526171; fill-opacity: 0.05098; stroke: #526171; stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 356.04 134.621984 
+Q 356.04 158.480149 356.04 180.661263 
+" clip-path="url(#p12c9abfd62)" style="fill: none; stroke: #2463a8; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 359.24 174.261263 
+L 356.04 180.661263 
+L 352.84 174.261263 
+z
+" clip-path="url(#p12c9abfd62)" style="fill: #2463a8; stroke: #2463a8; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 949.068 134.621984 
+Q 949.068 158.480149 949.068 180.661263 
+" clip-path="url(#p12c9abfd62)" style="fill: none; stroke: #bf721b; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 952.268 174.261263 
+L 949.068 180.661263 
+L 945.868 174.261263 
+z
+" clip-path="url(#p12c9abfd62)" style="fill: #bf721b; stroke: #bf721b; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 46.1538 255.5442 
+L 677.5542 255.5442 
+Q 686.8566 255.5442 686.8566 249.1794 
+L 686.8566 191.1006 
+Q 686.8566 184.7358 677.5542 184.7358 
+L 46.1538 184.7358 
+Q 36.8514 184.7358 36.8514 191.1006 
+L 36.8514 249.1794 
+Q 36.8514 255.5442 46.1538 255.5442 
+z
+" clip-path="url(#p12c9abfd62)" style="fill: #2463a8; fill-opacity: 0.05098; stroke: #2463a8; stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 356.04 253.965625 
+Q 356.04 263.899184 356.04 272.155692 
+" clip-path="url(#p12c9abfd62)" style="fill: none; stroke: #2463a8; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 359.24 265.755692 
+L 356.04 272.155692 
+L 352.84 265.755692 
+z
+" clip-path="url(#p12c9abfd62)" style="fill: #2463a8; stroke: #2463a8; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 46.1538 358.9722 
+L 677.5542 358.9722 
+Q 686.8566 358.9722 686.8566 352.6074 
+L 686.8566 278.6166 
+Q 686.8566 272.2518 677.5542 272.2518 
+L 46.1538 272.2518 
+Q 36.8514 272.2518 36.8514 278.6166 
+L 36.8514 352.6074 
+Q 36.8514 358.9722 46.1538 358.9722 
+z
+" clip-path="url(#p12c9abfd62)" style="fill: #2463a8; fill-opacity: 0.05098; stroke: #2463a8; stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 356.04 357.393625 
+Q 356.04 367.327184 356.04 375.583692 
+" clip-path="url(#p12c9abfd62)" style="fill: none; stroke: #2463a8; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 359.24 369.183692 
+L 356.04 375.583692 
+L 352.84 369.183692 
+z
+" clip-path="url(#p12c9abfd62)" style="fill: #2463a8; stroke: #2463a8; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_9">
+    <path d="M 46.1538 446.4882 
+L 677.5542 446.4882 
+Q 686.8566 446.4882 686.8566 440.1234 
+L 686.8566 382.0446 
+Q 686.8566 375.6798 677.5542 375.6798 
+L 46.1538 375.6798 
+Q 36.8514 375.6798 36.8514 382.0446 
+L 36.8514 440.1234 
+Q 36.8514 446.4882 46.1538 446.4882 
+z
+" clip-path="url(#p12c9abfd62)" style="fill: #2463a8; fill-opacity: 0.05098; stroke: #2463a8; stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_10">
+    <path d="M 356.04 444.909625 
+Q 356.04 454.843184 356.04 463.099692 
+" clip-path="url(#p12c9abfd62)" style="fill: none; stroke: #2463a8; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 359.24 456.699692 
+L 356.04 463.099692 
+L 352.84 456.699692 
+z
+" clip-path="url(#p12c9abfd62)" style="fill: #2463a8; stroke: #2463a8; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_11">
+    <path d="M 46.1538 541.9602 
+L 677.5542 541.9602 
+Q 686.8566 541.9602 686.8566 535.5954 
+L 686.8566 469.5606 
+Q 686.8566 463.1958 677.5542 463.1958 
+L 46.1538 463.1958 
+Q 36.8514 463.1958 36.8514 469.5606 
+L 36.8514 535.5954 
+Q 36.8514 541.9602 46.1538 541.9602 
+z
+" clip-path="url(#p12c9abfd62)" style="fill: #13836b; fill-opacity: 0.05098; stroke: #13836b; stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_12">
+    <path d="M 215.32587 539.992178 
+Q 204.875804 554.292268 195.415226 567.238323 
+" clip-path="url(#p12c9abfd62)" style="fill: none; stroke: #13836b; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 201.774984 563.959072 
+L 195.415226 567.238323 
+L 196.60768 560.182966 
+z
+" clip-path="url(#p12c9abfd62)" style="fill: #13836b; stroke: #13836b; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_13">
+    <path d="M 508.38213 539.992178 
+Q 518.832196 554.292268 528.292774 567.238323 
+" clip-path="url(#p12c9abfd62)" style="fill: none; stroke: #13836b; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 527.10032 560.182966 
+L 528.292774 567.238323 
+L 521.933016 563.959072 
+z
+" clip-path="url(#p12c9abfd62)" style="fill: #13836b; stroke: #13836b; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_14">
+    <path d="M 46.1538 661.3002 
+L 340.3422 661.3002 
+Q 349.6446 661.3002 349.6446 654.9354 
+L 349.6446 572.9886 
+Q 349.6446 566.6238 340.3422 566.6238 
+L 46.1538 566.6238 
+Q 36.8514 566.6238 36.8514 572.9886 
+L 36.8514 654.9354 
+Q 36.8514 661.3002 46.1538 661.3002 
+z
+" clip-path="url(#p12c9abfd62)" style="fill: #13836b; fill-opacity: 0.05098; stroke: #13836b; stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_15">
+    <path d="M 383.3658 661.3002 
+L 677.5542 661.3002 
+Q 686.8566 661.3002 686.8566 654.9354 
+L 686.8566 572.9886 
+Q 686.8566 566.6238 677.5542 566.6238 
+L 383.3658 566.6238 
+Q 374.0634 566.6238 374.0634 572.9886 
+L 374.0634 654.9354 
+Q 374.0634 661.3002 383.3658 661.3002 
+z
+" clip-path="url(#p12c9abfd62)" style="fill: #13836b; fill-opacity: 0.05098; stroke: #13836b; stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_16">
+    <path d="M 193.248 659.720654 
+Q 193.248 673.632998 193.248 685.86829 
+" clip-path="url(#p12c9abfd62)" style="fill: none; stroke: #13836b; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 196.448 679.46829 
+L 193.248 685.86829 
+L 190.048 679.46829 
+z
+" clip-path="url(#p12c9abfd62)" style="fill: #13836b; stroke: #13836b; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_17">
+    <path d="M 530.46 659.720654 
+Q 530.46 673.632998 530.46 685.86829 
+" clip-path="url(#p12c9abfd62)" style="fill: none; stroke: #13836b; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 533.66 679.46829 
+L 530.46 685.86829 
+L 527.26 679.46829 
+z
+" clip-path="url(#p12c9abfd62)" style="fill: #13836b; stroke: #13836b; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_18">
+    <path d="M 46.1538 788.5962 
+L 677.5542 788.5962 
+Q 686.8566 788.5962 686.8566 782.2314 
+L 686.8566 692.3286 
+Q 686.8566 685.9638 677.5542 685.9638 
+L 46.1538 685.9638 
+Q 36.8514 685.9638 36.8514 692.3286 
+L 36.8514 782.2314 
+Q 36.8514 788.5962 46.1538 788.5962 
+z
+" clip-path="url(#p12c9abfd62)" style="fill: #13836b; fill-opacity: 0.05098; stroke: #13836b; stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_19">
+    <path d="M 767.0898 255.5442 
+L 1131.0462 255.5442 
+Q 1140.3486 255.5442 1140.3486 249.1794 
+L 1140.3486 191.1006 
+Q 1140.3486 184.7358 1131.0462 184.7358 
+L 767.0898 184.7358 
+Q 757.7874 184.7358 757.7874 191.1006 
+L 757.7874 249.1794 
+Q 757.7874 255.5442 767.0898 255.5442 
+z
+" clip-path="url(#p12c9abfd62)" style="fill: #bf721b; fill-opacity: 0.05098; stroke: #bf721b; stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_20">
+    <path d="M 949.068 253.965625 
+Q 949.068 263.899184 949.068 272.155692 
+" clip-path="url(#p12c9abfd62)" style="fill: none; stroke: #bf721b; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 952.268 265.755692 
+L 949.068 272.155692 
+L 945.868 265.755692 
+z
+" clip-path="url(#p12c9abfd62)" style="fill: #bf721b; stroke: #bf721b; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_21">
+    <path d="M 767.0898 374.8842 
+L 1131.0462 374.8842 
+Q 1140.3486 374.8842 1140.3486 368.5194 
+L 1140.3486 278.6166 
+Q 1140.3486 272.2518 1131.0462 272.2518 
+L 767.0898 272.2518 
+Q 757.7874 272.2518 757.7874 278.6166 
+L 757.7874 368.5194 
+Q 757.7874 374.8842 767.0898 374.8842 
+z
+" clip-path="url(#p12c9abfd62)" style="fill: #bf721b; fill-opacity: 0.05098; stroke: #bf721b; stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_22">
+    <path d="M 949.068 373.299798 
+Q 949.068 391.19333 949.068 407.40981 
+" clip-path="url(#p12c9abfd62)" style="fill: none; stroke: #bf721b; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 952.268 401.00981 
+L 949.068 407.40981 
+L 945.868 401.00981 
+z
+" clip-path="url(#p12c9abfd62)" style="fill: #bf721b; stroke: #bf721b; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_23">
+    <path d="M 767.0898 518.0922 
+L 1131.0462 518.0922 
+Q 1140.3486 518.0922 1140.3486 511.7274 
+L 1140.3486 413.8686 
+Q 1140.3486 407.5038 1131.0462 407.5038 
+L 767.0898 407.5038 
+Q 757.7874 407.5038 757.7874 413.8686 
+L 757.7874 511.7274 
+Q 757.7874 518.0922 767.0898 518.0922 
+z
+" clip-path="url(#p12c9abfd62)" style="fill: #bf721b; fill-opacity: 0.05098; stroke: #bf721b; stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_24">
+    <path d="M 949.068 516.507798 
+Q 949.068 534.40133 949.068 550.61781 
+" clip-path="url(#p12c9abfd62)" style="fill: none; stroke: #bf721b; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 952.268 544.21781 
+L 949.068 550.61781 
+L 945.868 544.21781 
+z
+" clip-path="url(#p12c9abfd62)" style="fill: #bf721b; stroke: #bf721b; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_25">
+    <path d="M 767.0898 645.3882 
+L 1131.0462 645.3882 
+Q 1140.3486 645.3882 1140.3486 639.0234 
+L 1140.3486 557.0766 
+Q 1140.3486 550.7118 1131.0462 550.7118 
+L 767.0898 550.7118 
+Q 757.7874 550.7118 757.7874 557.0766 
+L 757.7874 639.0234 
+Q 757.7874 645.3882 767.0898 645.3882 
+z
+" clip-path="url(#p12c9abfd62)" style="fill: #bf721b; fill-opacity: 0.05098; stroke: #bf721b; stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_1">
+    <text style="font-weight: 700; font-size: 12.2px; font-family: 'Microsoft YaHei'; text-anchor: middle; fill: #526171" x="588.6" y="98.720012" transform="rotate(-0 588.6 98.720012)">主循环｜src/ExoCode.cpp → src/src/Exo.cpp</text>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 12px; font-family: 'Microsoft YaHei'; text-anchor: middle; fill: #233344" x="588.6" y="116.963918" transform="rotate(-0 588.6 116.963918)">loop() → Exo::run()：先统一更新研究结果，再运行左侧和右侧，最后抽样记录</text>
+   </g>
+   <g id="text_3">
+    <text style="font-size: 12px; font-family: 'Microsoft YaHei'; text-anchor: middle; fill: #2463a8" x="356.04" y="157.2876" transform="rotate(-0 356.04 157.2876)">① 反馈与研究计算：同一轮固定左右快照</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 12px; font-family: 'Microsoft YaHei'; text-anchor: middle; fill: #bf721b" x="960.696" y="157.2876" transform="rotate(-0 960.696 157.2876)">② 实际执行路径：两髋均选策略 10</text>
+   </g>
+   <g id="text_5">
+    <text style="font-weight: 700; font-size: 12.2px; font-family: 'Microsoft YaHei'; text-anchor: middle; fill: #2463a8" x="361.854" y="209.93245" transform="rotate(-0 361.854 209.93245)">Exo.cpp｜Exo::_update_encoder_research()</text>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 11px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(289.669078 227.267972)">先调用 CAN.cpp::CAN::poll()</text>
+    <text style="font-size: 11px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(259.942437 243.723821)">按电机地址派发：65 → 左髋，33 → 右髋</text>
+   </g>
+   <g id="text_7">
+    <text style="font-weight: 700; font-size: 12.2px; font-family: 'Microsoft YaHei'; text-anchor: middle; fill: #2463a8" x="361.854" y="297.44845" transform="rotate(-0 361.854 297.44845)">Motor.cpp｜_CANMotor::_receive_feedback()</text>
+   </g>
+   <g id="text_8">
+    <text style="font-size: 11px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(234.980172 314.784831)">MotorFeedback.h 解包 P / V / I，更新 seq / rx_us</text>
+    <text style="font-size: 11px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(250.749703 330.638259)">MotorPosition.h::update() 管理 ep / pv / Pr</text>
+    <text style="font-size: 11px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(265.450172 346.476218)">存入左右各自的 ExoData → hip.motor</text>
+   </g>
+   <g id="text_9">
+    <text style="font-weight: 700; font-size: 12.2px; font-family: 'Microsoft YaHei'; text-anchor: middle; fill: #2463a8" x="361.854" y="400.87645" transform="rotate(-0 361.854 400.87645)">Exo.cpp｜encoder_input() / encoder_parameters()</text>
+   </g>
+   <g id="text_10">
+    <text style="font-size: 11px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(264.888141 418.014315)">q = Pr / gearing，qdot = V / gearing</text>
+    <text style="font-size: 11px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(228.338922 434.05079)">携带 seq / ep / rx_us / valid；取得各侧 DOFC 三参数</text>
+   </g>
+   <g id="text_11">
+    <text style="font-weight: 700; font-size: 12.2px; font-family: 'Microsoft YaHei'; text-anchor: middle; fill: #13836b" x="361.854" y="488.39245" transform="rotate(-0 361.854 488.39245)">EncoderResearch.h｜Engine::update()</text>
+   </g>
+   <g id="text_12">
+    <text style="font-size: 11px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(245.953531 506.368206)">协调器：调用两个单侧估计器＋一个双侧 DOFC</text>
+    <text style="font-size: 11px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(224.134859 522.173509)">检查选择/参数一致性/理论许可，管理重置；不发送CAN</text>
+   </g>
+   <g id="text_13">
+    <text style="font-weight: 700; font-size: 12.2px; font-family: 'Microsoft YaHei'; text-anchor: middle; fill: #13836b" x="193.248" y="591.646743" transform="rotate(-0 193.248 591.646743)">EncoderGaitEstimator.h</text>
+   </g>
+   <g id="text_14">
+    <text style="font-size: 10.5px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(114.904875 608.492834)">EncoderGaitEstimator::update()</text>
+    <text style="font-size: 10.5px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(156.498 624.410691)">左一份＋右一份</text>
+    <text style="font-size: 10.5px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(140.547844 639.467219)">输出相位 / 频率 / 状态</text>
+    <text style="font-size: 10.5px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(161.748 654.589373)">没有力矩输出</text>
+   </g>
+   <g id="text_15">
+    <text style="font-weight: 700; font-size: 12.2px; font-family: 'Microsoft YaHei'; text-anchor: middle; fill: #13836b" x="530.46" y="591.646981" transform="rotate(-0 530.46 591.646981)">EncoderDofc.h</text>
+   </g>
+   <g id="text_16">
+    <text style="font-size: 10.5px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(449.514023 608.524006)">Baseline::update(left, right, now)</text>
+    <text style="font-size: 10.5px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(498.96 624.348347)">一份双侧实例</text>
+    <text style="font-size: 10.5px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(490.830703 639.440969)">输出理论 τL / τR</text>
+    <text style="font-size: 10.5px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(488.46 654.559021)">不使用左边的相位</text>
+   </g>
+   <g id="text_17">
+    <text style="font-weight: 700; font-size: 12.2px; font-family: 'Microsoft YaHei'; text-anchor: middle; fill: #13836b" x="361.854" y="710.986743" transform="rotate(-0 361.854 710.986743)">ExoData::encoder_research → Exo.cpp</text>
+   </g>
+   <g id="text_18">
+    <text style="font-size: 11px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(265.151969 728.513159)">保存 left / right / dofc 的最新研究结果</text>
+    <text style="font-size: 11px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(237.128609 744.280649)">Exo::_log_encoder_research() → Teensy USB串口</text>
+    <text style="font-size: 11px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(266.365406 760.598999)">[G65] / [G33]：相位；[GD]：理论力矩</text>
+    <text style="font-size: 11px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(252.58275 776.616567)">约20 Hz抽样；尚未进入GUI相位图/普通CSV</text>
+   </g>
+   <g id="text_19">
+    <text style="font-weight: 700; font-size: 12.2px; font-family: 'Microsoft YaHei'; text-anchor: middle; fill: #bf721b" x="949.068" y="209.758743" transform="rotate(-0 949.068 209.758743)">Side.cpp → Joint.cpp</text>
+   </g>
+   <g id="text_20">
+    <text style="font-size: 10.3px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(863.071852 226.371322)">run_side() → update_motor_cmds()</text>
+    <text style="font-size: 10.3px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(852.985898 241.186122)">HipJoint::run_joint() / set_controller(10)</text>
+   </g>
+   <g id="text_21">
+    <text style="font-weight: 700; font-size: 12.2px; font-family: 'Microsoft YaHei'; text-anchor: middle; fill: #bf721b" x="949.068" y="297.274743" transform="rotate(-0 949.068 297.274743)">Controller.cpp</text>
+   </g>
+   <g id="text_22">
+    <text style="font-size: 10.7px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(860.237937 314.2838)">EncoderShadow::calc_motor_cmd()</text>
+    <text style="font-size: 10.7px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(880.147461 330.509034)">清目标、增益、积分；返回 0</text>
+    <text style="font-size: 10.7px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(892.283602 345.100009)">controller.setpoint = 0</text>
+    <text style="font-size: 10.7px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(905.748047 361.200688)">不把 GD 写入命令</text>
+   </g>
+   <g id="text_23">
+    <text style="font-weight: 700; font-size: 12.2px; font-family: 'Microsoft YaHei'; text-anchor: middle; fill: #bf721b" x="949.068" y="432.526743" transform="rotate(-0 949.068 432.526743)">Motor.cpp → MotorCommand.h</text>
+   </g>
+   <g id="text_24">
+    <text style="font-size: 10.3px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(883.461023 449.093455)">_CANMotor::transaction(0)</text>
+    <text style="font-size: 10.3px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(910.943516 463.954122)">→ send_data(0)</text>
+    <text style="font-size: 10.3px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(846.41643 478.829273)">→ command_for_output(..., shadow=true)</text>
+    <text style="font-size: 10.3px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(861.476156 493.813862)">打包前再次将 p/v/kp/kd/torque 清零</text>
+   </g>
+   <g id="text_25">
+    <text style="font-weight: 700; font-size: 12.2px; font-family: 'Microsoft YaHei'; text-anchor: middle; fill: #bf721b" x="949.068" y="576.127669" transform="rotate(-0 949.068 576.127669)">CAN::send() → 原来的两台电机</text>
+   </g>
+   <g id="text_26">
+    <text style="font-size: 10.5px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(860.692453 593.349467)">仍发往 65 / 33，不是发往“电机10”</text>
+    <text style="font-size: 10.5px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(880.818 608.462597)">允许发送时，发送完整零命令</text>
+    <text style="font-size: 10.5px; font-family: 'Microsoft YaHei'; fill: #233344" transform="translate(856.365305 622.955571)">read_data() 又轮询反馈，供后续轮使用</text>
+   </g>
+   <g id="text_27">
+    <text style="font-size: 13px; font-family: 'Microsoft YaHei'; fill: #bf721b" transform="translate(867.402609 702.379113)">G / GD 没有连到这条执行链</text>
+    <text style="font-size: 13px; font-family: 'Microsoft YaHei'; fill: #bf721b" transform="translate(890.568 725.925109)">当前不提供主动助力</text>
+    <text style="font-size: 13px; font-family: 'Microsoft YaHei'; fill: #bf721b" transform="translate(877.568 749.465012)">机构运动由外部人工带动</text>
+   </g>
+   <g id="text_28">
+    <text style="font-size: 11px; font-family: 'Microsoft YaHei'; text-anchor: middle; fill: #526171" x="588.6" y="840.708" transform="rotate(-0 588.6 840.708)">无FSR分支：SideData.h::uses_fsr() 在“仅髋＋策略10”侧返回false；Side.cpp跳过足底采样/步态处理。</text>
+   </g>
+  </g>
+  <g id="text_29">
+   <text style="font-size: 23px; font-family: 'Microsoft YaHei'; text-anchor: middle" x="588.6" y="26.484062" transform="rotate(-0 588.6 26.484062)">电机地址 65 / 33 → 两种算法；控制策略编号 10 → 零命令</text>
+  </g>
+  <g id="text_30">
+   <text style="font-size: 11px; font-family: 'Microsoft YaHei'; text-anchor: middle; fill: #526171" x="588.6" y="897.336" transform="rotate(-0 588.6 897.336)">图中“零命令”描述软件请求；不代表物理零阻力或独立断能。没有人为改变33/65电机地址。</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p12c9abfd62">
+   <rect x="7.2" y="68.976" width="1162.8" height="795.6"/>
+  </clipPath>
+ </defs>
+</svg>

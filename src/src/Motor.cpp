@@ -237,15 +237,18 @@ void _CANMotor::_receive_feedback(const CAN_message_t& msg, uint32_t received_us
         _motor_data->i = direction_modifier * _uint_to_float(i_int, -_I_MAX, _I_MAX, 12);
         _motor_data->torque_feedback.update(_motor_data->i, _motor_data->kt, received_us);
     }
+    //  计算位置变化
     const bool new_position_epoch = _motor_data->position_reference.update(
         _motor_data->p, _motor_data->v, _motor_data->enabled, received_us);
     #if RUNTIME_DIAGNOSTICS
     const auto& position = _motor_data->position_reference;
-    if (new_position_epoch && (position.epoch == 1 ||
-        uint32_t(received_us - diagnostics.last_position_event_log_us) >= 250000))
+    if (new_position_epoch && //如果boundary为true，说明发生了边界变化
+        (position.epoch == 1 || uint32_t(received_us - diagnostics.last_position_event_log_us) >= 250000))// 每250ms记录一次位置事件
     {
         diagnostics.last_position_event_log_us = received_us;
         // Foreground CAN dispatch only; best-effort, <=4 events/s per motor.
+
+        // 记录位置事件的诊断信息，包括电机ID、位置参考的epoch值、位置中断原因、接收时间戳、使能状态、位置、位置变化量、CAN消息ID、消息长度以及消息数据字节。
         runtime_diagnostics::print("[PE%u] ep=%lu why=%u rx_us=%lu en=%u P=%.5f dP=%.5f id=%lX len=%u data=%02X%02X%02X%02X%02X%02X%02X%02X\n",
             uint8_t(_motor_data->id), (unsigned long)position.epoch, unsigned(position.reason),
             (unsigned long)received_us, unsigned(_motor_data->enabled), _motor_data->p,
@@ -282,7 +285,10 @@ void _CANMotor::send_data(float torque)
 {
     const bool is_v3_protocol = (_motor_data->motor_type == uint8_t(config_defs::motor::AK60v3)) ||
                                 (_motor_data->motor_type == uint8_t(config_defs::motor::AK70v3));
-    _motor_data->t_ff = torque;
+    const JointData* joint = _data->get_joint_with(uint8_t(_id));
+    const bool shadow = joint && joint->controller.joint == config_defs::JointType::hip &&
+        joint->controller.controller == uint8_t(config_defs::hip_controllers::encoder_shadow);
+    _motor_data->t_ff = shadow ? 0.0f : torque;
     const uint16_t status = _data->get_status();
     const bool active_trial = status == status_defs::messages::trial_on ||
         status == status_defs::messages::fsr_calibration || status == status_defs::messages::fsr_refinement;
@@ -298,7 +304,7 @@ void _CANMotor::send_data(float torque)
     const motor_command::Command requested = {_motor_data->p_des, _motor_data->v_des,
                                                _motor_data->kp, _motor_data->kd, torque};
     motor_command::Packed packed;
-    if (!motor_command::pack(allowed ? requested : zero, limits,
+    if (!motor_command::pack(motor_command::command_for_output(requested, allowed, shadow), limits,
                              is_v3_protocol, _motor_data->flip_direction, get_Kt(), packed))
     {
         ++_motor_data->can_diagnostics.tx_invalid;

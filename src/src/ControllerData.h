@@ -185,6 +185,15 @@ namespace controller_defs                   /**< Stores the parameter indexes fo
         const uint8_t num_parameter = 9;
     }
 
+    // Parameters affect recorded theoretical DOFC only. They cannot enable output.
+    namespace encoder_shadow
+    {
+        const uint8_t dofc_gain_nm_idx = 0;
+        const uint8_t delay_ms_idx = 1;
+        const uint8_t filter_tau_ms_idx = 2;
+        const uint8_t num_parameter = 3;
+    }
+
     namespace proportional_hip_moment
     {
         const uint8_t extension_setpoint_idx = 0;               //Parameter for extension setpoint 

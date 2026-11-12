@@ -5,9 +5,11 @@
 
 配套文档：`GETTING_STARTED_CN.md`（电机型号、烧录、控制器、故障排查都在那里）；本文只讲"没有 PCB 怎么搭"。
 
-2026-10-25 路径约定：固件、GUI和SD文件分别在当前仓库 `src/`、`Python_GUI/`、`SDCard/` 修改。本文保留早期搭建背景，下一轮验收按[角度/速度与FSR助力流程](双髋角度速度验收与FSR助力测试流程.md)执行；当前急停采样未启用，不将面包板功能跑通视为穿戴助力验收。
+**2026-11-05 PCB/替代传感器补充：**A502采购受限后的A401选型、具体运放/激励电路、完整引脚矩阵、PCB流程与代码适配见[PCB设计与FSR替代说明](PCB_DESIGN_AND_FSR_REPLACEMENT_CN.md)。本页第六节保留A502短时分压方案，不能直接当作新板制造网表。另经当前源码核对，`REAL_TIME_I2C=1`，下述UART三线之外还必须有 **Teensy18/SDA↔Nano A4、Teensy19/SCL↔Nano A5** 和共地；原表未列这组实时数据线，PCB不可遗漏。
 
-**2026-10-26 A502更新：**用户选型为Tekscan FlexiForce A502，已逐页核对`FLX-Datasheet-A502-RevH.pdf`。本轮采购、低压激励接线、原始ADC测试、软件适配及PCB决策见[第六节](#a502-fsr)。2026-10-25双侧Step、方向和反馈数量级已有阶段实测，详见[实验报告](achieve/2026-10-25_双髋角度速度初验与Step复测报告.md)；仍有启停角度连续性和本地退出等待办。
+2026-10-25 路径约定：固件、GUI和SD文件分别在当前仓库 `src/`、`Python_GUI/`、`SDCard/` 修改。本文保留早期搭建背景，下一轮验收按[角度/速度与FSR助力流程](../guides/双髋角度速度验收与FSR助力测试流程.md)执行；当前急停采样未启用，不将面包板功能跑通视为穿戴助力验收。
+
+**2026-10-26 A502更新：**用户选型为Tekscan FlexiForce A502，已逐页核对`FLX-Datasheet-A502-RevH.pdf`。本轮采购、低压激励接线、原始ADC测试、软件适配及PCB决策见[第六节](#a502-fsr)。2026-10-25双侧Step、方向和反馈数量级已有阶段实测，详见[实验报告](../achieve/2026-10-25_双髋角度速度初验与Step复测报告.md)；仍有启停角度连续性和本地退出等待办。
 
 ---
 
@@ -84,6 +86,7 @@ PCB承担MCU连接、信号转接、电源分配及部分模拟调理。其小�
 | RX←TX | **34**（Serial8 RX） | **D1 / TX**（Serial1 TX） |
 | GND | GND | GND（共地，必须） |
 
+- **I²C实时数据补充（2026-11-05）：**当前`Config.h`为`REAL_TIME_I2C=1`，`RealTimeI2C.cpp`在0.5.1板型使用`Wire`、100kHz、Nano地址0x02。因此还需Teensy **18/SDA→Nano A4/SDA、19/SCL→Nano A5/SCL**。核查Nano已有上拉，板上预留可拆上拉且不得拉到5V。UART握手成功不代表这条实时链路也已接好。
 - 握手阶段 115200（`SendBulkChar.cpp:11`、`GetBulkChar.cpp:43`）：Nano 反复发 `R`，Teensy 收到后把 SD 卡配置参数一次性发过去；运行期 256000（`UARTHandler.h:28`、`UARTHandler.cpp:33`）。
 - **不接这三根线的症状**：Teensy 启动卡约 9 秒（`SendBulkChar.cpp:16` 9 秒超时）、Nano 卡 10 秒（`GetBulkChar.cpp:34`），之后 BLE 还能连，但**配置进不了 Nano**——所以这组线是硬要求。
 - 引脚 34 同时是 `irq_pin`（`Board.h:422`），但全代码**没有任何地方使用 `irq_pin`**，无冲突；`speed_check_pin=33`、`motor_stop_pin=9` 悬空即可。
@@ -301,7 +304,7 @@ ADC码 ≈ 4095 × 节点电压 / 3.3       // 显式12位采样
 3. **接一片A502：**保持平整支撑、逐渐施加可控垂直载荷，节点应随受力升高、释放降低。先确认可重复变化，再调整Rm；不是越接近ADC满量程越好，不靠增大机械载荷追求某个码值。
 4. **看原始ADC：**用下方独立例程或等价调试方式记录，不先套归一化/旧回归。判断受力跨度是否明显大于静止噪声，轻按/正常加载/释放是否可区分，是否有碰线跳变。
 5. **复制到四路：**逐个按压并核对LH/LT/RH/RT标签；按一路时其他静止路不应出现足以触发接触的变化。检查共享VEXC变化、信号线和动力线间距、机械串扰及连接牢固性。
-6. **先完成6.7软件适配，再主程序零输出标定：**每路5s初标定、约7次有效加载/释放精化；鞋内安装后重新校准，不能照搬手压端点。继续按[FSR零助力流程B1～B3](双髋角度速度验收与FSR助力测试流程.md)验证。
+6. **先完成6.7软件适配，再主程序零输出标定：**每路5s初标定、约7次有效加载/释放精化；鞋内安装后重新校准，不能照搬手压端点。继续按[FSR零助力流程B1～B3](../guides/双髋角度速度验收与FSR助力测试流程.md)验证。
 
 独立原始ADC例程，仅用于另建临时Arduino/PlatformIO测试工程；**不要直接加入当前`src/`，以免产生重复setup/loop**。先断开电机动力，测试后烧回主固件。它不含CAN或电机控制。
 
@@ -370,7 +373,7 @@ Vo = (Vo < 0.2) ? 0 : Vo;
 2. [Tekscan A502官方产品页](https://www.tekscan.com/products-solutions/force-sensors/flexiforce-a502-sensor)：型号、接口、运放电路与量程调整条件。
 3. [Tekscan Electrical Integration 2.0](https://lp.tekscan.com/hubfs/FLX/FLX-Best-Practice-Electrical-Integration_2.0.pdf)：第7页分压电路及直流/占空比限制。与RevH不同之处在6.2明确列出，本方案0.5V按两者保守交集选择。
 4. [Microchip MCP6004](https://www.microchip.com/en-us/product/MCP6004)：可选3.3V低压轨到轨运放。
-5. 本地[Board.h](../src/src/Board.h)、[Side.h](../src/src/Side.h)、[FSR.cpp](../src/src/FSR.cpp)、[FSR.h](../src/src/FSR.h)、[RealTimePacket.h](../src/src/RealTimePacket.h)：引脚、前掌/足跟处理、标定及定点包限制。
+5. 本地[Board.h](../../src/src/Board.h)、[Side.h](../../src/src/Side.h)、[FSR.cpp](../../src/src/FSR.cpp)、[FSR.h](../../src/src/FSR.h)、[RealTimePacket.h](../../src/src/RealTimePacket.h)：引脚、前掌/足跟处理、标定及定点包限制。
 
 ## 七、其余待验证点
 

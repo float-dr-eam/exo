@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1080" viewBox="0 0 1500 1080"><g font-family="Segoe UI, Microsoft YaHei, sans-serif"><rect width="1500" height="1080" fill="white"/>
+<text x="40" y="45" font-size="27" fill="#16324f" text-anchor="start" font-weight="bold">RP-C20ST-K100＋成品AO模块：四路接线与控制流程</text>
+<text x="40" y="78" font-size="16" fill="#526575" text-anchor="start" font-weight="normal">2026-11-07 · 逻辑连接提案；模块排针顺序、封装与耗流按实物确认，非制造原理图</text>
+<rect x="40" y="130" width="315" height="360" rx="7" fill="#f3f8fc" stroke="#7992aa" stroke-width="1.5"/>
+<text x="56" y="160" font-size="20" fill="#16324f" text-anchor="start" font-weight="bold">脚底：4片RP-C20ST-K100</text>
+<text x="56" y="190" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">CH1：左足跟 LH</text>
+<text x="56" y="217" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal"></text>
+<text x="56" y="244" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">CH2：左前掌 LT</text>
+<text x="56" y="271" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal"></text>
+<text x="56" y="298" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">CH3：右足跟 RH</text>
+<text x="56" y="325" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal"></text>
+<text x="56" y="352" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">CH4：右前掌 RT</text>
+<text x="56" y="379" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">每片双线 → 对应模块输入对</text>
+<rect x="515" y="130" width="400" height="360" rx="7" fill="#f3f8fc" stroke="#7992aa" stroke-width="1.5"/>
+<text x="531" y="160" font-size="20" fill="#16324f" text-anchor="start" font-weight="bold">四路线性电压转换模块</text>
+<text x="531" y="190" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">IN1双端 → 模拟输出 AO1</text>
+<text x="531" y="217" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal"></text>
+<text x="531" y="244" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">IN2双端 → 模拟输出 AO2</text>
+<text x="531" y="271" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal"></text>
+<text x="531" y="298" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">IN3双端 → 模拟输出 AO3</text>
+<text x="531" y="325" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal"></text>
+<text x="531" y="352" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">IN4双端 → 模拟输出 AO4</text>
+<text x="531" y="379" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">每路增益可调；内部电路不展开</text>
+<rect x="1090" y="130" width="365" height="360" rx="7" fill="#f3f8fc" stroke="#7992aa" stroke-width="1.5"/>
+<text x="1106" y="160" font-size="20" fill="#16324f" text-anchor="start" font-weight="bold">Teensy 4.1</text>
+<text x="1106" y="190" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">38 / A14 ← AO1 / 左跟</text>
+<text x="1106" y="217" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal"></text>
+<text x="1106" y="244" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">39 / A15 ← AO2 / 左前掌</text>
+<text x="1106" y="271" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal"></text>
+<text x="1106" y="298" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">17 / A3  ← AO3 / 右跟</text>
+<text x="1106" y="325" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal"></text>
+<text x="1106" y="352" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">16 / A2  ← AO4 / 右前掌</text>
+<text x="1106" y="379" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">12位ADC，0～4095</text>
+<polyline points="355,186 515,186" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="355,194 515,194" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="435" y="173" font-size="16" fill="#16324f" text-anchor="middle" font-weight="normal">CH1双线</text>
+<polyline points="915,190 1090,190" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="1000" y="177" font-size="17" fill="#16324f" text-anchor="middle" font-weight="bold">AO1</text>
+<polyline points="355,240 515,240" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="355,248 515,248" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="435" y="227" font-size="16" fill="#16324f" text-anchor="middle" font-weight="normal">CH2双线</text>
+<polyline points="915,244 1090,244" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="1000" y="231" font-size="17" fill="#16324f" text-anchor="middle" font-weight="bold">AO2</text>
+<polyline points="355,294 515,294" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="355,302 515,302" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="435" y="281" font-size="16" fill="#16324f" text-anchor="middle" font-weight="normal">CH3双线</text>
+<polyline points="915,298 1090,298" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="1000" y="285" font-size="17" fill="#16324f" text-anchor="middle" font-weight="bold">AO3</text>
+<polyline points="355,348 515,348" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="355,356 515,356" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="435" y="335" font-size="16" fill="#16324f" text-anchor="middle" font-weight="normal">CH4双线</text>
+<polyline points="915,352 1090,352" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="1000" y="339" font-size="17" fill="#16324f" text-anchor="middle" font-weight="bold">AO4</text>
+<text x="515" y="540" font-size="21" fill="#16324f" text-anchor="start" font-weight="bold">模块VCC ← 3V3_T；模块GND ↔ GND_LOGIC ↔ Teensy GND</text>
+<text x="515" y="576" font-size="19" fill="#16324f" text-anchor="start" font-weight="normal">先测AO上电/空载/按压范围，再接ADC；调增益后重新标定。</text>
+<text x="515" y="612" font-size="19" fill="#16324f" text-anchor="start" font-weight="normal">本方案不接DO，不分配FSR_EXC_EN，不控制模块脉冲供电。</text>
+<rect x="40" y="655" width="1415" height="350" rx="7" fill="#f3f8fc" stroke="#7992aa" stroke-width="1.5"/>
+<text x="56" y="685" font-size="20" fill="#16324f" text-anchor="start" font-weight="bold">采样到控制：保留连续AO，软件判断接触</text>
+<text x="56" y="715" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">受力↑ → 传感器电阻↓ → 模块AO↑ → ADC原始码</text>
+<text x="56" y="742" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">每路独立标定卸载/参考加载端点 → 接触强度 x=0～1（不是N）</text>
+<text x="56" y="769" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">有效输入 → 软件双阈值保持接触状态 → ground_strike / toe_off → 步态相位</text>
+<text x="56" y="796" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">所选髋控制器 → 目标扭矩 → CAN电机命令；Step台架动作不能验证FSR闭环。</text>
+<text x="56" y="823" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal"></text>
+<text x="56" y="850" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">PCB保留：模块供电/四路AO接口、固定位置、测试点及保护/滤波焊盘。</text>
+<text x="56" y="877" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">不自制：运放、0.5V参考、反馈增益及激励开关；Nano D2 PGOOD按电源页保留。</text>
+<text x="56" y="904" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">模块输入断线可能与卸载相同；标定失败/数据失效不得当作可靠摆动期。</text></g></svg>

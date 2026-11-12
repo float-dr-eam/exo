@@ -21,6 +21,7 @@
 #include "StatusDefs.h"
 #include "Config.h"
 #include "Utilities.h"
+#include "EncoderResearch.h"
 
 #if defined(ARDUINO_TEENSY36)  || defined(ARDUINO_TEENSY41)
 	#if BATTERY_SENSOR == 260
@@ -162,6 +163,7 @@ class ExoData
 		float filtered_batt_pwr = 0;/**< Filtered battery power*/
         SideData left_side;     /**< Data for the left side */
         SideData right_side;    /**< Data for the right side */
+        encoder_research::Data encoder_research; /**< Local, zero-output encoder study; not FSR phase. */
 
         uint32_t mark;          /**< Used for timing, currently only used by the nano */
 

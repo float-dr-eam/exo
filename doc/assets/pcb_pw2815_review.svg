@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="1230" viewBox="0 0 1700 1230"><g font-family="Segoe UI, Microsoft YaHei, sans-serif"><rect width="1700" height="1230" fill="white"/>
+<text x="40" y="45" font-size="27" fill="#16324f" text-anchor="start" font-weight="bold">PW2815：48V级电池降5V的非隔离参考接线</text>
+<text x="40" y="78" font-size="16" fill="#526575" text-anchor="start" font-weight="normal">2026-11-06 · 依据原厂PW2815_3.3与用户BOM；未核对开源工程网表；不作为投产原理图</text>
+<text x="50" y="125" font-size="20" fill="#16324f" text-anchor="start" font-weight="bold">正常输入35.75～54.6V；芯片工作上限80V，绝对最大85V不是工作额定。</text>
+<text x="50" y="160" font-size="18" fill="#9b3b25" text-anchor="start" font-weight="normal">保险、反接、输入瞬态处理及输出故障过压保护另行设计；图中VIN表示保护之后的输入。</text>
+<rect x="600" y="220" width="340" height="400" rx="7" fill="#f3f8fc" stroke="#7992aa" stroke-width="1.5"/>
+<text x="616" y="250" font-size="20" fill="#16324f" text-anchor="start" font-weight="bold">U1 PW2815 / SOP8-EP</text>
+<text x="617" y="296" font-size="20" fill="#16324f" text-anchor="start" font-weight="normal">1 VIN</text>
+<text x="617" y="396" font-size="20" fill="#16324f" text-anchor="start" font-weight="normal">3 EN</text>
+<text x="617" y="516" font-size="20" fill="#16324f" text-anchor="start" font-weight="normal">4 FB</text>
+<text x="922" y="296" font-size="20" fill="#16324f" text-anchor="end" font-weight="normal">7 BS</text>
+<text x="922" y="396" font-size="20" fill="#16324f" text-anchor="end" font-weight="normal">8 SW</text>
+<text x="770" y="556" font-size="18" fill="#16324f" text-anchor="middle" font-weight="normal">2 / 5 NC：不连接</text>
+<text x="770" y="590" font-size="18" fill="#16324f" text-anchor="middle" font-weight="normal">6 GND / 9散热焊盘</text>
+<polyline points="80,290 600,290" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="80" y="260" font-size="18" fill="#16324f" text-anchor="start" font-weight="bold">VIN（经支路保护）</text>
+<polyline points="180,290 180,490.0" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="165,490.0 195,490.0" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="165,500.0 195,500.0" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="180,500.0 180,700" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="201" y="501.0" font-size="16" fill="#16324f" text-anchor="start" font-weight="normal"></text>
+<text x="200" y="505" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">C1 100nF/100V</text>
+<polyline points="360,290 360,490.0" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="345,490.0 375,490.0" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="345,500.0 375,500.0" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="360,500.0 360,700" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="381" y="501.0" font-size="16" fill="#16324f" text-anchor="start" font-weight="normal"></text>
+<text x="380" y="545" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">C2 100µF/100V</text>
+<circle cx="180" cy="290" r="4" fill="#176b67"/>
+<circle cx="360" cy="290" r="4" fill="#176b67"/>
+<circle cx="480" cy="290" r="4" fill="#176b67"/>
+<polyline points="480,290 480,390" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="480,390 508.0,390" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<rect x="508.0" y="381" width="64" height="18" fill="white" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="572.0,390 600,390" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="540.0" y="368" font-size="16" fill="#16324f" text-anchor="middle" font-weight="normal">REN 100k</text>
+<polyline points="520,510 600,510" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="512" y="516" font-size="18" fill="#16324f" text-anchor="end" font-weight="bold">FB</text>
+<polyline points="940,290 1020,290" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="1020,290 1020,335.0" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="1005,335.0 1035,335.0" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="1005,345.0 1035,345.0" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="1020,345.0 1020,390" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="1041" y="346.0" font-size="16" fill="#16324f" text-anchor="start" font-weight="normal"></text>
+<text x="1043" y="322" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">C3 100nF/50V</text>
+<text x="1043" y="347" font-size="16" fill="#16324f" text-anchor="start" font-weight="normal">跨BS-SW</text>
+<polyline points="940,390 1200,390" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<circle cx="1020" cy="390" r="4" fill="#176b67"/>
+<polyline points="1200.0,390.0 1200.511112605664,385.3412571881546 1202.0096189432334,381.0 1204.3933982822018,377.27207793864216 1207.5,374.4115427318801 1211.1177143234622,372.61333512679676 1215.0,372.0 1218.8822856765378,372.61333512679676 1222.5,374.4115427318801 1225.6066017177982,377.27207793864216 1227.9903810567666,381.0 1229.488887394336,385.3412571881546 1230.0,390.0 1230.0,390.0 1230.511112605664,385.3412571881546 1232.0096189432334,381.0 1234.3933982822018,377.27207793864216 1237.5,374.4115427318801 1241.1177143234622,372.61333512679676 1245.0,372.0 1248.8822856765378,372.61333512679676 1252.5,374.4115427318801 1255.6066017177982,377.27207793864216 1257.9903810567666,381.0 1259.488887394336,385.3412571881546 1260.0,390.0 1260.0,390.0 1260.511112605664,385.3412571881546 1262.0096189432334,381.0 1264.3933982822018,377.27207793864216 1267.5,374.4115427318801 1271.1177143234622,372.61333512679676 1275.0,372.0 1278.8822856765378,372.61333512679676 1282.5,374.4115427318801 1285.6066017177982,377.27207793864216 1287.9903810567666,381.0 1289.488887394336,385.3412571881546 1290.0,390.0 1290.0,390.0 1290.511112605664,385.3412571881546 1292.0096189432334,381.0 1294.3933982822018,377.27207793864216 1297.5,374.4115427318801 1301.1177143234622,372.61333512679676 1305.0,372.0 1308.8822856765378,372.61333512679676 1312.5,374.4115427318801 1315.6066017177982,377.27207793864216 1317.9903810567666,381.0 1319.488887394336,385.3412571881546 1320.0,390.0" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="1260" y="363" font-size="18" fill="#16324f" text-anchor="middle" font-weight="normal">L1 33µH</text>
+<polyline points="1320,390 1630,390" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="1630" y="361" font-size="20" fill="#16324f" text-anchor="end" font-weight="bold">+5V候选输出</text>
+<text x="1630" y="424" font-size="17" fill="#16324f" text-anchor="end" font-weight="normal">→ 两块开发板VIN</text>
+<circle cx="1120" cy="390" r="4" fill="#176b67"/>
+<polyline points="1120,390 1120,505" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="1099,515 1099,505 1141,505 1141,495" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polygon points="1100,550 1140,550 1120,505" fill="white" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="1120,550 1120,700" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="1147" y="495" font-size="16" fill="#16324f" text-anchor="start" font-weight="normal">K</text>
+<text x="1147" y="571" font-size="16" fill="#16324f" text-anchor="start" font-weight="normal">A</text>
+<text x="1034" y="620" font-size="17" fill="#16324f" text-anchor="end" font-weight="normal">D1 SS310B</text>
+<text x="1034" y="647" font-size="16" fill="#16324f" text-anchor="end" font-weight="normal">3A / 100V</text>
+<polyline points="1440,390 1440,540.0" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="1425,540.0 1455,540.0" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="1425,550.0 1455,550.0" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="1440,550.0 1440,700" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="1461" y="551.0" font-size="16" fill="#16324f" text-anchor="start" font-weight="normal"></text>
+<circle cx="1440" cy="390" r="4" fill="#176b67"/>
+<text x="1470" y="520" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">C4～C6：3×22µF</text>
+<text x="1470" y="549" font-size="17" fill="#9b3b25" text-anchor="start" font-weight="bold">实际MPN为10V！</text>
+<text x="1470" y="578" font-size="16" fill="#16324f" text-anchor="start" font-weight="normal">C7 100nF并在输出</text>
+<polyline points="770,620 770,700" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="80,700 1630,700" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<circle cx="180" cy="700" r="4" fill="#176b67"/>
+<circle cx="360" cy="700" r="4" fill="#176b67"/>
+<circle cx="770" cy="700" r="4" fill="#176b67"/>
+<circle cx="1120" cy="700" r="4" fill="#176b67"/>
+<circle cx="1440" cy="700" r="4" fill="#176b67"/>
+<polyline points="770,700 770,709" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="753,709 787,709" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="759,716 781,716" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="765,723 775,723" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="80" y="750" font-size="21" fill="#9b3b25" text-anchor="start" font-weight="bold">输入负极 = 芯片地 = 输出负极：共地，所以不具备输入输出电隔离。</text>
+<rect x="50" y="810" width="1580" height="195" rx="7" fill="#f3f8fc" stroke="#7992aa" stroke-width="1.5"/>
+<text x="66" y="840" font-size="20" fill="#16324f" text-anchor="start" font-weight="bold">FB反馈支路（同名网相连；实际从输出电容端取样）</text>
+<text x="85" y="920" font-size="19" fill="#16324f" text-anchor="start" font-weight="bold">+5V</text>
+<polyline points="155,915 245,915" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="245,915 390.5,915" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<rect x="390.5" y="906" width="64" height="18" fill="white" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="454.5,915 600,915" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="422.5" y="893" font-size="16" fill="#16324f" text-anchor="middle" font-weight="normal">R上：R16 90.9k（原BOM）</text>
+<circle cx="660" cy="915" r="4" fill="#176b67"/>
+<polyline points="600,915 740,915" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="740,915 878.0,915" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<rect x="878.0" y="906" width="64" height="18" fill="white" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="942.0,915 1080,915" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="910.0" y="893" font-size="16" fill="#16324f" text-anchor="middle" font-weight="normal">R下：R17 17.4k（原BOM）</text>
+<polyline points="1080,915 1120,915" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="1120,915 1120,924" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="1103,924 1137,924" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="1109,931 1131,931" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<polyline points="1115,938 1125,938" fill="none" stroke="#176b67" stroke-width="2.5"/>
+<text x="660" y="954" font-size="18" fill="#16324f" text-anchor="middle" font-weight="bold">FB → U1 pin4</text>
+<text x="1180" y="915" font-size="18" fill="#16324f" text-anchor="start" font-weight="normal">名义输出约5.054V</text>
+<text x="85" y="984" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">可评估改为R上89.8k、R下17.4k，均0.1%：名义约5.003V；详细公差见文档。</text>
+<rect x="50" y="1045" width="1580" height="140" rx="7" fill="#f3f8fc" stroke="#7992aa" stroke-width="1.5"/>
+<text x="66" y="1075" font-size="20" fill="#16324f" text-anchor="start" font-weight="bold">制板前必须关闭的问题</text>
+<text x="66" y="1105" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">130mA为用户实测；300mA为预算。原厂Ilim最小1.0A，33µH下不能由规格保证连续输出1A。</text>
+<text x="66" y="1132" font-size="17" fill="#16324f" text-anchor="start" font-weight="normal">核对C4～C6实际为10V、有效电容、L1的Isat/Irms、二极管方向、散热焊盘，以及VIN/SW尖峰。</text></g></svg>

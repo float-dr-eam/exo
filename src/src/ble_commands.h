@@ -190,9 +190,11 @@ namespace ble_handlers
         delayMicroseconds(10);
 
         //Send FSR Calibration and Refinement
-        tx_msg.command = UART_command_names::update_cal_fsr;
-        tx_msg.len = 0;
-        uart_handler->UART_msg(tx_msg);
+        if (data->left_side.uses_fsr() || data->right_side.uses_fsr()) {
+            tx_msg.command = UART_command_names::update_cal_fsr;
+            tx_msg.len = 0;
+            uart_handler->UART_msg(tx_msg);
+        }
     }
     inline static void stop(ExoData* data, BleMessage* msg)
     {
@@ -249,6 +251,7 @@ namespace ble_handlers
     }
     inline static void cal_fsr(ExoData* data, BleMessage* msg)
     {
+        if (!data->left_side.uses_fsr() && !data->right_side.uses_fsr()) return;
         UARTHandler* uart_handler = UARTHandler::get_instance();
         UART_msg_t tx_msg;
         tx_msg.command = UART_command_names::update_cal_fsr;

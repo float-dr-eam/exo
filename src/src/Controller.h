@@ -206,6 +206,14 @@ class ZeroTorque : public _Controller
         float calc_motor_cmd();
 };
 
+/** Research controller: all actual MIT command fields remain zero. */
+class EncoderShadow : public _Controller
+{
+    public:
+        EncoderShadow(config_defs::joint_id id, ExoData* exo_data);
+        float calc_motor_cmd();
+};
+
 /**
  * @brief Zhang Collins Controller
  * This controller is for the ankle joint 

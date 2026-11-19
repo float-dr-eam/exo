@@ -1,5 +1,19 @@
 # CAN 路由与真实固件中断绑定回归
 
+2026-11-15新增异步I2C测试（命令均从仓库根目录执行）：
+
+```powershell
+g++ -std=c++11 -O2 -Wall -Wextra -Werror -Wno-unused-variable -DARDUINO_TEENSY41 -Itest/runtime_diagnostics/mocks test/runtime_diagnostics/test_i2c_async.cpp -o .pio/test_i2c_async.exe
+& .pio/test_i2c_async.exe
+# 同一测试另加 -DBOARD_VERSION=3，验证V0.3的Master1端口映射。
+```
+
+测试包含实际RealTimeI2C.cpp：固定缓冲寿命、12.54 ms后台传输时前台不等待、忙时丢包、NACK/短写、超时退避/恢复新数据、时钟回绕及控制计时窗口。驱动由桩替换，不模拟真实FIFO中断/总线电气。
+`test_i2c.cpp`分别用 `-DARDUINO_TEENSY41` 与 `-DARDUINO_ARDUINO_NANO33BLE`、同样的include路径编译，覆盖旧同步回退和Nano接收路径。
+`-Wno-unused-variable`用于现有RealTimeI2C.h中本用例未使用的静态遥测字段。
+
+固件默认Teensy 4.1启用 `REAL_TIME_I2C_ASYNC=1`；构建时定义为0可回退对照。详见[通信方案与实机步骤](../../doc/control/2026-11-15_I2C异步上传与控制器优化计划.md)。
+
 主机队列替身只能验证路由，不能模拟 FlexCAN 库头文件中的文件私有 `_CAN1`。两类检查都需要保留。
 
 在项目根目录执行 CAN 主机回归；**必须包含生产 `CAN.cpp`**：

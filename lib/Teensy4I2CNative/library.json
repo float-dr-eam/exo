@@ -1,0 +1,8 @@
+{
+  "name": "Teensy4I2CNative",
+  "version": "1.1.0+openexo.1",
+  "description": "Pinned native interrupt I2C driver; deliberately excludes replacement Wire globals",
+  "frameworks": "arduino",
+  "platforms": "teensy",
+  "build": { "srcFilter": ["+<imx_rt1060/imx_rt1060_i2c_driver.cpp>"] }
+}

@@ -28,11 +28,18 @@ namespace real_time_i2c
         uint32_t consecutive_failures = 0, recoveries = 0, retry_skipped = 0;
         uint8_t last_written = 0;
         uint8_t last_tx_error = 0;
+        // In async mode tx timing is submission-to-observed-completion, NOT
+        // foreground CPU occupancy. Counts include successes and failures.
+        uint64_t total_tx_us = 0;
+        uint32_t busy_skipped = 0, timeouts = 0;
+        uint32_t submit_max_us = 0, service_max_us = 0;
+        bool async = false, busy = false;
     };
     Stats stats();
     void msg(float* data, int len);
     bool poll(float* pack_array, uint8_t* sample_count = nullptr);
     void init();
+    void service(); // Bounded progress/completion check; call even outside trial.
 };
 
 #endif

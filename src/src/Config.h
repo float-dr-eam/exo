@@ -28,6 +28,15 @@
 	#define RESISTOR_1 46700 //Set it to the measured resistance of R1 on the OpenExo Board 0.5.1 Mark 3, and update the volt_sense pin mapping in Board.h
 	#define RESISTOR_2 4670 //Set it to the measured resistance of R2 on the OpenExo Board 0.5.1 Mark 3, and update the volt_sense pin mapping in Board.h
     #define REAL_TIME_I2C 1
+    // Async owns the telemetry I2C port after Exo construction. Legacy IMU
+    // Wire transactions on this port must not run concurrently.
+    #ifndef REAL_TIME_I2C_ASYNC
+    #if defined(ARDUINO_TEENSY41)
+    #define REAL_TIME_I2C_ASYNC 1
+    #else
+    #define REAL_TIME_I2C_ASYNC 0
+    #endif
+    #endif
     // Breadboard diagnostics. Set SYNC_LED_AS_HEARTBEAT=0 to restore optical sync.
     #define SYNC_LED_AS_HEARTBEAT 1
     // Master switch: also removes FLOW/breadcrumb work and the motion log.

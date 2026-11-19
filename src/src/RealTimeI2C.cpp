@@ -3,6 +3,17 @@
 #include "Logger.h"
 #include <Wire.h>
 #include <string.h>
+#if defined(ARDUINO_TEENSY41) && REAL_TIME_I2C_ASYNC
+#include <imx_rt1060/imx_rt1060_i2c_driver.h>
+#define RT_ASYNC_HOST 1
+#if BOARD_VERSION == AK_Board_V0_3
+#define RT_MASTER Master1
+#else
+#define RT_MASTER Master
+#endif
+#else
+#define RT_ASYNC_HOST 0
+#endif
 #if defined(ARDUINO_ARDUINO_NANO33BLE)
 #include <mbed.h>
 #endif
@@ -29,7 +40,61 @@ static bool host_initialized = false;
 static bool recovery_pending = false;
 static uint32_t last_failure_ms = 0;
 static constexpr uint32_t recovery_backoff_ms = 250;
+#if RT_ASYNC_HOST
+static uint8_t in_flight[real_time_packet::max_bytes];
+static size_t in_flight_len = 0;
+static uint32_t submitted_us = 0;
+static constexpr uint32_t transaction_timeout_us = 20000;
 #endif
+#endif
+
+// Foreground only. Driver ISR never modifies these diagnostic counters.
+#if HOST
+static void record_completion(uint32_t elapsed, size_t written, uint8_t error)
+{
+    transport_stats.last_tx_us = elapsed;
+    transport_stats.total_tx_us += elapsed;
+    if (elapsed > transport_stats.max_tx_us) transport_stats.max_tx_us = elapsed;
+    transport_stats.last_written = uint8_t(written);
+    transport_stats.last_tx_error = error;
+    if (!error) {
+        ++transport_stats.tx_ok;
+        transport_stats.consecutive_failures = 0;
+    } else {
+        ++transport_stats.tx_failed;
+        ++transport_stats.consecutive_failures;
+        if (transport_stats.consecutive_failures >= 3 || error == 0x80) {
+            last_failure_ms = millis();
+            recovery_pending = true;
+        }
+    }
+}
+#endif
+
+void real_time_i2c::service()
+{
+    #if RT_ASYNC_HOST
+    const uint32_t begin_us = micros();
+    if (transport_stats.busy) {
+        const uint32_t elapsed = uint32_t(begin_us - submitted_us);
+        if (RT_MASTER.finished()) {
+            const size_t written = RT_MASTER.get_bytes_transferred();
+            uint8_t error = uint8_t(RT_MASTER.error());
+            if (!error && written != in_flight_len) error = 0x81;
+            transport_stats.busy = false;
+            record_completion(elapsed, written, error);
+        } else if (elapsed >= transaction_timeout_us) {
+            const size_t written = RT_MASTER.get_bytes_transferred();
+            RT_MASTER.end(); // Cancel before allowing reuse of the static buffer.
+            transport_stats.busy = false;
+            ++transport_stats.timeouts;
+            record_completion(elapsed, written, 0x80);
+        }
+    }
+    const uint32_t cost = uint32_t(micros() - begin_us);
+    if (cost > transport_stats.service_max_us) transport_stats.service_max_us = cost;
+    #endif
+}
 
 // Nano Wire calls onReceive from its Mbed I2CSlave thread. Protect both
 // publication and consumption, including pending/length/counters.
@@ -56,6 +121,8 @@ real_time_i2c::Stats real_time_i2c::stats()
 
 void real_time_i2c::msg(float* data, int len)
 {
+    const uint32_t call_us = micros();
+    real_time_i2c::service();
     if (len <= 0 || len > rt_data::len)
         return;
     uint8_t bytes[real_time_packet::max_bytes];
@@ -70,6 +137,14 @@ void real_time_i2c::msg(float* data, int len)
         // Exo. Do not depend on an unrelated IMU constructor enabling Wire.
         if (!host_initialized)
             real_time_i2c::init();
+        #if RT_ASYNC_HOST
+        if (transport_stats.busy) {
+            // No queue: never overwrite an ISR-owned buffer or replay stale
+            // GUI telemetry. Next scheduled upload will contain fresh data.
+            ++transport_stats.busy_skipped;
+            return;
+        }
+        #endif
         // After repeated failures, give the peer/bus time to recover. Never
         // busy-retry inside a control cycle or repeatedly replay an old packet.
         if (recovery_pending && uint32_t(millis() - last_failure_ms) < recovery_backoff_ms)
@@ -77,40 +152,38 @@ void real_time_i2c::msg(float* data, int len)
             ++transport_stats.retry_skipped;
             return;
         }
+        #if !RT_ASYNC_HOST
         const uint32_t begin_us = micros();
+        #endif
         if (recovery_pending)
         {
             // Teensy Wire.begin() resets the peripheral/FIFOs and restores pins.
             // end() is a no-op on Teensy 4, so it would not recover this state.
+            #if RT_ASYNC_HOST
+            RT_MASTER.begin(100000);
+            #else
             MY_WIRE.begin();
             MY_WIRE.setClock(100000);
+            #endif
             ++transport_stats.recoveries;
             recovery_pending = false;
         }
+        #if RT_ASYNC_HOST
+        memcpy(in_flight, bytes, packed_len);
+        in_flight_len = packed_len;
+        submitted_us = micros();
+        transport_stats.busy = true;
+        RT_MASTER.write_async(RT_I2C_ADDR, in_flight, packed_len, true);
+        #else
         MY_WIRE.beginTransmission(RT_I2C_ADDR);
         const size_t written = MY_WIRE.write(bytes, packed_len);
-        transport_stats.last_written = uint8_t(written);
         const uint8_t error = MY_WIRE.endTransmission();
-        transport_stats.last_tx_us = uint32_t(micros() - begin_us);
-        if (transport_stats.last_tx_us > transport_stats.max_tx_us)
-            transport_stats.max_tx_us = transport_stats.last_tx_us;
-        transport_stats.last_tx_error = error;
-        if (written == packed_len && error == 0)
-        {
-            ++transport_stats.tx_ok;
-            transport_stats.consecutive_failures = 0;
-        }
-        else
-        {
-            ++transport_stats.tx_failed;
-            ++transport_stats.consecutive_failures;
-            if (transport_stats.consecutive_failures >= 3)
-            {
-                last_failure_ms = millis();
-                recovery_pending = true;
-            }
-        }
+        record_completion(uint32_t(micros() - begin_us), written,
+                          error ? error : (written == packed_len ? 0 : 0x81));
+        #endif
     #endif
+    const uint32_t cost = uint32_t(micros() - call_us);
+    if (cost > transport_stats.submit_max_us) transport_stats.submit_max_us = cost;
 }
 
 #if defined(ARDUINO_ARDUINO_NANO33BLE)
@@ -155,8 +228,15 @@ static void on_receive(int byte_len)
 void real_time_i2c::init()
 {
     #if HOST
+        #if RT_ASYNC_HOST
+        // Init/re-init aborts any outstanding transaction before buffer reuse.
+        RT_MASTER.begin(100000);
+        transport_stats.async = true;
+        transport_stats.busy = false;
+        #else
         MY_WIRE.begin();
         MY_WIRE.setClock(100000);
+        #endif
         host_initialized = true;
     #else
         MY_WIRE.begin(RT_I2C_ADDR);

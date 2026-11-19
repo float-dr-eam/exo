@@ -10,6 +10,7 @@
 #include "uart_commands.h"
 #include "Logger.h"
 #include "RuntimeDiagnostics.h"
+#include "ControlLoopTiming.h"
 #include "CAN.h"
 
 //#define EXO_DEBUG  //Uncomment if you want the debug statements to print to serial monitor
@@ -57,6 +58,11 @@ Exo::Exo(ExoData* exo_data)
  */
 bool Exo::run()
 {
+    // Completion/timeout servicing must continue before Start and after Stop.
+    // No waiting for the peripheral; control proceeds while I2C is in flight.
+    #if REAL_TIME_I2C
+    real_time_i2c::service();
+    #endif
     runtime_diagnostics::drain_crash_report();
     //Check if we are within the system frequency we want.
     static UARTHandler* handler = UARTHandler::get_instance();
@@ -74,7 +80,11 @@ bool Exo::run()
     static const float lower_bound = (float) 1/LOOP_FREQ_HZ * 1000000 * (1 - LOOP_TIME_TOLERANCE);
     
     if (delta_t >= (lower_bound))
-    {    
+    {
+        #if RUNTIME_DIAGNOSTICS
+        static ControlLoopTiming loop_timing;
+        loop_timing.start(micros(), data->get_status());
+        #endif
         #if USE_SPEED_CHECK
             logger::print(String(delta_t) + "\n");
             speed_check.toggle();
@@ -175,6 +185,19 @@ bool Exo::run()
             runtime_diagnostics::print("[I2C] wr=%u streak=%lu rec=%lu skip=%lu\n",
                 stats.last_written, (unsigned long)stats.consecutive_failures,
                 (unsigned long)stats.recoveries, (unsigned long)stats.retry_skipped);
+            const uint32_t completed = stats.tx_ok + stats.tx_failed;
+            runtime_diagnostics::print("[I2CA] async=%u busy=%u drop=%lu timeout=%lu avg=%lu submit_max=%lu service_max=%lu\n",
+                unsigned(stats.async), unsigned(stats.busy), (unsigned long)stats.busy_skipped,
+                (unsigned long)stats.timeouts, (unsigned long)(completed ? stats.total_tx_us / completed : 0),
+                (unsigned long)stats.submit_max_us, (unsigned long)stats.service_max_us);
+            runtime_diagnostics::print("[LOOP] st=%u n=%lu dt_avg=%lu dt_max=%lu over2=%lu over25=%lu work_avg=%lu work_max=%lu\n",
+                loop_timing.status(), (unsigned long)loop_timing.n,
+                (unsigned long)(loop_timing.n ? loop_timing.dt_sum / loop_timing.n : 0),
+                (unsigned long)loop_timing.dt_max, (unsigned long)loop_timing.over_2ms,
+                (unsigned long)loop_timing.over_25ms,
+                (unsigned long)(loop_timing.work_n ? loop_timing.work_sum / loop_timing.work_n : 0),
+                (unsigned long)loop_timing.work_max);
+            loop_timing.clear_window();
             const auto can_stats = CAN::getInstance()->stats();
             runtime_diagnostics::print("[CAN] rx=%lu dispatch=%lu bad=%lu unknown=%lu overrun=%lu budget=%lu last=0x%lX unk=0x%lX\n",
                 (unsigned long)can_stats.received, (unsigned long)can_stats.dispatched,
@@ -225,6 +248,9 @@ bool Exo::run()
             }
         }
         #endif
+        #endif
+        #if RUNTIME_DIAGNOSTICS
+        loop_timing.finish(micros());
         #endif
         delta_t = 0;
         return true;
@@ -281,6 +307,7 @@ void Exo::_update_encoder_research()
         status == status_defs::messages::fsr_calibration || status == status_defs::messages::fsr_refinement;
     const bool theory_allowed = trial_active && left.motor.enabled && right.motor.enabled &&
         !data->user_paused && !data->estop && data->error_code == 0;
+        
     _encoder_research.update(l, r, encoder_selected(left), encoder_selected(right),
         encoder_parameters(left), encoder_parameters(right), theory_allowed, now_us, data->encoder_research);
     data->encoder_research.runtime_us = uint32_t(micros() - started_us); // Includes foreground poll.

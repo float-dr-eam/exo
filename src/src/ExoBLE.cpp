@@ -334,9 +334,15 @@ void ExoBLE::_begin_handshake()
         (unsigned long)length, (unsigned long)_handshake.checksum(), unsigned(valid));
 }
 
+uint8_t ExoBLE::acl_pending() const { return HCI.aclPendingPackets(); }
+uint8_t ExoBLE::acl_capacity() const { return HCI.aclPacketCapacity(); }
+
 bool ExoBLE::_write_chunk(BLECharacteristic& characteristic, const uint8_t* data, size_t length)
 {
-    if (!HCI.aclCanSend()) return false;
+    if (!HCI.aclCanSend()) {
+        ++credit_blocked_checks;
+        return false;
+    }
     const uint32_t begin_us = micros();
     const bool sent = characteristic.writeValue(data, int(length));
     last_notify_us = uint32_t(micros() - begin_us);

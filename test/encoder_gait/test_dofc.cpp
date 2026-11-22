@@ -7,6 +7,8 @@ using namespace encoder_dofc;
 static const float pi = 3.14159265358979323846f;
 static void near(float actual, float expected, float tolerance = 1e-5f)
 {
+    if (fabsf(actual - expected) > tolerance)
+        fprintf(stderr, "actual %.8f expected %.8f tolerance %.8f\n", actual, expected, tolerance);
     assert(fabsf(actual - expected) <= tolerance);
 }
 static Sample sample(float q, float v, uint32_t time, uint32_t seq, uint32_t epoch = 1)
@@ -48,8 +50,8 @@ int main()
     assert(baseline.configure(c));
     Output out;
     for (uint32_t i = 0; i <= 10; ++i) {
-        out = pair(baseline, 0, float(i) * 0.02f, 1, 1000 + i * 20000, i + 1);
-        if (i < 5) assert(!out.warmed_up);
+        out = pair(baseline, 0, float(i) * 0.02f, -1, 1000 + i * 20000, i + 1);
+        if (i < 6) assert(!out.warmed_up);
     }
     assert(out.valid && out.active && out.warmed_up);
     near(out.left_torque, 0.5f * sinf(0.1f));
@@ -67,29 +69,41 @@ int main()
     c.delay_us = 90000;
     assert(baseline.configure(c));
     for (uint32_t i = 0; i <= 10; ++i)
-        out = pair(baseline, 0, float(i) * 0.02f, 1, 1000 + i * 20000, i + 1);
+        out = pair(baseline, 0, float(i) * 0.02f, -1, 1000 + i * 20000, i + 1);
     near(out.delayed_difference, 0.5f * (sinf(0.1f) + sinf(0.12f)));
 
-    // Stop timeout removes the delayed tail and empties history for restart.
+    // Static position with nonzero speed cannot start the gate.
+    c = fast_config(); assert(baseline.configure(c));
+    for (uint32_t i = 0; i < 30; ++i) {
+        out = pair(baseline, -0.4f, 0.4f, 1, 1000 + i * 20000, i + 1);
+        assert(!out.active && !out.warmed_up);
+    }
+
+    // Quiet torque reaches zero independently of history retention.
     c = fast_config(); assert(baseline.configure(c));
     for (uint32_t i = 0; i < 12; ++i)
-        out = pair(baseline, -0.4f, 0.4f, 1, 1000 + i * 20000, i + 1);
+        out = pair(baseline, -0.4f + float(i) * 0.02f, 0.4f, 1, 1000 + i * 20000, i + 1);
     assert(out.left_torque > 0);
-    for (uint32_t i = 12; i < 18; ++i)
-        out = pair(baseline, -0.4f, 0.4f, 0, 1000 + i * 20000, i + 1);
-    assert(!out.active && !out.warmed_up); near(out.left_torque, 0);
-    out = pair(baseline, -0.4f, 0.4f, 1, 361000, 19);
+    for (uint32_t i = 12; i < 30; ++i)
+        out = pair(baseline, -0.18f, 0.4f, 0, 1000 + i * 20000, i + 1);
+    assert(!out.active && out.warmed_up && out.retaining); near(out.left_torque, 0);
+    out = pair(baseline, -0.15f, 0.4f, 1, 601000, 31);
+    assert(out.active && out.warmed_up && out.valid); // No second delay warm-up.
+    for (uint32_t i = 31; i < 70; ++i)
+        out = pair(baseline, -0.15f, 0.4f, 0, 1000 + i * 20000, i + 1);
+    assert(!out.active && !out.warmed_up && !out.retaining);
+    out = pair(baseline, -0.12f, 0.4f, 1, 1401000, 71);
     assert(out.active && !out.warmed_up); near(out.left_torque, 0);
 
     // A 2pi coordinate change tagged by a new epoch cancels old filters/history.
-    out = pair(baseline, -0.4f + 2 * pi, 0.4f, 1, 381000, 20, 2);
+    out = pair(baseline, -0.4f + 2 * pi, 0.4f, 1, 1421000, 72, 2);
     assert(!out.valid); near(out.left_torque, 0);
     for (uint32_t i = 0; i < 5; ++i) {
-        out = pair(baseline, -0.4f + 2 * pi, 0.4f, 1, 401000 + i * 20000, 21 + i, 2);
+        out = pair(baseline, -0.4f + 2 * pi, 0.4f, 1, 1441000 + i * 20000, 73 + i, 2);
         assert(!out.warmed_up);
     }
     // A stale side immediately cancels the theoretical output.
-    out = baseline.update(sample(0, 1, 481000, 25, 2), sample(0, 1, 481000, 25, 2), 581001);
+    out = baseline.update(sample(0, 1, 1521000, 77, 2), sample(0, 1, 1521000, 77, 2), 1621001);
     assert(!out.valid); near(out.left_torque, 0);
 
     // Finite and valid configuration/input checks are explicit.
@@ -106,10 +120,10 @@ int main()
 
     // A paired result waits for both sides to advance. Excessive skew is invalid.
     c = fast_config(); c.delay_us = 0; assert(baseline.configure(c));
-    pair(baseline, -0.2f, 0.2f, 1, 1000, 1);
-    out = baseline.update(sample(-0.3f, 1, 21000, 2), sample(0.2f, -1, 1000, 1), 21000);
+    pair(baseline, -0.2f, 0.2f, -1, 1000, 1);
+    out = baseline.update(sample(-0.3f, -1, 21000, 2), sample(0.2f, 1, 1000, 1), 21000);
     assert(out.received_us == 1000);
-    out = baseline.update(sample(-0.3f, 1, 21000, 2), sample(0.3f, -1, 21000, 2), 21000);
+    out = baseline.update(sample(-0.3f, -1, 21000, 2), sample(0.3f, 1, 21000, 2), 21000);
     assert(out.valid && out.left_torque > 0);
     out = baseline.update(sample(-0.3f, 1, 72000, 3), sample(0.3f, -1, 21000, 2), 72000);
     assert(!out.valid); near(out.left_torque, 0);
@@ -120,29 +134,30 @@ int main()
     assert(!out.valid);
     out = baseline.update(sample(-0.2f, 1, 120000, 5, 2), sample(0.2f, -1, 120000, 5, 2), 122000);
     assert(!out.valid); near(out.left_torque, 0);
-    out = pair(baseline, -0.2f, 0.2f, 1, 140000, 6, 2);
+    out = pair(baseline, -0.22f, 0.22f, -1, 140000, 6, 2);
     assert(out.valid && out.left_torque > 0);
 
     // Exact exponential filtering preserves a constant-input step at different rates.
     float rate_results[2] = {};
     for (unsigned rate = 0; rate < 2; ++rate) {
         c = fast_config(); c.filter_tau_s = 0.1f; c.delay_us = 0;
+        c.activity_displacement = 0.00001f;
         assert(baseline.configure(c));
-        pair(baseline, 0, 0, 1, 1000, 1);
+        pair(baseline, 0, 0, -1, 1000, 1);
         const uint32_t dt = rate ? 10000 : 20000;
         for (uint32_t t = dt, seq = 2; t <= 200000; t += dt, ++seq)
-            out = pair(baseline, 0, 0.5f, 1, 1000 + t, seq);
+            out = pair(baseline, 0, 0.5f + float(t) * 1e-9f, -1, 1000 + t, seq);
         rate_results[rate] = out.delayed_difference;
-        near(out.delayed_difference, sinf(0.5f * (1.0f - expf(-2.0f))), 2e-5f);
+        near(out.delayed_difference, sinf(0.5f * (1.0f - expf(-2.0f))), 2e-4f);
     }
-    near(rate_results[0], rate_results[1]);
+    near(rate_results[0], rate_results[1], 1e-5f);
 
     // Saturation and slew use N.m and real seconds, with opposite joint torques.
     c = fast_config(); c.delay_us = 0; c.gain = 100;
     c.max_torque = 0.2f; c.max_slew_nm_s = 1;
     assert(baseline.configure(c));
     for (uint32_t i = 0; i < 30; ++i) {
-        out = pair(baseline, -0.5f, 0.5f, 1, 1000 + i * 20000, i + 1);
+        out = pair(baseline, -0.5f, 0.5f + float(i) * 0.02f, -1, 1000 + i * 20000, i + 1);
         near(out.left_torque, fminf(float(i) * 0.02f, 0.2f));
         near(out.right_torque, -out.left_torque);
     }
@@ -151,14 +166,42 @@ int main()
     c = fast_config(); assert(baseline.configure(c));
     const uint32_t start = 0xffff0000u;
     for (uint32_t i = 0; i <= 10; ++i)
-        out = pair(baseline, 0, float(i) * 0.02f, 1, start + i * 20000, i + 1);
+        out = pair(baseline, 0, float(i) * 0.02f, -1, start + i * 20000, i + 1);
     assert(out.valid); near(out.left_torque, 0.5f * sinf(0.1f));
 
-    // Buffer exhaustion cannot silently convert a 2s delay to a shorter delay.
-    c.delay_us = 2000000; assert(baseline.configure(c));
-    for (uint32_t i = 0; i < 2000; ++i)
-        out = pair(baseline, 0, 0.2f, 1, 1000 + i * 1000, i + 1);
-    assert(!out.valid && !out.warmed_up); near(out.left_torque, 0);
+    // Full 500 ms delay at 500 Hz, across a full buffer and timestamp wrap.
+    c.delay_us = max_delay_us; assert(baseline.configure(c));
+    for (uint32_t i = 0; i < 1000; ++i) {
+        out = pair(baseline, 0, float(i) * 0.002f, -1, start + i * 2000, i + 1);
+        if (i == 250) assert(!out.warmed_up);
+        if (i >= 265) {
+            assert(out.valid);
+            near(out.delayed_difference, sinf(float(i - 250) * 0.002f), 1e-5f);
+        }
+    }
+    c.delay_us = max_delay_us + 1; assert(!baseline.configure(c));
 
-    puts("PASS: DOFC time-based filtering/delay, warm-up, activity/stop, gaps/epochs, finite checks, rate/saturation, wrap and bounded history (theory only).");
+    // Turn evidence can extend the fade, but no new delayed torque pulse
+    // is allowed once fading, and the stop deadline holds with fresh data.
+    c = fast_config(); assert(baseline.configure(c));
+    const uint32_t turn_stop = 700000;
+    for (uint32_t t = 0; t < turn_stop; t += 2000) {
+        const float q = t < 350000 ? 0.4f - float(t)*2e-6f :
+            -0.3f + float(t-350000)*2e-6f;
+        out = pair(baseline, q, -q, t < 350000 ? -2 : 2, t+1000, t/2000+1);
+    }
+    float prior_fade_torque = 1.0f;
+    bool extended = false;
+    for (uint32_t t = turn_stop; t <= turn_stop + c.turn_hold_us; t += 2000) {
+        out = pair(baseline, .396f, -.396f, 0, t+1000, t/2000+1);
+        if (out.gate < 1.0f) {
+            assert(fabsf(out.left_torque) <= prior_fade_torque + 1e-6f);
+            prior_fade_torque = fabsf(out.left_torque);
+        }
+        if (t == turn_stop + c.stop_hold_us) extended = out.active;
+    }
+    assert(extended && !out.active && !out.valid && out.retaining && out.warmed_up);
+    near(out.left_torque, 0);
+
+    puts("PASS: DOFC position/speed gate, finite stop fade, history retention/restart, 500 ms delay at 500 Hz, epoch/rollover, filtering and limits.");
 }

@@ -1,8 +1,8 @@
 # OpenExo 文档入口
 
-最近更新：2026-11-13。当前主线：**仅电机反馈 → 相位/DOFC理论对照 → 零输出影子实验**。
+最近更新：2026-11-19。当前主线：**仅电机反馈 → 相位/DOFC理论对照 → 零输出影子实验**。
 
-最新实测：[11月13日双髋编码器影子实验分析](control/2026-11-13_双髋编码器影子实验分析.md)。已完成两次日志分析和6张实测图；左侧短时锁相、DOFC理论力矩已出现，但短停清历史及门控切断仍需改进，尚未完成真实助力验收。
+最新实测：[11月19日500 Hz反馈通信与Pause分析](control/2026-11-19_500Hz反馈通信实验与Pause断链分析.md)。接电机后异步I2C未拖慢控制，实测约555 Hz；优先修复Pause/Play写应答与超时处理，待笔记本复测。G未锁相、GD因K=0理论力矩为0；此前算法实测见[11月13日报告](control/2026-11-13_双髋编码器影子实验分析.md)。
 
 ## 先读这三份
 
@@ -85,7 +85,12 @@ $pio = 'C:\Users\Administrator\.platformio\penv\Scripts\platformio.exe'
 # 查看当前串口
 & $pio device list
 ```
+```powershell
+$pio = 'C:\Users\86135\.platformio\penv\Scripts\platformio.exe'
 
+# 查看当前串口
+& $pio device list
+```
 也可以使用 Windows 自带命令查看串口：
 
 ```powershell
@@ -106,7 +111,15 @@ $pio = 'C:\Users\Administrator\.platformio\penv\Scripts\platformio.exe'
     --filter time `
     --filter log2file
 ```
+```powershell
+$pio = 'C:\Users\86135\.platformio\penv\Scripts\platformio.exe'
 
+& $pio device monitor `
+    --port COM5 `
+    --baud 115200 `
+    --filter time `
+    --filter log2file
+```
 ### Nano 串口日志
 
 请在另一个 PowerShell 窗口中执行。下面示例使用 `COM7`：
@@ -116,6 +129,15 @@ $pio = 'C:\Users\Administrator\.platformio\penv\Scripts\platformio.exe'
 
 & $pio device monitor `
     --port COM7 `
+    --baud 115200 `
+    --filter time `
+    --filter log2file
+```
+```powershell
+$pio = 'C:\Users\86135\.platformio\penv\Scripts\platformio.exe'
+
+& $pio device monitor `
+    --port COM9 `
     --baud 115200 `
     --filter time `
     --filter log2file

@@ -13,10 +13,23 @@ g++ -std=c++11 -O2 -Wall -Wextra -Werror -Wno-unused-function -Wno-error=overflo
 & .pio/encoder_configuration_test.exe
 ```
 
+Compare revision `0387394` with the current production headers using identical 500 Hz
+synthetic inputs, optionally adding local USB logs to the replay:
+
+```powershell
+python -B test/encoder_gait/compare_replay.py
+python -B test/encoder_gait/compare_replay.py logs/device-monitor-261119-215342.log logs/device-monitor-261113-173017.log
+```
+
+Results go to `.pio/encoder_gait_compare/metrics.json`. Local log replay uses
+paired M65/M33 snapshots, original receive times and epochs, and about 20 Hz
+logging cadence. The default counterfactual replay uses gain 0.5 and gearing 1.
+
 The production headers are pure C++ and do not send motor commands. Tests cover
 causal periodic phase, stopping/reacquisition, variable time steps, freshness,
-reference and sequence boundaries, time rollover, DOFC filtering/delay/activity,
-bounded history, theoretical torque limiting and the MIT shadow override with
+reference and sequence boundaries, short-pause memory, control phase and event
+deduplication, time rollover, DOFC filtering/delay/activity, bounded stop fade,
+500 ms delay at 500 Hz, theoretical torque limiting and the MIT shadow override with
 residual and NaN setpoints. Phase 0 is a configured positive-angle maximum,
 not heel contact. Periodic input is not proof of walking.
 

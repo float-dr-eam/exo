@@ -70,6 +70,9 @@ class ExoBLE
         uint32_t notifications_ok = 0, notifications_failed = 0;
         uint32_t notifications_deferred = 0;
         uint32_t last_notify_us = 0, max_notify_us = 0;
+        uint32_t credit_blocked_checks = 0;
+        uint8_t acl_pending() const;
+        uint8_t acl_capacity() const;
 
         /**
          * @brief Send an error code to the GUI, uses a seperate service and characteristic

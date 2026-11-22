@@ -14,7 +14,7 @@ namespace encoder_research
 
         bool valid() const {
             return isfinite(dofc_gain) && dofc_gain >= 0.0f && dofc_gain <= 10.0f &&
-                isfinite(delay_ms) && delay_ms >= 0.0f && delay_ms <= 500.0f &&
+                isfinite(delay_ms) && delay_ms >= 0.0f && delay_ms <= encoder_dofc::max_delay_us / 1000.0f &&
                 isfinite(filter_ms) && filter_ms >= 0.0f && filter_ms <= 500.0f;
         }
         bool operator==(const Parameters& other) const {
@@ -26,11 +26,11 @@ namespace encoder_research
     // 与旧的 FSR percent_gait 和实际 desired_torque 分开保存。
     // 这是 MCU 内部研究状态，不是新的 BLE 数据包格式。
     struct Data {
-        encoder_gait::Output left, right;
-        encoder_dofc::Output dofc;
-        bool left_selected = false, right_selected = false;
-        bool pair_parameters_valid = false;
-        uint32_t runtime_us = 0;
+        encoder_gait::Output left, right;   // 左右侧相位估计输出
+        encoder_dofc::Output dofc;          // DOFC 理论输出
+        bool left_selected = false, right_selected = false; // 左右侧是否已启用
+        bool pair_parameters_valid = false; // 左右侧参数是否成对且一致
+        uint32_t runtime_us = 0;            // 引擎累计运行时间，单位微秒
     };
 
     class Engine
@@ -61,8 +61,9 @@ namespace encoder_research
             encoder_gait::Input left_input = left, right_input = right;
             left_input.valid = left_input.valid && left_selected;
             right_input.valid = right_input.valid && right_selected;
-            _left.update(left_input, now_us);//更新左侧相位估计器
-            _right.update(right_input, now_us);//更新右侧相位估计器
+            // 更新左右关节相位估计器
+            _left.update(left_input, now_us, theory_allowed);
+            _right.update(right_input, now_us, theory_allowed);
             result.left = _left.output();
             result.right = _right.output();
             result.left_selected = left_selected;
@@ -91,7 +92,7 @@ namespace encoder_research
                 result.dofc = encoder_dofc::Output{};
                 return;
             }
-            result.dofc = _dofc.update(dofc_sample(left_input), dofc_sample(right_input), now_us);//更新 DOFC 理论输出计算器
+            result.dofc = _dofc.update(dofc_sample(left_input), dofc_sample(right_input), now_us); // 更新 DOFC 理论输出计算器
         }
 
     private:

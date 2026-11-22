@@ -447,6 +447,9 @@ void ComsMCU::completed_loop()
             (unsigned long)_exo_ble->notifications_ok, (unsigned long)_exo_ble->notifications_failed,
             (unsigned long)_exo_ble->last_notify_us, (unsigned long)_exo_ble->max_notify_us,
             (unsigned long)_exo_ble->notifications_deferred);
+        runtime_diagnostics::print("[NACL] pending=%u capacity=%u blocked=%lu\n",
+            unsigned(_exo_ble->acl_pending()), unsigned(_exo_ble->acl_capacity()),
+            (unsigned long)_exo_ble->credit_blocked_checks);
     }
     #endif
 }

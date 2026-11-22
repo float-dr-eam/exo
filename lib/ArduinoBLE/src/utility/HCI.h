@@ -68,6 +68,9 @@ public:
   // Foreground, single-central telemetry can defer a notification instead of
   // entering sendAclPkt's unbounded credit wait. Poll BLE before checking again.
   bool aclCanSend() const { return _pendingPkt < _maxPkt; }
+  // Read-only diagnostics; never invent credits to recover a stalled link.
+  uint8_t aclPendingPackets() const { return _pendingPkt; }
+  uint8_t aclPacketCapacity() const { return _maxPkt; }
 
   virtual int disconnect(uint16_t handle);
 

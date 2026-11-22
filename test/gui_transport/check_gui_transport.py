@@ -272,6 +272,91 @@ class WriteTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(self.client.is_connected)
         self.assertTrue(self.errors)
 
+    async def test_pause_play_avoids_att_response_wait_and_keeps_session(self):
+        # Model the observed ATT-response stall, not radio/hardware behavior.
+        client = self.client
+        original = client.write_gatt_char
+
+        async def response_stalls(uuid, payload, response):
+            if response:
+                await asyncio.sleep(60)
+            await original(uuid, payload, response)
+
+        client.write_gatt_char = response_stalls
+        self.manager._write_timeout_s = 0.2
+        for _ in range(12):
+            self.assertTrue(await asyncio.wrap_future(self.manager.motorOff()))
+            self.assertTrue(await asyncio.wrap_future(self.manager.motorOn()))
+        self.assertEqual(client.calls, [(p, False) for _ in range(12) for p in (b'w', b'x')])
+        self.assertTrue(self.manager._is_connected)
+        self.assertEqual(self.errors, [])
+
+    async def test_cancellation_resistant_backend_does_not_extend_timeout(self):
+        m = self.manager
+        release = asyncio.Event()
+
+        async def uncooperative_write(uuid, payload, response):
+            try:
+                await asyncio.sleep(60)
+            except asyncio.CancelledError:
+                await release.wait()  # Windows operation takes time to cancel.
+
+        self.client.write_gatt_char = uncooperative_write
+        m._write_timeout_s = 0.01
+        start = asyncio.get_running_loop().time()
+        try:
+            with self.assertRaises(asyncio.TimeoutError):
+                await asyncio.wait_for(asyncio.wrap_future(m.motorOn()), timeout=0.3)
+            self.assertLess(asyncio.get_running_loop().time() - start, 0.25)
+            self.assertFalse(m._is_connected)
+            self.assertTrue(m._retired_ble_tasks)
+            self.assertIsNone(m.motorOn())  # No automatic late resume/retry.
+        finally:
+            release.set()
+            await asyncio.sleep(0.01)
+        self.assertFalse(m._retired_ble_tasks)
+
+    async def test_rapid_pause_play_writes_remain_serialized(self):
+        futures = [f() for _ in range(6) for f in (self.manager.motorOff, self.manager.motorOn)]
+        self.assertTrue(all(await asyncio.gather(*(asyncio.wrap_future(f) for f in futures))))
+        self.assertEqual(self.client.max_active, 1)
+        self.assertEqual(self.client.calls, [(p, False) for _ in range(6) for p in (b'w', b'x')])
+
+    async def test_disconnect_cleanup_also_has_a_hard_caller_bound(self):
+        m = self.manager
+        release = asyncio.Event()
+
+        async def uncooperative_disconnect():
+            try:
+                await asyncio.sleep(60)
+            except asyncio.CancelledError:
+                await release.wait()
+
+        self.client.hang = True
+        self.client.disconnect = uncooperative_disconnect
+        m._write_timeout_s = 0.01
+        try:
+            with self.assertRaises(asyncio.TimeoutError):
+                await asyncio.wait_for(asyncio.wrap_future(m.motorOff()), 0.3)
+            self.assertFalse(m._is_connected)
+        finally:
+            release.set()
+            await asyncio.sleep(0.01)
+        self.assertFalse(m._retired_ble_tasks)
+
+    async def test_python310_timeout_fallback_path(self):
+        # Exercise the same fallback selected on the user's Python 3.10, using
+        # the installed interpreter; this is not a full Python 3.10 OS test.
+        saved = asyncio.timeout
+        del asyncio.timeout
+        try:
+            legacy = load('python310_manager', 'services/QtExoDeviceManager.py')
+        finally:
+            asyncio.timeout = saved
+        with self.assertRaises(asyncio.TimeoutError):
+            async with legacy.async_timeout(0.01):
+                await asyncio.sleep(60)
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

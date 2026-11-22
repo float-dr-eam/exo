@@ -1,0 +1,316 @@
+{
+  "events_relative_start_s": {
+    "pause": 38.03599999999278,
+    "play": 44.544999999998254,
+    "gui_session_closed": 54.56999999999243
+  },
+  "alignment": "median USB host minus MCU log time; no synchronized video; boundaries approximate",
+  "before_start": {
+    "from_s": -34.68060150000383,
+    "to_s": -4.677601500006858,
+    "duration_s": 30.003,
+    "control_hz": 555.2444755524448,
+    "upload_hz": 0.0,
+    "upload_period_ms": null
+  },
+  "start_before_pause": {
+    "from_s": 0.32339849999698345,
+    "to_s": 35.32639849999396,
+    "duration_s": 35.003,
+    "control_hz": 555.2381224466475,
+    "upload_hz": 46.25317829900294,
+    "upload_period_ms": 21.620135886349598
+  },
+  "after_resume_request": {
+    "from_s": 45.32839850000164,
+    "to_s": 80.33139849999861,
+    "duration_s": 35.003,
+    "control_hz": 555.2381224466475,
+    "upload_hz": 46.28174727880467,
+    "upload_period_ms": 21.60679012345679
+  },
+  "loops": {
+    "n": 61200,
+    "active_dt_max_us": 1801.0,
+    "all_dt_max_us": 1801.0,
+    "over2": 0,
+    "over25": 0,
+    "work_max_us": 275.0,
+    "active_work_avg_us_range": {
+      "min": 63.0,
+      "max": 69.0
+    }
+  },
+  "motor": {
+    "65": {
+      "feedback_hz_before_pause": 489.6699528504724,
+      "angle_rad": {
+        "min": -0.00175,
+        "max": 0.65275
+      },
+      "max_age_ms": 1.0,
+      "invalid_logged_rows": 1,
+      "rows": 2344,
+      "cmd_all_zero": true,
+      "epochs": [
+        1,
+        2,
+        3,
+        5
+      ],
+      "position_events": [
+        {
+          "host": 78822.578,
+          "t": -36.65100000001257,
+          "line": 42,
+          "ep": 1.0,
+          "why": 1.0,
+          "rx_us": 6057805.0,
+          "en": 0.0,
+          "P": -4.06313,
+          "dP": 0.0,
+          "id": "2941",
+          "len": 8.0,
+          "data": "0918000000001900"
+        },
+        {
+          "host": 78859.338,
+          "t": 0.10899999999674037,
+          "line": 3561,
+          "ep": 2.0,
+          "why": 2.0,
+          "rx_us": 40852654.0,
+          "en": 1.0,
+          "P": -4.06313,
+          "dP": 0.0,
+          "id": "2941",
+          "len": 8.0,
+          "data": "0918000000001B00"
+        },
+        {
+          "host": 78897.286,
+          "t": 38.05699999998615,
+          "line": 7415,
+          "ep": 4.0,
+          "why": 2.0,
+          "rx_us": 78792519.0,
+          "en": 0.0,
+          "P": 2.24275,
+          "dP": 0.0,
+          "id": "2941",
+          "len": 8.0,
+          "data": "FAFB000000001E00"
+        }
+      ],
+      "large_peak_times_s": [
+        21.54699649999384,
+        23.664972500002477,
+        25.581236500001978,
+        27.90092449999065,
+        30.069328500001575,
+        32.03602049998881,
+        34.20442449999973
+      ]
+    },
+    "33": {
+      "feedback_hz_before_pause": 488.0411487355986,
+      "angle_rad": {
+        "min": -0.00524,
+        "max": 0.53582
+      },
+      "max_age_ms": 1.0,
+      "invalid_logged_rows": 1,
+      "rows": 2344,
+      "cmd_all_zero": true,
+      "epochs": [
+        1,
+        2,
+        3,
+        5
+      ],
+      "position_events": [
+        {
+          "host": 78824.55,
+          "t": -34.679000000003725,
+          "line": 43,
+          "ep": 1.0,
+          "why": 1.0,
+          "rx_us": 6057825.0,
+          "en": 0.0,
+          "P": 5.14698,
+          "dP": 0.0,
+          "id": "2921",
+          "len": 8.0,
+          "data": "0B85000000001A00"
+        },
+        {
+          "host": 78859.338,
+          "t": 0.10899999999674037,
+          "line": 3560,
+          "ep": 2.0,
+          "why": 2.0,
+          "rx_us": 40852634.0,
+          "en": 1.0,
+          "P": 5.14698,
+          "dP": 0.0,
+          "id": "2921",
+          "len": 8.0,
+          "data": "0B85000000001B00"
+        },
+        {
+          "host": 78897.282,
+          "t": 38.052999999999884,
+          "line": 7414,
+          "ep": 4.0,
+          "why": 2.0,
+          "rx_us": 78792500.0,
+          "en": 0.0,
+          "P": -1.10654,
+          "dP": 0.0,
+          "id": "2921",
+          "len": 8.0,
+          "data": "FD860000FFFE1E00"
+        }
+      ],
+      "large_peak_times_s": [
+        10.35197750000225,
+        12.469956499990076,
+        14.487076499994146,
+        16.352912499991362,
+        18.168320500000846
+      ]
+    }
+  },
+  "gait": {
+    "65": {
+      "valid_rows": 0,
+      "rows": 2344,
+      "valid_from_s": null,
+      "valid_to_s": null,
+      "frequency_valid_hz": null
+    },
+    "33": {
+      "valid_rows": 0,
+      "rows": 2344,
+      "valid_from_s": null,
+      "valid_to_s": null,
+      "frequency_valid_hz": null
+    }
+  },
+  "dofc": {
+    "L": {
+      "min": 0.0,
+      "max": 0.0
+    },
+    "R": {
+      "min": 0.0,
+      "max": 0.0
+    },
+    "valid_rows": 273,
+    "active_rows": 323,
+    "rows": 2344
+  },
+  "csv": {
+    "rows": 2047,
+    "start_s": 0.13404499999887776,
+    "last_s": 44.614131999987876,
+    "row_hz": 45.99811146953256,
+    "interarrival_median_ms": 24.086500001430977,
+    "interarrival_max_ms": 60.98799999745097,
+    "desired_R_all_zero": true,
+    "desired_L_all_zero": true
+  },
+  "sources": {
+    "logs/device-monitor-261119-215342.log": "3c0f14e556126804f6406f64699b211361faf1dfe9cf24b907c13745130cd8ce",
+    "logs/device-monitor-261119-215346.log": "4503bb81d569dbcf9e2cfc0166b9fbbd2da3d052ac88b988d3842188559c77d6",
+    "Python_GUI/Saved_Data/logs/device_manager_20261119_214749.log": "24bdbd870aeebe8b57dea32ea62b7ae3914d5acf8debef2fd34974c1f99f9ee6",
+    "Python_GUI/Saved_Data/logs/app_crash_20261119_214748.log": "57c4227539fdcc5e0770d0269b77848d5243ae944531912db8768e36d2a34298",
+    "Python_GUI/Saved_Data/trial_20261119_215418.csv": "d6574fcb453fa980eb128a6424dd79498122fe93cdc03cac1c6b9e6d4aad2e64"
+  },
+  "i2c_final": {
+    "T": {
+      "host": 78939.557,
+      "t": 80.33139849999861,
+      "line": 11678,
+      "ms": 121069.0,
+      "run": 63838.0,
+      "st": 2.0,
+      "tx": 3712.0,
+      "fail": 0.0,
+      "pack": 0.0,
+      "us": 4341.0,
+      "max": 12606.0,
+      "err": 0.0
+    },
+    "I2CA": {
+      "host": 78939.557,
+      "t": 80.32799999999406,
+      "line": 11680,
+      "async": 1.0,
+      "busy": 0.0,
+      "drop": 0.0,
+      "timeout": 0.0,
+      "avg": 6117.0,
+      "submit_max": 2.0,
+      "service_max": 2.0
+    },
+    "I2C": {
+      "host": 78939.557,
+      "t": 80.32799999999406,
+      "line": 11679,
+      "wr": 28.0,
+      "streak": 0.0,
+      "rec": 0.0,
+      "skip": 0.0
+    }
+  },
+  "nano_final": {
+    "N": {
+      "host": 78940.261,
+      "t": 81.03199999999197,
+      "line": 47,
+      "ms": 121277.0,
+      "run": 563423.0,
+      "rx": 3745.0,
+      "age": 1.0,
+      "bad": 0.0,
+      "ov": 0.0,
+      "ble": 1.0
+    },
+    "NBLE": {
+      "host": 78940.266,
+      "t": 81.03699999999662,
+      "line": 48,
+      "ok": 2058.0,
+      "fail": 0.0,
+      "us": 39.0,
+      "max": 101.0,
+      "defer": 1686.0
+    }
+  },
+  "can_final": {
+    "host": 78939.557,
+    "t": 80.32799999999406,
+    "line": 11682,
+    "rx": 114124.0,
+    "dispatch": 114124.0,
+    "bad": 0.0,
+    "unknown": 0.0,
+    "overrun": 2.0,
+    "budget": 0.0,
+    "last": "0x2921",
+    "unk": "0x0"
+  },
+  "boot_encoder_parameters": {
+    "65": [
+      0.0,
+      100.0,
+      50.0
+    ],
+    "33": [
+      0.0,
+      100.0,
+      50.0
+    ]
+  }
+}

@@ -92,6 +92,7 @@ class QtExoDeviceManager(QtCore.QObject):
         self._write_lock = None  # Created and used on the BLE event loop.
         self._write_timeout_s = 3.0
         self._command_timeout_s = 10.0
+        self._retired_ble_tasks = set()
         self._next_connect_timeout_s: Optional[float] = None  # one-shot connect timeout override
         # Persistent asyncio loop running in a background thread
         self._loop: Optional[asyncio.AbstractEventLoop] = None
@@ -642,6 +643,37 @@ class QtExoDeviceManager(QtCore.QObject):
         return (session == self._session_generation and self._client is client
                 and self._is_connected and getattr(client, "is_connected", False))
 
+    async def _bounded_ble_operation(self, operation, timeout, label):
+        """Bound the caller even if a Windows BLE operation resists cancellation.
+
+        wait_for waits for cancellation to finish (Python 3.10 included), which
+        can exceed its timeout. Keep and drain the retired task instead; the
+        write-failure path invalidates its captured session before any retry.
+        """
+        task = asyncio.ensure_future(operation)
+        try:
+            done, _ = await asyncio.wait({task}, timeout=timeout)
+            if task in done:
+                return task.result()
+        except asyncio.CancelledError:
+            self._retire_ble_task(task)
+            raise
+        self._retire_ble_task(task)
+        raise asyncio.TimeoutError(f"{label} exceeded {timeout:g}s; device execution unconfirmed")
+
+    def _retire_ble_task(self, task):
+        self._retired_ble_tasks.add(task)
+
+        def drain(completed):
+            self._retired_ble_tasks.discard(completed)
+            if not completed.cancelled():
+                # Retrieve eventual exceptions without generating a second UI
+                # error for an operation whose timeout was already reported.
+                completed.exception()
+
+        task.add_done_callback(drain)
+        task.cancel()
+
     async def _write_packets(self, client, session, label, packets, delay_before=0.0):
         """Send one complete command without interleaving another command's bytes."""
         if self._write_lock is None:
@@ -661,13 +693,13 @@ class QtExoDeviceManager(QtCore.QObject):
                             self.logger.info("Stopping %s after BLE session changed", label)
                             return False
                         self.logger.debug("%s: writing %r", label, payload)
-                        await asyncio.wait_for(
+                        await self._bounded_ble_operation(
                             client.write_gatt_char(UART_TX_UUID, payload, response=response),
-                            timeout=self._write_timeout_s,
+                            self._write_timeout_s, f"{label} GATT write",
                         )
                     if not self._write_session_current(client, session):
                         return False
-                    self.log.emit(f"{label} sent")
+                    self.log.emit(f"{label} sent; device execution unconfirmed")
                     return True
         except Exception:
             # A failed multi-part write leaves the peripheral parser's state
@@ -679,7 +711,8 @@ class QtExoDeviceManager(QtCore.QObject):
             if self._client is client and session == self._session_generation:
                 self._mark_disconnected(f"{label} write failed", client=client)
                 try:
-                    await asyncio.wait_for(client.disconnect(), timeout=self._write_timeout_s)
+                    await self._bounded_ble_operation(
+                        client.disconnect(), self._write_timeout_s, "BLE disconnect cleanup")
                 except Exception:
                     self.logger.warning("BLE cleanup after write failure failed", exc_info=True)
             raise
@@ -802,11 +835,14 @@ class QtExoDeviceManager(QtCore.QObject):
 
     @QtCore.Slot()
     def motorOff(self):
-        return self._queue_command("Motor OFF", [(b"w", True)])
+        # These are UART stream commands like E/G/f, not ATT transactions.
+        # A GATT write response is not a motor-stop acknowledgement. Waiting
+        # for it can stall Pause/Play on the Nano/Windows ATT reply path.
+        return self._queue_command("Motor OFF", [(b"w", False)])
 
     @QtCore.Slot()
     def motorOn(self):
-        return self._queue_command("Motor ON", [(b"x", True)])
+        return self._queue_command("Motor ON", [(b"x", False)])
 
     @QtCore.Slot(list)
     def updateTorqueValues(self, parameter_list: list):

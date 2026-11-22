@@ -46,6 +46,9 @@ int main()
     // Pause cancels theory without depending on a new feedback packet.
     engine.update(left, right, true, true, params, params, false, left.received_us + 1, result);
     assert(!result.dofc.valid && result.dofc.left_torque == 0 && result.left.valid);
+    assert(!result.left.control_valid && !result.right.control_valid);
+    engine.update(left, right, true, true, params, params, true, left.received_us + 1, result);
+    assert(!result.left.control_valid && !result.right.control_valid);
     // Invalid left samples do not destroy the right estimator, but cancel coupling.
     left.valid = false;
     engine.update(left, right, true, true, params, params, true, right.received_us + 2, result);

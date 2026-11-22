@@ -68,6 +68,7 @@ int main()
         }
     }
     assert(first_lock >= 140 && first_lock < 165); // Two measured complete periods after the first peak.
+    assert(periodic.estimator.output().control_valid && periodic.estimator.output().cycles == 6);
     const float rmse_cycles = sqrtf(error_sq / float(error_count)) / two_pi;
     assert(rmse_cycles < 0.055f); // Includes the causal 40 ms filter's phase lag.
 
@@ -172,6 +173,56 @@ int main()
     const float phase_before_reversal = reverse.estimator.output().phase_rad;
     for (int i = 0; i < 10; ++i) reverse.sample(0.8f + 0.01f * float(i), 1.5f);
     assert(phase_error(reverse.estimator.output().phase_rad, phase_before_reversal) < -0.3f);
+    assert(!reverse.estimator.output().control_valid);
+
+    // A 400 ms endpoint pause invalidates both phases, but keeps the
+    // period available for validation with the next compatible peak.
+    Stream dwell;
+    for (int i = 0; i <= 350; ++i) dwell.sine(float(i) * .02f, .5f);
+    assert(dwell.estimator.output().valid);
+    const uint32_t before_pause_cycles = dwell.estimator.output().cycles;
+    for (int i = 0; i < 20; ++i) dwell.sample(0.4f, 0);
+    assert(!dwell.estimator.output().valid && dwell.estimator.output().memory);
+    assert(!dwell.estimator.output().control_valid);
+    assert(dwell.estimator.output().cycles == before_pause_cycles);
+    int recovered = -1;
+    for (int i = 1; i <= 120; ++i) {
+        dwell.sine(7.0f + float(i) * .02f, .5f);
+        if (dwell.estimator.output().control_valid && recovered < 0) recovered = i;
+    }
+    assert(recovered > 0 && recovered < 60); // Next peak, not three new peaks.
+    assert(dwell.estimator.output().cycles <= before_pause_cycles + 1);
+    Stream wrong_direction;
+    for (int i = 0; i <= 350; ++i) wrong_direction.sine(float(i) * .02f, .5f);
+    for (int i = 0; i < 20; ++i) wrong_direction.sample(.4f, 0);
+    assert(wrong_direction.estimator.output().memory);
+    for (int i = 1; i <= 5; ++i) wrong_direction.sample(.4f - .02f * float(i), -1);
+    assert(!wrong_direction.estimator.output().memory);
+    assert(!wrong_direction.estimator.output().valid && !wrong_direction.estimator.output().control_valid);
+    // A reset while paused cannot reuse its cached period or emit an event.
+    for (int i = 0; i < 20; ++i) dwell.sample(dwell.last.position, 0);
+    ++dwell.epoch;
+    dwell.sample(0, 0);
+    assert(!dwell.estimator.output().memory && !dwell.estimator.output().control_valid);
+
+    // A raw wrap/backtrack around the anchor must not double-trigger. A
+    // large jump invalidates the output until a verified peak reanchors.
+    encoder_gait::ControlPhase control;
+    control.update(0.0f, 1, .02f, true, true, true);
+    assert(control.valid() && control.cycles() == 0);
+    for (int i = 1; i < 50; ++i)
+        control.update(two_pi * float(i) / 50, 1, .02f, true, false, false);
+    control.update(.02f, 1, .02f, true, true, true);
+    assert(control.valid() && control.cycles() == 1);
+    const float held = control.phase();
+    control.update(two_pi - .02f, 1, .02f, true, false, false);
+    assert(control.valid() && control.phase() == held);
+    control.update(.03f, 1, .02f, true, true, true);
+    assert(control.cycles() == 1);
+    control.update(2.0f, 1, .02f, true, false, false);
+    assert(!control.valid() && control.cycles() == 1);
+    control.update(.01f, 1, .02f, true, true, true);
+    assert(control.valid() && control.cycles() == 1);
 
     // Continuous chirp: qdot uses the derivative of its actual input phase.
     Stream variable;
@@ -227,6 +278,6 @@ int main()
     EncoderGaitEstimator invalid(invalid_config);
     assert(!invalid.update(Input{0, 0, 1, 1, 1, true}, 1));
 
-    printf("PASS: encoder phase baseline, stationary/restart, causal sine RMSE %.3f cycles, lock %.2fs, variable frequency, duplicate/stale/epoch/invalid/replay/wrap and independent sides.\n",
+    printf("PASS: encoder phase, bounded pause memory, direction and peak verification, deduplicated control phase events, sine RMSE %.3f cycles, lock %.2fs.\n",
            rmse_cycles, float(first_lock) * 0.02f);
 }

@@ -209,7 +209,7 @@ void _CANMotor::_receive_feedback(const CAN_message_t& msg, uint32_t received_us
 
         const int8_t temp = static_cast<int8_t>(msg.buf[6] < 128 ? msg.buf[6] : msg.buf[6] - 256);
         const uint8_t error_code = msg.buf[7];
-        if (error_code != 0 && error_code != _last_driver_error_code) {
+        if (error_code != 0 && error_code != _motor_data->driver_error_code) {
             logger::print("_CANMotor::read_data(): Joint: ", LogLevel::Error);
             logger::print(static_cast<uint8_t>(_id), LogLevel::Error);
             logger::print(", Driver error code: ", LogLevel::Error);
@@ -219,7 +219,7 @@ void _CANMotor::_receive_feedback(const CAN_message_t& msg, uint32_t received_us
             logger::println(" C", LogLevel::Error);
             ErrorReporter::get_instance()->report_motor_driver_error(error_code, _id);
         }
-        _last_driver_error_code = error_code;
+        _motor_data->driver_error_code = error_code;
     }
     else
     {

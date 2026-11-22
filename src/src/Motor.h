@@ -236,7 +236,6 @@ class _CANMotor : public _Motor
         float _T_MAX = 0.0f;                         /**< V3 MIT torque field limit, module output N.m. */
         float _V_MAX;                               /**< Max velocity of the motor */
         bool _enable_response;                      /**< True if the motor responded to an enable command */
-        uint8_t _last_driver_error_code = 0;        /**< Suppress repeated identical driver fault reports. */
         motor_feedback::V3Profile _v3_feedback_profile = {0, 1.0f, 1.0f};
         const uint32_t _timeout = 500;              /**< Time to wait for response from the motor in micro-seconds */
 

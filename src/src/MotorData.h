@@ -43,6 +43,7 @@ class MotorData
         float kt;                   /**< Module output torque constant, N.m/A, includes internal gearing. */
         motor_feedback::TorqueEstimate torque_feedback; /**< Updated only by accepted CAN feedback. */
         motor_feedback::PositionReference position_reference; /**< Segmented local P; never changes raw p or commands. */
+        uint8_t driver_error_code = 0; /**< Last accepted V3 feedback fault, zero when healthy. */
         struct CanDiagnostics {
             uint32_t tx_attempts = 0, tx_mailbox = 0, tx_queued = 0, tx_failed = 0, tx_invalid = 0;
             uint32_t last_tx_id = 0;

@@ -4,51 +4,121 @@
 #include <stdint.h>
 #include <math.h>
 
-// 因果运动学相位基线估计器：只使用当前及过去的编码器数据，不看未来样本。
-// 本模块不负责判断“是否正在走路”，也不拥有执行器；每个关节、每个位置段
-// 都应使用独立实例。
+// 只用当前及过去的编码器数据估计相位；每个关节和位置段使用独立实例。
+// 相位有效不代表正在行走，也不代表执行器获准输出。
 namespace encoder_gait
 {
     constexpr float pi = 3.14159265358979323846f;
     constexpr float two_pi = 2.0f * pi;
 
+    // 运动学相位可随测量反向变化；控制相位只累计可信的正向进度。
+    // 它需要估计器确认峰值和有效运动段，不自行判断是否正在行走。
+    class ControlPhase
+    {
+    public:
+        void invalidate() { _valid = false; }
+        bool valid() const { return _valid; }
+        float phase() const { return _valid ? _phase : 0.0f; }
+        uint32_t cycles() const { return _cycles; }
+
+        // phase_rad 是估计出的运动学相位，不是原始关节角度。
+        void update(float phase_rad, float frequency, float dt_s, bool gait_valid,
+                    bool confirmed_peak, bool live_peak)
+        {
+            if (!gait_valid || !isfinite(phase_rad)) { invalidate(); return; }
+
+            // 失效后须等下一个已确认峰值，才能重新建立相位锚点。
+            if (!_valid) {
+                if (confirmed_peak) anchor(phase_rad);//如果，有已确认峰值，建立锚点，开始跟踪相位
+                return;
+            }
+
+            float delta = phase_rad - _previous;
+            if (delta > pi) delta -= two_pi;
+            if (delta < -pi) delta += two_pi;
+            _previous = phase_rad;
+
+            const float max_step = 0.14f + 2.5f * two_pi * frequency * dt_s;
+            _travel += delta;
+            if (fabsf(delta) > max_step || _high - _travel > 0.35f || _travel > 1.30f * two_pi) {
+                invalidate();
+                return;
+            }
+
+            // 小幅回退时保持已发布的相位，避免控制相位来回抖动。
+            if (_travel > _high) {
+                _phase += _travel - _high;  //更新控制相位
+                if (_phase >= two_pi) _phase -= two_pi;
+                _high = _travel;
+            }
+
+            // 行程足够且再次经过峰值才完成一圈；只有实时峰值计入周期数。
+            if (confirmed_peak && _travel >= 0.75f * two_pi) {
+                if (live_peak) ++_cycles;
+                _travel -= _high;
+                _high = 0.0f;
+            }
+        }
+
+    private:
+        void anchor(float phase_rad)
+        {
+            _valid = true;
+            _previous = _phase = phase_rad;
+            _travel = _high = 0.0f;
+        }
+
+        bool _valid = false;
+        //前一个相位，当前相位，累计行程，最大行程
+        float _previous = 0.0f, _phase = 0.0f, _travel = 0.0f, _high = 0.0f;
+        uint32_t _cycles = 0;
+    };
+
+    //状态：无效、静止、获取中、周期性
     enum class State : uint8_t { invalid = 0, stationary = 1, acquiring = 2, periodic = 3 };
 
     struct Input
     {
-        float position;           // 关节角 q，单位 rad；原点由当前位置段自行定义。
-        float velocity;           // 关节角速度 qdot，单位 rad/s；方向约定与 position 相同。
+        float position;           // 关节角，rad。
+        float velocity;           // 关节角速度，rad/s。
         uint32_t sequence;
         uint32_t epoch;
         uint32_t received_us;      // MCU 分发时间，不是电机内部采样时钟。
-        bool valid;               // 反馈新鲜、数值有限且位置参考可用。
+        bool valid;               // 反馈与位置参考可用。
     };
 
     struct Config
     {
-        uint32_t max_age_us = 100000;          // 允许的最大反馈年龄。
-        float filter_tau_s = 0.04f;             // 一阶低通时间常数 tau。
-        float min_amplitude_rad = 0.08f;        // 认可周期运动所需的最小振幅。
-        float min_frequency_hz = 0.25f;         // 周期检测的最低频率。
-        float max_frequency_hz = 2.5f;          // 周期检测的最高频率。
-        float stationary_velocity_rad_s = 0.02f;// 静止速度阈值。
-        float stationary_position_rad = 0.005f; // 静止期间允许的位置漂移。
-        uint32_t stationary_hold_us = 250000;   // 持续静止多久才进入 stationary。
-        float peak_velocity_rad_s = 0.04f;      // 允许寻找峰值前的最小正速度。
-        float max_period_change_fraction = 0.35f;// 相邻周期最大相对变化率。
+        uint32_t max_age_us = 100000;
+        float filter_tau_s = 0.04f;
+        float min_amplitude_rad = 0.08f;
+        float min_frequency_hz = 0.25f;
+        float max_frequency_hz = 2.5f;
+        float stationary_velocity_rad_s = 0.02f;
+        float stationary_position_rad = 0.005f;
+        uint32_t stationary_hold_us = 200000;
+        uint32_t memory_min_us = 550000;
+        uint32_t memory_max_us = 900000;
+        float resume_displacement_rad = 0.018f;
+        float peak_velocity_rad_s = 0.04f;
+        float max_period_change_fraction = 0.35f;
     };
 
     struct Output
     {
-        float phase_rad = 0.0f;    // [0, 2pi)，0 在正角度峰值附近，不代表脚跟着地。
-        float frequency_hz = 0.0f;
-        float center = 0.0f;
-        float amplitude = 0.0f;
-        float filtered_position = 0.0f;
-        float filtered_velocity = 0.0f;
+        float phase_rad = 0.0f;    // [0, 2π)，0 在正角度峰值附近，不代表脚跟着地。
+        float frequency_hz = 0.0f;// 估计的步频，Hz。
+        float center = 0.0f;// 位置包络中心，rad。
+        float amplitude = 0.0f;// 位置包络振幅，rad。
+        float filtered_position = 0.0f;// 滤波后的位置，rad。
+        float filtered_velocity = 0.0f;// 滤波后的速度，rad/s。
         float confidence = 0.0f;   // 启发式质量指标，不是概率。
         State state = State::invalid;
         bool valid = false;       // 仅表示相位有效，绝不等于允许驱动执行器。
+        bool memory = false;      // 暂存旧周期证据，当前相位仍需重新确认。
+        bool control_valid = false;
+        float control_phase_rad = 0.0f; ///控制器输出后的相位
+        uint32_t cycles = 0;      // 控制器累计确认的实时完整周期。
         uint32_t epoch = 0;
         uint32_t sequence = 0;
         uint32_t received_us = 0;
@@ -69,12 +139,15 @@ namespace encoder_gait
 
         const Output& output() const { return _output; }
 
-        // 只有真正消费了新的可用样本才返回 true。相同 sequence 的重复样本不会
-        // 再次滤波、推进相位或计数周期；但每次调用仍会检查反馈是否过期。
-        bool update(const Input& sample, uint32_t now_us)
+        // 仅消费新样本时返回 true；重复样本仍需接受过期检查。
+        bool update(const Input& sample, uint32_t now_us, bool control_allowed = true)
         {
-            // epoch 为 0、反馈无效、数值非有限或反馈过期时，整个估计状态清零。
-            // 这样可以避免把断裂位置段、NaN 或旧数据继续解释成步态。
+            if (!control_allowed) {
+                _control.invalidate();
+                _output.control_valid = false;
+                _output.control_phase_rad = 0.0f;
+            }
+            // 反馈失效或过期时清空估计，避免沿用旧相位。
             if (!configuration_valid() || !sample.valid || !sample.epoch ||
                 !isfinite(sample.position) || !isfinite(sample.velocity) ||
                 uint32_t(now_us - sample.received_us) > _config.max_age_us)
@@ -88,13 +161,11 @@ namespace encoder_gait
                 const uint32_t sequence_delta = sample.sequence - _output.sequence;
                 if (!sequence_delta)
                 {
-                    // 重复缓存样本必须保持原时间戳；若调用方改了时间戳，
-                    // 说明数据链路异常，不能用重新盖章来掩盖反馈中断。
+                    // 同一序号更改时间戳属于数据链路异常。
                     if (sample.received_us != _output.received_us) reset();
                     return false;
                 }
-                // uint32 sequence 正常回绕仍被视为向前；若差值落在半个整数空间
-                // 之后，则更像是倒放/重放的旧样本，必须丢弃。
+                // 半空间比较允许序号正常回绕，并拒绝旧样本。
                 if (sequence_delta >= 0x80000000u)
                 {
                     reset();
@@ -118,10 +189,7 @@ namespace encoder_gait
             }
 
             const float dt_s = float(dt_us) * 1e-6f;
-            // 自适应一阶低通：
-            //   alpha = dt / (tau + dt)
-            //   x_filtered(k) = x_filtered(k-1) + alpha * (x(k)-x_filtered(k-1))
-            // dt 越大，越信任新样本；tau 越大，滤波越平滑但延迟越明显。
+            // 一阶低通：间隔越长，新样本权重越大。
             const float alpha = dt_s / (_config.filter_tau_s + dt_s);
             const float previous_velocity = _output.filtered_velocity;
             const float previous_position = _output.filtered_position;
@@ -132,10 +200,9 @@ namespace encoder_gait
             _output.sequence = sample.sequence;
             _output.received_us = sample.received_us;
 
-            // 只有原始速度和滤波后速度都很小，才开始累计“静止保持时间”。
-            // 期间位置漂移过大则重新起算，避免把慢速运动误判为静止。
-            if (fabsf(sample.velocity) <= _config.stationary_velocity_rad_s &&
-                fabsf(_output.filtered_velocity) <= _config.stationary_velocity_rad_s)
+            // 静止判断使用原始反馈，避免滤波延迟误判停顿。
+            const bool slow = fabsf(sample.velocity) <= _config.stationary_velocity_rad_s;
+            if (slow)
             {
                 if (!_quiet || fabsf(sample.position - _quiet_position) > _config.stationary_position_rad)
                 {
@@ -143,54 +210,100 @@ namespace encoder_gait
                     _quiet_since_us = sample.received_us;
                     _quiet_position = sample.position;
                 }
-                if (uint32_t(sample.received_us - _quiet_since_us) >= _config.stationary_hold_us)
+                if (!_suspended && uint32_t(sample.received_us - _quiet_since_us) >= _config.stationary_hold_us)
                 {
-                    clear_motion();
-                    _output.center = _output.filtered_position;
-                    _output.state = State::stationary;
-                    return true;
+                    _suspended = true;
+                    _pause_us = _quiet_since_us;
+                    _pause_position = _quiet_position;
+                    _pause_direction = _last_direction;
+                    bool upper_endpoint = false;
+                    if (_output.amplitude >= _config.min_amplitude_rad) {
+                        const float centered = _pause_position - _output.center;
+                        if (fabsf(centered) >= 0.80f * _output.amplitude) {
+                            _pause_direction = centered > 0 ? -1 : 1;
+                            upper_endpoint = centered > 0;
+                        }
+                    } else if (_rising_armed &&
+                               _cycle_max - _cycle_min >= 2.0f * _config.min_amplitude_rad &&
+                               _pause_position >= _cycle_max - _config.resume_displacement_rad) {
+                        _pause_direction = -1;
+                        upper_endpoint = true;
+                    }
+                    _plateau_peak = _rising_armed && upper_endpoint;
                 }
             }
             else _quiet = false;
 
-            // 在两个正向峰值之间记录位置包络，后续用 max/min 估计中心和振幅。
+            // 峰值之间的位置包络用于估计中心和振幅。
             _cycle_min = fminf(_cycle_min, _output.filtered_position);
             _cycle_max = fmaxf(_cycle_max, _output.filtered_position);
+            bool confirmed_peak = false, live_peak = false;//是否确认峰值，是否实时峰值
+            if (_suspended) {
+                if (uint32_t(sample.received_us - _pause_us) >= memory_limit_us() &&
+                    (_have_peak || _rising_armed || _await_peak)) {
+                    discard_cycle();
+                    _plateau_peak = false;
+                    _pause_direction = 0;
+                }
+                const float displacement = sample.position - _pause_position;
+                const bool moving = fabsf(displacement) >= _config.resume_displacement_rad &&
+                    fabsf(sample.velocity) >= _config.peak_velocity_rad_s &&
+                    displacement * sample.velocity > 0.0f;
+                if (!moving) {
+                    _output.state = slow ? State::stationary : State::acquiring;
+                    _output.memory = _have_peak || _plateau_peak;
+                    if (!_output.memory) _output.center = _output.filtered_position;
+                    publish_phase(dt_s, false, false, false, false);
+                    return true;
+                }
+                const int direction = displacement > 0.0f ? 1 : -1;
+                if (_pause_direction && direction != _pause_direction) discard_cycle();
+                else if (_plateau_peak && direction < 0 &&
+                         (!_have_peak || (_pause_us != _last_peak_us &&
+                          uint32_t(_pause_us - _last_peak_us) < 0x80000000u))) {
+                    // 离开平台且方向正确后才确认峰值，避免停在峰顶时重复计数。
+                    confirmed_peak = observe_peak(_pause_us, _pause_position);
+                    _rising_armed = false;
+                }
+                _await_peak = _period_count >= 2 && !confirmed_peak;
+                _suspended = _plateau_peak = false;
+            }
+            if (fabsf(sample.velocity) >= _config.peak_velocity_rad_s)
+                _last_direction = sample.velocity > 0.0f ? 1 : -1;
             if (_output.filtered_velocity >= _config.peak_velocity_rad_s) _rising_armed = true;
             if (_rising_armed && previous_velocity > 0.0f && _output.filtered_velocity <= 0.0f)
             {
-                // 速度从正变负，说明通过正角度峰值。峰值通常发生在两个采样点
-                // 之间，因此按速度过零在线性插值，估计更准确的峰值时刻和位置。
-                // fraction = v_prev / (v_prev - v_now)
+                // 速度由正转负时，线性插值求正角度峰值的时刻和位置。
                 const float fraction = previous_velocity / (previous_velocity - _output.filtered_velocity);
                 const uint32_t peak_us = previous_us + uint32_t(fraction * float(dt_us));
                 const float peak_position = previous_position +
                     fraction * (_output.filtered_position - previous_position);
-                observe_peak(peak_us, peak_position);
+                confirmed_peak = observe_peak(peak_us, peak_position);
+                live_peak = confirmed_peak;
+                _await_peak = false;
                 _rising_armed = false;
             }
 
             if (_period_count && uint32_t(sample.received_us - _last_peak_us) >
                 uint32_t(1.6f * 1e6f / _output.frequency_hz))
             {
-                // 超过约 1.6 个预计周期仍没有新峰值，认为运动已中断或频率失配。
-                clear_motion();
+                // 长时间没有新峰值则丢弃周期证据。
+                discard_cycle();
             }
-            _output.valid = _period_count >= 2;
-            _output.state = _output.valid ? State::periodic : State::acquiring;
+            const bool valid = _period_count >= 2 && !_await_peak;
+            _output.memory = _await_peak;
+            _output.state = valid ? State::periodic : State::acquiring;
+            publish_phase(dt_s, valid, confirmed_peak, live_peak, control_allowed);
+            return true;
+        }
+
+    private:
+        void publish_phase(float dt_s, bool valid, bool confirmed_peak, bool live_peak, bool control_allowed)
+        {
+            _output.valid = valid;
             if (_output.frequency_hz > 0.0f && _output.amplitude >= _config.min_amplitude_rad)
             {
-                // 用同一个因果滤波器处理 q 和 qdot，因此相位保留真实滤波延迟。
-                // 不使用未来样本，也不强制相位单调递增，以免掩盖反向运动或变速。
-                //
-                // 对近似正弦运动：
-                //   q - center = A * cos(theta)
-                //   qdot       = -A * omega * sin(theta)
-                //   omega      = 2*pi*f
-                // 因此构造单位圆坐标：
-                //   x = q_filtered - center
-                //   y = -qdot_filtered / (2*pi*f)
-                // 再由 atan2(y, x) 求 theta。
+                // q-center≈A·cosθ，qdot≈-A·2πf·sinθ；atan2 求运动学相位。
                 const float x = _output.filtered_position - _output.center;
                 const float y = -_output.filtered_velocity / (two_pi * _output.frequency_hz);
                 _output.phase_rad = atan2f(y, x);
@@ -198,24 +311,30 @@ namespace encoder_gait
             }
             if (_output.valid)
             {
-                // 置信度由三项共同决定：
-                // 1) 振幅是否明显高于最小门槛；
-                // 2) 当前周期与上一周期是否稳定；
-                // 3) 是否已经积累足够多的周期（最多只继续缓慢增加）。
+                // 质量指标综合振幅、周期稳定性和已观察到的周期数。
                 const float amplitude_quality = fminf(1.0f,
                     _output.amplitude / (2.0f * _config.min_amplitude_rad));
                 _output.confidence = amplitude_quality * _period_quality *
                     fminf(1.0f, 0.7f + 0.1f * float(_period_count - 2));
             }
             else _output.confidence = 0.0f;
-            return true;
+            _control.update(_output.phase_rad, _output.frequency_hz, dt_s, valid && control_allowed,
+                            confirmed_peak, live_peak);
+            _output.control_valid = _control.valid();
+            _output.control_phase_rad = _control.phase();
+            _output.cycles = _control.cycles();
+        }
+        // 短暂停顿保留旧周期证据的时长，受上下限约束。
+        uint32_t memory_limit_us() const
+        {
+            if (_last_period_s <= 0.0f) return _config.memory_max_us;
+            return uint32_t(fminf(float(_config.memory_max_us),
+                fmaxf(float(_config.memory_min_us), 450000.0f * _last_period_s)));
         }
 
-    private:
         bool configuration_valid() const
         {
-            // 时间差采用 uint32 回绕算法，因此相关上限必须小于 2^31 us；
-            // 各阈值还必须是有限、正数，并满足最小频率 < 最大频率。
+            // uint32 回绕时间差要求各时间上限小于半个计数空间。
             return _config.max_age_us && _config.max_age_us < 0x80000000u &&
                 isfinite(_config.filter_tau_s) && _config.filter_tau_s >= 0.0f &&
                 isfinite(_config.min_amplitude_rad) && _config.min_amplitude_rad > 0.0f &&
@@ -224,12 +343,23 @@ namespace encoder_gait
                 isfinite(_config.stationary_velocity_rad_s) && _config.stationary_velocity_rad_s > 0.0f &&
                 isfinite(_config.stationary_position_rad) && _config.stationary_position_rad > 0.0f &&
                 _config.stationary_hold_us && _config.stationary_hold_us < 0x80000000u &&
+                _config.memory_min_us > _config.stationary_hold_us &&
+                _config.memory_max_us >= _config.memory_min_us && _config.memory_max_us < 0x80000000u &&
+                isfinite(_config.resume_displacement_rad) &&
+                _config.resume_displacement_rad > _config.stationary_position_rad &&
                 isfinite(_config.peak_velocity_rad_s) && _config.peak_velocity_rad_s > 0.0f &&
                 isfinite(_config.max_period_change_fraction) && _config.max_period_change_fraction > 0.0f &&
                 _config.max_period_change_fraction < 1.0f;
         }
 
         void clear_motion()
+        {
+            _suspended = _plateau_peak = false;
+            _last_direction = _pause_direction = 0;
+            discard_cycle();
+        }
+
+        void discard_cycle()
         {
             // 清除周期运动证据，但保留当前滤波位置，避免位置输出突然跳变。
             _have_peak = false;
@@ -245,12 +375,16 @@ namespace encoder_gait
             _output.frequency_hz = 0.0f;
             _output.amplitude = 0.0f;
             _output.confidence = 0.0f;
+            _await_peak = false;
+            _output.memory = _output.control_valid = false;
+            _output.control_phase_rad = 0.0f;
+            _control.invalidate();
+            _output.cycles = _control.cycles();
         }
 
         void seed(const Input& sample)
         {
-            // 新位置段、首次输入或反馈间断后的第一帧只负责建立初始状态，
-            // 不立即声称已经检测到周期。
+            // 新位置段的第一帧只建立基准，不立即认定周期。
             _received = true;
             _output.epoch = sample.epoch;
             _output.sequence = sample.sequence;
@@ -267,14 +401,9 @@ namespace encoder_gait
             _rising_armed = sample.velocity >= _config.peak_velocity_rad_s;
         }
 
-        void observe_peak(uint32_t peak_us, float peak_position)
+        bool observe_peak(uint32_t peak_us, float peak_position)
         {
-            // 相邻正峰值的时间差就是周期：
-            //   T = t_peak(k) - t_peak(k-1)
-            //   f = 1 / T
-            // 一个周期的角度振幅用该周期内包络估计：
-            //   center = (max + min) / 2
-            //   amplitude = (max - min) / 2
+            // 相邻正角度峰值给出周期；峰间最大、最小值给出振幅和中心。
             const float period_s = float(uint32_t(peak_us - _last_peak_us)) * 1e-6f;
             const float amplitude = 0.5f * (_cycle_max - _cycle_min);
             const bool usable_period = _have_peak &&
@@ -283,8 +412,7 @@ namespace encoder_gait
                 amplitude >= _config.min_amplitude_rad;
             if (usable_period)
             {
-                // 周期变化过大时，清空既有周期计数，防止把突变运动接续成
-                // 一个看似稳定的步态；频率则采用相邻估计的简单平均。
+                // 周期突变时重新积累证据，避免错误接续旧运动段。
                 const float change = _last_period_s > 0.0f ?
                     fabsf(period_s - _last_period_s) / _last_period_s : 0.0f;
                 if (_period_count && change > _config.max_period_change_fraction)
@@ -299,23 +427,27 @@ namespace encoder_gait
             }
             else
             {
-                // 周期过快、过慢或振幅太小，不能作为有效步态周期。
                 _period_count = 0;
                 _last_period_s = 0.0f;
                 _output.frequency_hz = 0.0f;
                 _output.amplitude = 0.0f;
             }
             _have_peak = true;
-            // 即使本次周期被拒绝，也要移动峰值锚点；否则快速振荡可能被
-            // 错误地按较慢的子谐波接受。
+            // 拒绝本次周期也更新锚点，避免把快速振荡误认成较慢周期。
             _last_peak_us = peak_us;
             _cycle_min = peak_position;
             _cycle_max = peak_position;
+            return usable_period && _period_count >= 2;
         }
 
         Config _config;
         Output _output;
         bool _received = false, _quiet = false, _have_peak = false, _rising_armed = false;
+        bool _suspended = false, _plateau_peak = false, _await_peak = false;
+        int _last_direction = 0, _pause_direction = 0;
+        uint32_t _pause_us = 0;
+        float _pause_position = 0.0f;
+        ControlPhase _control;
         uint32_t _quiet_since_us = 0, _last_peak_us = 0;
         float _quiet_position = 0.0f, _cycle_min = 0.0f, _cycle_max = 0.0f;
         float _last_period_s = 0.0f, _period_quality = 0.0f;

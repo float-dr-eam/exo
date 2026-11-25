@@ -179,6 +179,19 @@ bool Exo::run()
         {
             last_print_ms = now_ms;
             const auto stats = real_time_i2c::stats();
+            /*
+             * [T] 控制与实时 I2C 累计诊断：
+             * ms=开机后毫秒；run=已执行的控制周期数；st=外骨骼状态码（7=电机启动阶段）；
+             * tx/fail/pack=I2C 成功发送/发送失败/打包失败次数；
+             * us/max=最近一次/最大一次 I2C 提交到完成耗时(μs)，不是 CPU 占用；
+             * err=最近一次 I2C 错误码。
+             * [I2C] wr=最近写入字节数；streak=连续失败次数；
+             * rec=恢复次数；skip=因重试限制跳过次数。
+             * [I2CA] async/busy=异步模式/传输进行中；
+             * drop=因忙跳过提交次数；timeout=超时次数；
+             * avg=已完成传输平均耗时(μs，成功和失败均计入)；
+             * submit_max/service_max=提交/服务操作的最长前台耗时(μs)。
+             */
             runtime_diagnostics::print("[T] ms=%lu run=%lu st=%u tx=%lu fail=%lu pack=%lu us=%lu max=%lu err=%u\n",
                 (unsigned long)now_ms, (unsigned long)cycles, data->get_status(),
                 (unsigned long)stats.tx_ok, (unsigned long)stats.tx_failed, (unsigned long)stats.pack_failed,
@@ -191,6 +204,15 @@ bool Exo::run()
                 unsigned(stats.async), unsigned(stats.busy), (unsigned long)stats.busy_skipped,
                 (unsigned long)stats.timeouts, (unsigned long)(completed ? stats.total_tx_us / completed : 0),
                 (unsigned long)stats.submit_max_us, (unsigned long)stats.service_max_us);
+            /*
+             * [LOOP] 当前状态窗口的控制循环时序：
+             * st=状态码；n=周期样本数；dt_avg/dt_max=相邻循环起点间平均/最大间隔(μs)；
+             * over2/over25=间隔超过 2/2.5 ms 的次数；
+             * work_avg/work_max=循环主体平均/最大耗时(μs，含诊断输出)。
+             * [CAN] 接收轮询累计计数：rx=收到帧；dispatch=分派给接收者；
+             * bad=无效帧；unknown=无匹配接收者；overrun=接收溢出；
+             * budget=轮询预算耗尽次数；last/unk=最近接收/未匹配 CAN ID。
+             */
             runtime_diagnostics::print("[LOOP] st=%u n=%lu dt_avg=%lu dt_max=%lu over2=%lu over25=%lu work_avg=%lu work_max=%lu\n",
                 loop_timing.status(), (unsigned long)loop_timing.n,
                 (unsigned long)(loop_timing.n ? loop_timing.dt_sum / loop_timing.n : 0),
@@ -205,6 +227,17 @@ bool Exo::run()
                 (unsigned long)can_stats.invalid, (unsigned long)can_stats.unmatched,
                 (unsigned long)can_stats.overrun, (unsigned long)can_stats.budget_hits,
                 (unsigned long)can_stats.last_rx_id, (unsigned long)can_stats.last_unmatched_id);
+            /*
+             * [MC{id}] 电机命令发送累计计数：used=关节配置使用；en=软件使能；
+             * on=软件电源状态；tx=发送尝试；mb=进入 CAN mailbox；q=排队；
+             * fail=未被 CAN 发送接口接受；invalid=无效命令打包次数；
+             * id=最近发送 CAN ID；cmd=最近打包的方向修正后模块输出力矩命令(N·m)。
+             * mb/q/cmd 均不是电机收到命令或实际输出力矩的证明。
+             * [MR{id}] 电机反馈累计计数：seen=见到的帧；ok=接受的反馈；
+             * reject=拒绝的反馈；paused=软件禁用期间收到的反馈；
+             * state=反馈状态(0 从未收到、1 新鲜、2 过期)；
+             * id/fn=最近反馈 CAN ID/功能码。
+             */
             for (const MotorData* motor : {&data->right_side.hip.motor, &data->left_side.hip.motor})
             {
                 const auto& diag = motor->can_diagnostics;
@@ -231,6 +264,17 @@ bool Exo::run()
                 // CAN::poll supplies this receipt/dispatch time; it is not the
                 // motor's internal sampling clock or a CAN hardware timestamp.
                 const uint32_t log_us = micros();
+                /*
+                 * [M{id}] 电机反馈快照，{id} 是关节/电机编号；
+                 * 当前双髋配置中 33=右髋、65=左髋：
+                 * seq=已接受反馈序号；rx_us=本机 CAN 轮询接收时间；log_us=本行打印时间；
+                 * age=反馈距打印时间(ms，-1 表示未收到)；valid=反馈新鲜且 P/V/I 有限；
+                 * en=软件使能；st=外骨骼状态码（7=电机启动阶段）；
+                 * P=模块输出轴位置(rad)；V=模块输出轴速度(rad/s)；I=反馈电流(A)；
+                 * est=平滑电流力矩估计乘外部传动比(N·m)，不是独立力矩传感器读数；
+                 * ep=本地位置段编号；pv=相对位置有效；Pr=该段相对位移(rad)。
+                 * en/valid 不能单独证明电机已撤力或正在输出。
+                 */
                 for (const MotorData* motor : {&data->right_side.hip.motor, &data->left_side.hip.motor})
                 {
                     const auto& feedback = motor->torque_feedback;
@@ -333,6 +377,21 @@ void Exo::_log_encoder_research(uint32_t now_us)
         const bool fresh =
             uint32_t(now_us - p.received_us) <= motor_feedback::max_age_us;
 
+        /*
+         * [G{id}] 编码器步态运动学估计，{id} 是关节/电机编号；
+         * 当前双髋配置中 33=右髋、65=左髋：
+         * v=日志格式版本；seq=反馈序号；rx_us=反馈接收时间(μs)；
+         * ep=本地位置段编号；st=估计状态(0 无效、1 静止、2 建立中、3 周期运动)；
+         * ok=相位有效且反馈新鲜，不表示允许电机输出；
+         * ph=运动学相位(rad，零点靠近正角度峰值，不代表脚跟着地)；
+         * hz=估计频率(Hz)；cf=启发式质量分数，不是概率；
+         * q=滤波后位置(rad)；amp/ctr=位置包络振幅/中心(rad)；
+         * out=预留字段，当前固定为 0；us=编码器研究更新耗时(μs)。
+         * [GC{id}] 控制相位跟踪：log_us=本行打印时间；
+         * seq/ep=对应反馈序号/位置段；mem=暂存旧周期证据标志；
+         * ok=控制相位有效且反馈新鲜；ph=控制相位(rad)；
+         * cy=已确认的实时完整周期累计数。
+         */
         runtime_diagnostics::print(
             "[G%u] v=2 seq=%lu rx_us=%lu ep=%lu st=%u ok=%u "
             "ph=%.4f hz=%.3f cf=%.3f q=%.5f amp=%.4f ctr=%.4f "
@@ -365,11 +424,14 @@ void Exo::_log_encoder_research(uint32_t now_us)
     }
 
     if (research.left_selected || research.right_selected)
-        // [GD] 左右配对的 DOFC 研究日志：
-        // log_us=当前日志时间；rx_us=DOFC 配对反馈时间；
-        // cfg=左右参数是否均合法且一致；active=是否检测到运动；
-        // warm=延迟历史是否已填充；ok=理论输出是否有效；
-        // L/R=左右理论力矩(N.m)，不是实际电机输出；out=预留输出字段。
+        /*
+        [GD] 左右配对的 DOFC 研究日志：
+        v=日志格式版本；log_us=当前日志时间；rx_us=DOFC 配对反馈时间；
+        cfg=左右参数是否均合法且一致；active=运动门控仍有效（含静止淡出）；
+        warm=延迟历史是否已填充；ok=理论输出是否有效；
+        L/R=左右理论力矩(N.m)，不是实际电机输出；out=预留输出字段；
+        mem=运动证据保留标志；gate=运动门控系数(0～1)。
+        */
         runtime_diagnostics::print("[GD] v=2 log_us=%lu rx_us=%lu cfg=%u active=%u warm=%u ok=%u L=%.4f R=%.4f out=0 mem=%u gate=%.3f\n",
             (unsigned long)now_us, (unsigned long)research.dofc.received_us,
             unsigned(research.pair_parameters_valid), unsigned(research.dofc.active),

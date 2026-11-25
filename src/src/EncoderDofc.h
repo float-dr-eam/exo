@@ -131,13 +131,13 @@ namespace encoder_dofc
                 if (_have_motion) apply_gate(now_us);
                 return _output;
             }
-            const uint32_t pair_us = left_age < right_age ? left.received_us : right.received_us;
+            const uint32_t pair_us = left_age < right_age ? left.received_us : right.received_us;// 取较新的时间戳作为配对时间，保证延迟历史的时间顺序。
             const uint32_t pair_dt = _have_pair ? uint32_t(pair_us - _last_pair_us) : 0;
             _have_pair = true;
             _last_pair_us = pair_us;
             _paired_left_sequence = _left.sequence;
             _paired_right_sequence = _right.sequence;
-            _output.received_us = pair_us;
+            _output.received_us = pair_us;// 记录当前配对时间戳，便于日志输出。
 
             if (_have_motion && uint32_t(pair_us - _last_motion_us) >= _config.history_hold_us)
                 clear_motion();

@@ -39,6 +39,23 @@
 
 //Note: Status values are in StatusDefs.h
 
+struct ControlLink
+{
+    bool connected = false;
+    uint32_t last_ms = 0;
+
+    bool report_due(bool up, uint32_t now_ms) const {
+        return up != connected || (up && uint32_t(now_ms - last_ms) >= 100);
+    }
+    bool fresh(uint32_t now_ms) const {
+        return connected && uint32_t(now_ms - last_ms) <= 350;
+    }
+    void record(bool up, uint32_t now_ms) {
+        connected = up;
+        last_ms = now_ms;
+    }
+};
+
 //Type used for the for each joint method, the function should take JointData as input and return void
 typedef void (*for_each_joint_function_t) (JointData*, float*); 
 
@@ -117,6 +134,7 @@ class ExoData
          * @param status_to_set status_defs::messages::status_t
          */
         void set_status(uint16_t status_to_set);
+        void set_user_paused(bool paused);
         
         /**
          * @brief Get the status object
@@ -163,7 +181,19 @@ class ExoData
 		float filtered_batt_pwr = 0;/**< Filtered battery power*/
         SideData left_side;     /**< Data for the left side */
         SideData right_side;    /**< Data for the right side */
-        encoder_research::Data encoder_research; /**< Local, zero-output encoder study; not FSR phase. */
+        encoder_research::Data encoder_research;
+#if defined(ARDUINO_TEENSY36) || defined(ARDUINO_TEENSY41)
+        uint32_t control_pass = 0;
+        encoder_research::Engine encoder_engine;
+        encoder_dofc::BilateralDofc powered_dofc; // 两个髋控制器共用一份实输出历史。
+        ControlLink control_link;
+        void observe_control_link(bool up, uint32_t now_ms);
+        void trip_coupled_output();
+        static encoder_dofc::Sample hip_feedback(const JointData& hip, uint32_t now_us);
+        static encoder_gait::Input encoder_input(const JointData& hip, uint32_t now_us);
+        bool both_hips_use_dofc() const;
+        bool bilateral_trial_allowed();
+#endif
 
         uint32_t mark;          /**< Used for timing, currently only used by the nano */
 

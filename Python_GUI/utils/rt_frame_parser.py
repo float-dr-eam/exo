@@ -4,7 +4,7 @@ import re
 
 class RtFrameParser:
     MAX_FRAME_CHARS = 256
-    HEADER = re.compile(r"S([?a])(\d{1,2})c")
+    HEADER = re.compile(r"S([?a~])(\d{1,2})c")
     INTEGER = re.compile(r"[+-]?\d{1,7}\Z")
 
     def __init__(self):
@@ -35,11 +35,16 @@ class RtFrameParser:
                     self.rejected += 1
                 break
             header = self.HEADER.fullmatch(self.buffer[:header_end + 1])
-            if not header or not 2 <= int(header[2]) <= 16:
+            if not header:
                 self.buffer = self.buffer[1:]
                 self.rejected += 1
                 continue
+            command = header[1]
             count = int(header[2])
+            if (command == "~" and count != 1) or (command != "~" and not 2 <= count <= 16):
+                self.buffer = self.buffer[1:]
+                self.rejected += 1
+                continue
             cursor = header_end + 1
             values = []
             invalid = False
@@ -68,6 +73,6 @@ class RtFrameParser:
                     self.buffer = ""
                     self.rejected += 1
                 break
-            frames.append((header[1], values))
+            frames.append((command, values))
             self.buffer = self.buffer[cursor:]
         return frames

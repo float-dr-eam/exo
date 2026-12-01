@@ -51,7 +51,6 @@ class Exo
         StatusLed status_led;   /**< Used to display the system status */
 			
 	private:
-        encoder_research::Engine _encoder_research;
         void _update_encoder_research();
         void _log_encoder_research(uint32_t now_us);
 };

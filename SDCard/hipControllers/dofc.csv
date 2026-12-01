@@ -1,0 +1,6 @@
+5,"header size"
+4,"parameter count"
+,Bilateral DOFC powered hip torque
+,Parameter order:
+DofcGain,DelayMs,FilterMs,LimitNm
+0.5,100,50,0.5

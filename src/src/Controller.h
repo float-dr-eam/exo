@@ -33,7 +33,7 @@
  * All controllers must have a: float calc_motor_cmd() that returns a torque cmd in Nm.  
  * 
  */
-class _Controller
+class _Controller : public motor_command::OutputPolicy
 {
 	public:
         /**
@@ -206,12 +206,30 @@ class ZeroTorque : public _Controller
         float calc_motor_cmd();
 };
 
+/** 双侧编码器 DOFC 前馈控制器；左右髋必须作为一对共同满足输出许可。 */
+class Dofc : public _Controller
+{
+    public:
+        Dofc(config_defs::joint_id id, ExoData* exo_data);
+        // 计算本侧的关节力矩请求；实际发送前还会由 filter_motor_command 再次校验。
+        float calc_motor_cmd() override;
+        // CAN 命令发送前的最后一道检查：双侧模式、运行许可、反馈新鲜度及力矩一致性。
+        motor_command::Command filter_motor_command(const motor_command::Command& requested, uint32_t now_us) const override;
+
+        void on_rejected_torque() const override; // 非零力矩被发送层拒绝时锁止双侧 DOFC，避免另一侧继续单独输出。
+    private:
+        //_pair 是一个引用，而不是一个独立的新对象
+        //_pair 引用的是 ExoData 里的成员 powered_dofc
+        encoder_dofc::BilateralDofc& _pair;//实际双侧控制状态管理及算法入口
+};
+
 /** Research controller: all actual MIT command fields remain zero. */
 class EncoderShadow : public _Controller
 {
     public:
         EncoderShadow(config_defs::joint_id id, ExoData* exo_data);
-        float calc_motor_cmd();
+        float calc_motor_cmd() override;
+        motor_command::Command filter_motor_command(const motor_command::Command&, uint32_t) const override { return {}; }
 };
 
 /**

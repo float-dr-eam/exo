@@ -31,6 +31,7 @@ class RtBridge(QtCore.QObject):
     controllerValuesReceived = QtCore.Signal(list)
     paramUpdateAckReceived = QtCore.Signal(dict)
     rtDataUpdated = QtCore.Signal(list)
+    buckPowerGoodUpdated = QtCore.Signal(int)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -328,8 +329,16 @@ class RtBridge(QtCore.QObject):
         for command, values in self._frame_parser.feed(s):
             if command == 'a':
                 self._handle_param_update_ack(values)
+            elif command == '~':
+                self._handle_buck_power_good(values)
             else:
                 self._emit_rt_frame(values)
+
+    def _handle_buck_power_good(self, values):
+        if len(values) != 1 or values[0] not in (0.0, 1.0, 2.0):
+            self.logger.warning("Ignoring invalid buck PGOOD status: %s", values)
+            return
+        self.buckPowerGoodUpdated.emit(int(values[0]))
 
     def _emit_rt_frame(self, values):
         values = list(values)

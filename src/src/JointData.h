@@ -15,6 +15,7 @@
 
 #include "MotorData.h"
 #include "ControllerData.h"
+#include "MotorCommand.h"
 #include "ParseIni.h"
 #include "Board.h"
 
@@ -41,6 +42,10 @@ class JointData {
 
         void configure_torque_sensor(const uint8_t* config_to_send);
 
+        encoder_research::Mode encoder_mode() const {
+            return is_used ? controller.encoder_mode() : encoder_research::Mode::off;
+        }
+
         motor_feedback::TorqueSource telemetry_torque_source(uint32_t now_us) const
         {
             return motor_feedback::torque_source(is_used, use_torque_sensor, motor.torque_feedback.fresh(now_us));
@@ -55,6 +60,14 @@ class JointData {
         config_defs::joint_id id;       /**< Id of the joint */
         MotorData motor;                /**< Data for the motor attached to the joint */
         ControllerData controller;      /**< Data for the controller running the joint */
+#if defined(ARDUINO_TEENSY36) || defined(ARDUINO_TEENSY41)
+        motor_command::OutputBinding output_policy;
+        motor_command::Command filter_motor_command(const motor_command::Command& request, uint32_t now_us) const
+        {
+            return output_policy.filter(controller.controller, controller.encoder_mode() != encoder_research::Mode::off,
+                                        request, now_us);
+        }
+#endif
         float torque_reading;           /**< Calibrated reading from the torque sensor */ 
         bool is_left;                   /**< If the leg is left */
         bool flip_direction;            /**< If true, invert the sign of the torque readings for the current joint (for example, left ankle) */

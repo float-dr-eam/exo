@@ -17576,23 +17576,22 @@
         if (navigator.serial?.addEventListener) {
           navigator.serial.addEventListener('disconnect', async (event) => {
             const port = event?.target || event?.port || null;
-            if (port && state.serial.portHint && port === state.serial.portHint) {
-              state.serial.reconnectCandidate = null;
-            }
-            if (state.serial.connected) {
-              await disconnectSerial('lost');
-            }
+            if (!port || !state.serial.connected || port !== state.serial.port) return;
+            state.serial.reconnectCandidate = null;
+            await disconnectSerial('lost');
           });
           navigator.serial.addEventListener('connect', (event) => {
             const port = event?.target || event?.port || null;
-            if (port) {
-              state.serial.reconnectCandidate = port;
-              if (!state.serial.portInfoHint) cachePortInfoHint(port);
-            }
-            if (!state.serial.connected && (state.serial.portHint || state.serial.reconnectCandidate) && !state.serial.blurReleaseActive) {
-              state.serial.reconnectPending = true;
-              scheduleReconnect('auto');
-            }
+            if (
+              !port
+              || state.serial.connected
+              || !state.serial.reconnectWanted
+              || state.serial.blurReleaseActive
+              || !portMatchesInfoHint(port)
+            ) return;
+            state.serial.reconnectCandidate = port;
+            state.serial.reconnectPending = true;
+            wakeReconnectLoop();
           });
         }
       }

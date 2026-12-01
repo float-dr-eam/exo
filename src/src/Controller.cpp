@@ -8,6 +8,7 @@
 
 //Arduino compiles everything in the src folder even if not included so it causes and error for the nano if this is not included.
 #if defined(ARDUINO_TEENSY36)  || defined(ARDUINO_TEENSY41) 
+#include "CAN.h"
 #include <math.h>
 #include <random>
 #include <cmath>
@@ -384,6 +385,56 @@ float ZeroTorque::calc_motor_cmd()
 EncoderShadow::EncoderShadow(config_defs::joint_id id, ExoData* exo_data)
 : _Controller(id, exo_data)
 {
+}
+//把当前 exo_data 对象里的 powered_dofc 传给 _pair。而 _pair 是引用成员，必须在构造时绑定到一个已有对象，之后不能改绑到另一个对象。
+Dofc::Dofc(config_defs::joint_id id, ExoData* exo_data)
+: _Controller(id, exo_data), _pair(exo_data->powered_dofc)
+{
+}
+
+// 电机打包前重新读取两侧反馈并复核许可，避免使用计算力矩时的旧状态。
+motor_command::Command Dofc::filter_motor_command(const motor_command::Command& requested, uint32_t now_us) const
+{
+    const auto& left = _data->left_side.hip;
+    const auto& right = _data->right_side.hip;
+    const bool permitted = _pair.send_permitted(_data->control_pass,
+        ExoData::hip_feedback(left, now_us), ExoData::hip_feedback(right, now_us),
+        _data->both_hips_use_dofc() && _data->bilateral_trial_allowed(), now_us);
+    // HipJoint 已将请求换算到电机侧。这里只核对它是否对应本轮本侧的关节力矩（N·m）。
+    const float joint_nm = _pair.command(_joint_data->is_left);
+    return motor_command::matched_feedforward(requested.torque, joint_nm, _joint_data->motor.gearing, permitted);
+}
+
+// 发送层拒绝非零命令后，让配对控制器锁止，左右髋一起停止助力。
+void Dofc::on_rejected_torque() const
+{
+    _pair.trip();
+}
+
+// 生成本侧前馈请求；MIT 的位置、速度和 PD 增益字段保持为零。
+float Dofc::calc_motor_cmd()
+{
+    const uint32_t pass = _data->control_pass;
+    // 先进入的髋读取双侧反馈并算出一对力矩，另一髋在同一轮只取本侧结果。
+    if (!_pair.current_pass(pass))
+    {
+        // CAN 回调在分发时记录反馈时间。先 poll() 再取 now，避免把刚到的反馈误判为过期。
+        CAN::getInstance()->poll();
+        const uint32_t now = micros();
+        const auto& left = _data->left_side.hip;
+        const auto& right = _data->right_side.hip;
+        _pair.update(pass, ExoData::hip_feedback(left, now), ExoData::hip_feedback(right, now),
+                     _data->both_hips_use_dofc(),
+                     left.controller.encoder_parameters(), right.controller.encoder_parameters(),
+                     _data->bilateral_trial_allowed(), now);
+    }
+    const float torque = _pair.command(_joint_data->is_left);
+    _controller_data->ff_setpoint = torque;
+    _controller_data->desired_torque = torque;
+    _controller_data->filtered_cmd = torque;
+    _joint_data->motor.kp = _joint_data->motor.kd = 0.0f;
+    _joint_data->motor.p_des = _joint_data->motor.v_des = 0.0f;
+    return torque;
 }
 
 float EncoderShadow::calc_motor_cmd()

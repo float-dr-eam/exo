@@ -62,6 +62,14 @@ class MainWindow(QtWidgets.QMainWindow):
         self.lbl_device_fault.hide()
         self._device_faults = {}
         central_layout.addWidget(self.lbl_device_fault)
+        self.lbl_buck_power_status = QtWidgets.QLabel("Buck PGOOD: waiting for BLE telemetry")
+        self.lbl_buck_power_status.setWordWrap(True)
+        self.lbl_buck_power_status.setToolTip(
+            "PGOOD is the LM5164 buck power-good pin. A high level reports good feedback "
+            "while the converter is operating; USB-only operation cannot establish battery "
+            "status. It is not a battery-voltage measurement or a hardware power cutoff."
+        )
+        central_layout.addWidget(self.lbl_buck_power_status)
         central_layout.addWidget(self.stack, 1)
         self.setCentralWidget(central)
 
@@ -114,6 +122,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.rt_bridge.handshakeFailed.connect(self._on_dev_error)
         self.rt_bridge.handshakeStatus.connect(self._on_dev_log)
         self.rt_bridge.rtDataUpdated.connect(self._on_rt_update)
+        self.rt_bridge.buckPowerGoodUpdated.connect(self._on_buck_power_good_update)
         self.rt_bridge.handshakeReceived.connect(self._on_handshake)
         self.rt_bridge.parameterNamesReceived.connect(self._on_param_names)
         self.rt_bridge.controllersReceived.connect(self._on_controllers)
@@ -125,6 +134,7 @@ class MainWindow(QtWidgets.QMainWindow):
         # CSV logging state
         self._csv_file = None
         self._csv_writer = None
+
         self._csv_header_written = False
         self._param_names = []
         self._t0 = None
@@ -134,6 +144,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self._last_rt_received = None
         self._telemetry_link_connected = False
         self._telemetry_is_stale = False
+        self._buck_pgood_state = None
+        self._buck_pgood_received_at = None
+        self._ble_connected_at = None
         self._telemetry_timer = QtCore.QTimer(self)
         self._telemetry_timer.setInterval(1000)
         self._telemetry_timer.timeout.connect(self._check_telemetry)
@@ -286,7 +299,17 @@ class MainWindow(QtWidgets.QMainWindow):
 
     @QtCore.Slot()
     def _check_telemetry(self):
-        if not self._telemetry_link_connected or self._csv_writer is None or self._last_rt_received is None:
+        now = time.monotonic()
+        if not self._telemetry_link_connected:
+            self._render_buck_power_status()
+            return
+        if self._buck_pgood_received_at is None:
+            self._render_buck_power_status(no_telemetry=(
+                self._ble_connected_at is not None and now - self._ble_connected_at >= 6.0
+            ))
+        else:
+            self._render_buck_power_status(stale=now - self._buck_pgood_received_at >= 6.0)
+        if self._csv_writer is None or self._last_rt_received is None:
             return
         age = time.monotonic() - self._last_rt_received
         if age >= 2.0:
@@ -294,6 +317,45 @@ class MainWindow(QtWidgets.QMainWindow):
             if not self._telemetry_is_stale:
                 self.logger.warning("Real-time telemetry silent for %.1f s while BLE is still marked connected; motor stop is unconfirmed", age)
             self._telemetry_is_stale = True
+
+    @QtCore.Slot(int)
+    def _on_buck_power_good_update(self, status: int):
+        if status not in (0, 1, 2):
+            self.logger.warning("Ignoring invalid buck PGOOD status from bridge: %s", status)
+            return
+        self._buck_pgood_state = status
+        self._buck_pgood_received_at = time.monotonic()
+        self._render_buck_power_status()
+
+    def _render_buck_power_status(self, stale: bool = False, no_telemetry: bool = False):
+        if not self._telemetry_link_connected:
+            text = "Buck PGOOD: unknown — BLE disconnected"
+            color = UIConfig.COLOR_LABEL
+        elif no_telemetry:
+            text = "Buck PGOOD: no data — confirm firmware and PGOOD wiring"
+            color = UIConfig.COLOR_PARAM_REJECT
+        elif stale:
+            last_state = {
+                0: "LOW",
+                1: "OK",
+                2: "unknown",
+            }.get(self._buck_pgood_state, "unknown")
+            text = f"Buck PGOOD: stale — last reported {last_state}"
+            color = UIConfig.COLOR_PARAM_REJECT
+        elif self._buck_pgood_state == 0:
+            text = "Buck PGOOD LOW — output power-good not reported"
+            color = UIConfig.COLOR_WARNING
+        elif self._buck_pgood_state == 1:
+            text = "Buck PGOOD HIGH — output power-good reported"
+            color = UIConfig.COLOR_SUCCESS
+        elif self._buck_pgood_state == 2:
+            text = "Buck PGOOD: initializing / unknown"
+            color = UIConfig.COLOR_LABEL
+        else:
+            text = "Buck PGOOD: waiting for BLE telemetry"
+            color = UIConfig.COLOR_LABEL
+        self.lbl_buck_power_status.setText(text)
+        self.lbl_buck_power_status.setStyleSheet(f"font-weight: bold; color: {color};")
 
     @QtCore.Slot(str)
     def _on_handshake(self, payload: str):
@@ -961,6 +1023,10 @@ class MainWindow(QtWidgets.QMainWindow):
     @QtCore.Slot(str, str)
     def _on_dev_connected(self, name: str, addr: str):
         self._telemetry_link_connected = True
+        self._ble_connected_at = time.monotonic()
+        self._buck_pgood_state = None
+        self._buck_pgood_received_at = None
+        self._render_buck_power_status()
         self.logger.info(f"Device connected: {name} {addr}")
         # Clear stale **saved** prefs only; do not wipe handshake matrix (handshake can
         # arrive before this slot — _destroy_controller_db would erase it → Basic-only UI).
@@ -1025,6 +1091,10 @@ class MainWindow(QtWidgets.QMainWindow):
     @QtCore.Slot()
     def _on_dev_disconnected(self):
         self._telemetry_link_connected = False
+        self._ble_connected_at = None
+        self._buck_pgood_state = None
+        self._buck_pgood_received_at = None
+        self._render_buck_power_status()
         self.trial_page.set_telemetry_status("Data: disconnected; motor stop unconfirmed", stale=True)
         """Handle unexpected disconnects (intentional disconnects don't trigger this)."""
         self.logger.warning("Device disconnected unexpectedly")
@@ -1118,4 +1188,3 @@ class MainWindow(QtWidgets.QMainWindow):
             self.logger.debug(traceback.format_exc())
             self._csv_file = None
             self._csv_writer = None
-

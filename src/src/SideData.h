@@ -44,7 +44,7 @@ class SideData {
         bool encoder_research_mode() const
         {
             return is_used && hip.is_used &&
-                hip.controller.controller == uint8_t(config_defs::hip_controllers::encoder_shadow) &&
+                hip.controller.encoder_mode() != encoder_research::Mode::off &&
                 !knee.is_used && !ankle.is_used && !elbow.is_used &&
                 !arm_1.is_used && !arm_2.is_used;
         }

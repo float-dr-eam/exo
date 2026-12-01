@@ -19,6 +19,7 @@
 #include "BleMessageQueue.h"
 #include "ParamUpdateValidation.h"
 #include "HeartbeatClock.h"
+#include "PowerGoodInput.h"
 
 /**
  * @brief ComsMCU class. 
@@ -56,8 +57,8 @@ class ComsMCU
 
         /**
          * @brief Sends data to the GUI. If a trial is active, the real time data will be sent
-         * every 1000000/(BLE_time::_real_time_msg_delay) Hz. The battery and error reset data are sent
-         * every 1000000/(BLE_time::_status_msg_delay) Hz.
+         * every 1000000/(BLE_time::_real_time_msg_delay) Hz. Buck power-good
+         * status is sent at a lower rate.
          */
         void update_gui();
 
@@ -101,6 +102,8 @@ class ComsMCU
 
         const int _mark_index = 1;
         bool _reset_pending = false;
+        ControlLink _reported_link;
+        power_good::DebouncedInput _buck_pgood;
         uint32_t _reset_start_ms = 0;
         const uint32_t _reset_delay_ms = 5000;
 

@@ -239,7 +239,8 @@ bool ExoBLE::send_message(BleMessage &msg)
     // Live samples may be superseded by the next sample. Keep servicing GUI
     // commands and I2C when the single central has exhausted HCI TX credits.
     const bool realtime = msg.command == ble_names::send_real_time_data;
-    if (realtime && !_handshake.complete())
+    const bool power_status = msg.command == ble_names::send_power_status;
+    if ((realtime || power_status) && !_handshake.complete())
     {
         ++notifications_deferred;
         return false;

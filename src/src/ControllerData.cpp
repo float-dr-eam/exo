@@ -216,6 +216,15 @@ namespace
         param_bound(true, 0.0f, 500.0f, false), // 2 filter time constant, ms
     };
 
+    // DOFC SD 参数的合法范围，索引顺序与 controller_defs::dofc 一致。
+    const ParameterBoundConfig dofc_bounds[controller_defs::dofc::num_parameter] =
+    {
+        param_bound(true, 0.0f, 10.0f, false), // 0 DOFC 增益，N·m
+        param_bound(true, 0.0f, 500.0f, false), // 1 延迟时间，ms
+        param_bound(true, 0.0f, 500.0f, false), // 2 滤波时间常数，ms
+        param_bound(true, 0.0f, encoder_dofc::max_assist_torque_nm, false), // 3 最大助力力矩，N·m
+    };
+
     const ParameterBoundConfig phmc_bounds[controller_defs::proportional_hip_moment::num_parameter] =
     {
         param_bound(false, -100.0f, 100.0f, false), // 0 extension_setpoint
@@ -456,6 +465,45 @@ void ControllerData::reconfigure(uint8_t* config_to_send)
 };
 
 
+// 放在 ControllerData 中是因为关节类型和控制器 ID 都由此对象持有；
+// Exo 和 Joint 无需各自重复解释控制器编号。
+encoder_research::Mode ControllerData::encoder_mode() const
+{
+    using encoder_research::Mode;
+    if (joint != config_defs::JointType::hip) return Mode::off;
+    switch (config_defs::hip_controllers(controller)) {
+        case config_defs::hip_controllers::dofc: return Mode::assist;
+        case config_defs::hip_controllers::encoder_shadow: return Mode::shadow;
+        default: return Mode::off;
+    }
+}
+
+// DOFC 与 shadow 的参数索引布局不同；在配置数据层统一转换，
+// 让编码器引擎只依赖同一种 Parameters，不必了解 SD/控制器参数表。
+encoder_research::Parameters ControllerData::encoder_parameters() const
+{
+    encoder_research::Parameters p;
+    switch (encoder_mode()) {
+        case encoder_research::Mode::assist: {
+            using namespace controller_defs::dofc;
+            p.dofc_gain = parameters[gain_nm_idx];//不用使用controller_defs::dofc::gain_nm_idx
+            p.delay_ms = parameters[delay_ms_idx];
+            p.filter_ms = parameters[filter_tau_ms_idx];
+            p.max_torque_nm = parameters[max_torque_nm_idx];
+            break;
+        }
+        case encoder_research::Mode::shadow: {
+            using namespace controller_defs::encoder_shadow;
+            p.dofc_gain = parameters[dofc_gain_nm_idx];
+            p.delay_ms = parameters[delay_ms_idx];
+            p.filter_ms = parameters[filter_tau_ms_idx];
+            break;
+        }
+        case encoder_research::Mode::off: break;
+    }
+    return p;
+}
+
 uint8_t ControllerData::get_parameter_length()
 {
     return get_parameter_length_for(joint, controller);
@@ -488,6 +536,8 @@ uint8_t ControllerData::get_parameter_length_for(config_defs::JointType joint, u
                     return controller_defs::spline::num_parameter;
                 case (uint8_t)config_defs::hip_controllers::encoder_shadow:
                     return controller_defs::encoder_shadow::num_parameter;
+                case (uint8_t)config_defs::hip_controllers::dofc:
+                    return controller_defs::dofc::num_parameter;
                 default:
                     return 0;
             }
@@ -629,6 +679,9 @@ bool ControllerData::get_parameter_bounds_for(
                     return bounds_for_spline(parameter_index, min_value, max_value, integer_only);
                 case (uint8_t)config_defs::hip_controllers::encoder_shadow:
                     return bounds_for_encoder_shadow(parameter_index, min_value, max_value, integer_only);
+                case (uint8_t)config_defs::hip_controllers::dofc:
+                    return read_parameter_bound(dofc_bounds, PARAM_BOUND_COUNT(dofc_bounds),
+                        parameter_index, min_value, max_value, integer_only);
                 default:
                     return false;
             }

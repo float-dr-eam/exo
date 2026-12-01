@@ -209,6 +209,8 @@ void _CANMotor::_receive_feedback(const CAN_message_t& msg, uint32_t received_us
 
         const int8_t temp = static_cast<int8_t>(msg.buf[6] < 128 ? msg.buf[6] : msg.buf[6] - 256);
         const uint8_t error_code = msg.buf[7];
+        if (error_code && utils::get_joint_type(_id) == uint8_t(config_defs::joint_id::hip))
+            _data->trip_coupled_output();//锁止共享的双侧 DOFC
         if (error_code != 0 && error_code != _motor_data->driver_error_code) {
             logger::print("_CANMotor::read_data(): Joint: ", LogLevel::Error);
             logger::print(static_cast<uint8_t>(_id), LogLevel::Error);
@@ -286,14 +288,16 @@ void _CANMotor::send_data(float torque)
     const bool is_v3_protocol = (_motor_data->motor_type == uint8_t(config_defs::motor::AK60v3)) ||
                                 (_motor_data->motor_type == uint8_t(config_defs::motor::AK70v3));
     const JointData* joint = _data->get_joint_with(uint8_t(_id));
-    const bool shadow = joint && joint->controller.joint == config_defs::JointType::hip &&
-        joint->controller.controller == uint8_t(config_defs::hip_controllers::encoder_shadow);
-    _motor_data->t_ff = shadow ? 0.0f : torque;
+    //电机命令结构体
+    const motor_command::Command raw{_motor_data->p_des, _motor_data->v_des, _motor_data->kp, _motor_data->kd, torque};
+    //电机打包前重新读取两侧反馈并复核许可，避免使用计算力矩时的旧状态。
+    const auto requested = joint ? joint->filter_motor_command(raw, micros()) : motor_command::Command{};
+    _motor_data->t_ff = requested.torque;
     const uint16_t status = _data->get_status();
     const bool active_trial = status == status_defs::messages::trial_on ||
         status == status_defs::messages::fsr_calibration || status == status_defs::messages::fsr_refinement;
     const bool allowed = motor_command::output_allowed(_motor_data->enabled, active_trial,
-        _data->user_paused, _data->estop, _error);
+        _data->user_paused, _data->estop, _motor_data->controller_fault);
     // Output permission is separate from the requested enable state and from
     // legacy enable() bookkeeping. Pause/fault sends a complete zero command.
     if (!_output_gate.should_send(allowed)) return;
@@ -301,10 +305,9 @@ void _CANMotor::send_data(float torque)
     const motor_command::Limits limits = {_P_MAX, _V_MAX, _KP_MAX, _KD_MAX,
                                            is_v3_protocol ? _T_MAX : _I_MAX};
     const motor_command::Command zero = {};
-    const motor_command::Command requested = {_motor_data->p_des, _motor_data->v_des,
-                                               _motor_data->kp, _motor_data->kd, torque};
-    motor_command::Packed packed;
-    if (!motor_command::pack(motor_command::command_for_output(requested, allowed, shadow), limits,
+    motor_command::Packed packed;//命令帧的主要内容
+    //电机数据帧打包
+    if (!motor_command::pack(allowed ? requested : zero, limits,
                              is_v3_protocol, _motor_data->flip_direction, get_Kt(), packed))
     {
         ++_motor_data->can_diagnostics.tx_invalid;
@@ -312,11 +315,15 @@ void _CANMotor::send_data(float torque)
     }
     _motor_data->last_command = is_v3_protocol ? packed.feedforward / get_Kt() : packed.feedforward;//电流
     _motor_data->can_diagnostics.last_tx_torque = packed.output_torque;
+    //命令帧的完整内容
     CAN_message_t msg = {};
     msg.flags.extended = is_v3_protocol;
     msg.id = is_v3_protocol ? (uint32_t(8) << 8) | uint8_t(_motor_data->id) : uint8_t(_motor_data->id);
     for (uint8_t index = 0; index < 8; ++index) msg.buf[index] = packed.bytes[index];
+    //发送命令帧
     _send_frame(msg);
+    if (joint && requested.torque != 0.0f && _motor_data->can_diagnostics.last_tx_result == 0)
+        joint->output_policy.on_rejected_torque();//失败回调函数
     _output_gate.submitted(allowed, _motor_data->can_diagnostics.last_tx_result);
     _prev_motor_enabled = _motor_data->enabled;
 }
@@ -332,7 +339,7 @@ void _CANMotor::check_response()
 
 void _CANMotor::on_off()
 {
-    if (_data->estop || _error)
+    if (_data->estop || _motor_data->controller_fault)
     {
         _motor_data->is_on = false;
 
@@ -411,7 +418,7 @@ bool _CANMotor::enable(bool overide)
         msg.buf[5] = 0xFF;
         msg.buf[6] = 0xFF;
 
-        if (_motor_data->enabled && !_error && !_data->estop)
+        if (_motor_data->enabled && !_motor_data->controller_fault && !_data->estop)
         {
             msg.buf[7] = 0xFC;
         }
@@ -477,7 +484,8 @@ float _CANMotor::get_Kt()
 
 void _CANMotor::set_error()
 {
-    _error = true;
+    _motor_data->controller_fault = true;
+    _data->trip_coupled_output();
 };
 
 void _CANMotor::set_Kt(float Kt)

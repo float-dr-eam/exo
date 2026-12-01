@@ -35,6 +35,9 @@ ComsMCU::ComsMCU(ExoData* data, uint8_t* config_to_send):_data{data}
     // _battery->init();
     _exo_ble = new ExoBLE();
     _exo_ble->setup();
+    #if defined(ARDUINO_ARDUINO_NANO33BLE)
+    pinMode(2, INPUT);
+    #endif
     #if RUNTIME_DIAGNOSTICS
     pinMode(LED_BUILTIN, OUTPUT);
     #endif
@@ -97,6 +100,15 @@ void ComsMCU::local_sample()
     #endif
 
     Time_Helper* t_helper = Time_Helper::get_instance();
+#if defined(ARDUINO_ARDUINO_NANO33BLE)
+    static uint32_t last_pgood_sample_ms = 0;
+    const uint32_t now_ms = millis();
+    if (uint32_t(now_ms - last_pgood_sample_ms) >= 20)
+    {
+        last_pgood_sample_ms = now_ms;
+        _buck_pgood.sample(digitalRead(2) == HIGH);
+    }
+#endif
     static const float context = t_helper->generate_new_context();
     static float del_t = 0;
     del_t += t_helper->tick(context);
@@ -135,6 +147,17 @@ void ComsMCU::update_UART()
     {
         UARTHandler* handler = UARTHandler::get_instance();
         UART_msg_t msg = handler->poll(UART_times::COMS_MCU_TIMEOUT);
+
+        const bool up = _exo_ble->connected();
+        const uint32_t now = millis();
+        if (_reported_link.report_due(up, now)) {
+            UART_msg_t heartbeat = {};
+            heartbeat.command = UART_command_names::control_link;
+            heartbeat.len = 1;
+            heartbeat.data[0] = up ? 1.0f : 0.0f;
+            handler->UART_msg(heartbeat);//发送蓝牙的连接状态
+            _reported_link.record(up, now);
+        }
 
         if (msg.command)
         {
@@ -233,27 +256,27 @@ void ComsMCU::update_gui()
         }
     }
 
-    //Periodically send status information
+    // Send filtered buck power-good status separately from real-time telemetry.
     static float status_context = t_helper->generate_new_context(); 
-    static float del_t_status = 0;
-    del_t_status += t_helper->tick(status_context);
-    if (del_t_status > BLE_times::_status_msg_delay)
+    static float del_t_power_status = 0;
+    del_t_power_status += t_helper->tick(status_context);
+    if (del_t_power_status > 250000)
     {
         #if COMSMCU_DEBUG
-            logger::println("ComsMCU::update_gui->Sending status");
+            logger::println("ComsMCU::update_gui->Sending power status");
         #endif
 
-        //Send status data
-        /* BleMessage batt_msg = BleMessage();
-        batt_msg.command = ble_names::send_batt;
-        batt_msg.expecting = ble_command_helpers::get_length_for_command(batt_msg.command);
-        batt_msg.data[0] = _data->battery_value;
-        _exo_ble->send_message(batt_msg); */
-
-        del_t_status = 0;
+#if defined(ARDUINO_ARDUINO_NANO33BLE)
+        BleMessage power_status_msg = BleMessage();
+        power_status_msg.command = ble_names::send_power_status;
+        power_status_msg.expecting = ble_command_helpers::get_length_for_command(power_status_msg.command);
+        power_status_msg.data[0] = static_cast<float>(_buck_pgood.status());
+        _exo_ble->send_message(power_status_msg);
+#endif
+        del_t_power_status = 0;
 
         #if COMSMCU_DEBUG
-            logger::println("ComsMCU::update_gui->sent message");
+            logger::println("ComsMCU::update_gui->sent power status");
         #endif
     }
 

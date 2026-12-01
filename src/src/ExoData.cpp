@@ -4,6 +4,65 @@
 #include "ParamsFromSD.h"
 #include "Config.h"
 
+#if defined(ARDUINO_TEENSY36) || defined(ARDUINO_TEENSY41)
+encoder_dofc::Sample ExoData::hip_feedback(const JointData& hip, uint32_t now_us)
+{
+    const auto point = hip.motor.position_reference.point(now_us);
+    const auto& feedback = hip.motor.torque_feedback;
+    const float gearing = hip.motor.gearing;
+    const bool valid = hip.is_used && hip.motor.driver_error_code == 0 &&
+        point.valid && feedback.fresh(now_us) &&
+        point.received_us == feedback.last_us && isfinite(gearing) && gearing > 0.0f &&
+        isfinite(hip.motor.p) && isfinite(hip.motor.v) && isfinite(hip.motor.i);
+    // 两种算法共用同一坐标：本位置段的相对关节角和关节速度，电机方向已在解码时处理。
+    encoder_dofc::Sample sample;
+    sample.position = valid ? point.relative / gearing : 0.0f;
+    sample.velocity = valid ? hip.motor.v / gearing : 0.0f;
+    sample.sequence = feedback.sequence;
+    sample.epoch = point.epoch;
+    sample.received_us = point.received_us;
+    sample.valid = valid;
+    return sample;
+}
+
+encoder_gait::Input ExoData::encoder_input(const JointData& hip, uint32_t now_us)
+{
+    const auto s = hip_feedback(hip, now_us);
+    return {s.position, s.velocity, s.sequence, s.epoch, s.received_us, s.valid};
+}
+//要求试验正在运行、未暂停或急停、没有系统错误，左右髋电机均已使能且无控制器故障，并且控制链路仍然新鲜
+bool ExoData::bilateral_trial_allowed()
+{
+    return get_status() == status_defs::messages::trial_on && !user_paused && !estop &&
+        error_code == 0 && left_side.hip.motor.enabled && right_side.hip.motor.enabled &&
+        !left_side.hip.motor.controller_fault && !right_side.hip.motor.controller_fault &&
+        control_link.fresh(millis());//判断 Teensy 最近是否收到 Nano 的 BLE 连接状态报告；报告超过约 350 ms 未更新时，就不允许双侧助力
+}
+bool ExoData::both_hips_use_dofc() const
+{
+    // 实际 DOFC 助力要求左右髋都选择 assist；单侧选择时不算双侧 DOFC 配对。
+    return left_side.hip.encoder_mode() == encoder_research::Mode::assist &&
+           right_side.hip.encoder_mode() == encoder_research::Mode::assist;
+}
+//暂停dofc的输出
+void ExoData::trip_coupled_output()
+{
+    // 仅在未暂停、试验未关闭且双侧都使用 DOFC 时联动锁止，避免影响非 DOFC 控制模式。
+    if (!user_paused && get_status() != status_defs::messages::trial_off &&
+        both_hips_use_dofc())
+        powered_dofc.trip();
+}
+//处理 Teensy 收到的 UART 链路状态报告。
+//试验运行时如果收到“BLE 已断开”，或者发现之前的报告已经过期，会锁止双侧 DOFC，然后记录最新状态
+void ExoData::observe_control_link(bool up, uint32_t now_ms)
+{
+    if (!user_paused && get_status() == status_defs::messages::trial_on &&
+        (!up || (control_link.connected && !control_link.fresh(now_ms))))
+        trip_coupled_output();
+    control_link.record(up, now_ms);
+}
+#endif
+
 /*
  * Constructor for the exo data.
  * Takes the array from the INI parser.
@@ -155,11 +214,22 @@ void ExoData::set_status(uint16_t status_to_set)
         return;
     }
     this->_status = status_to_set;
+#if defined(ARDUINO_TEENSY36) || defined(ARDUINO_TEENSY41)
+    if (status_to_set == status_defs::messages::trial_off) powered_dofc.disarm();
+#endif
 }
 
 uint16_t ExoData::get_status(void)
 {
     return this->_status;
+}
+
+void ExoData::set_user_paused(bool paused)
+{
+    user_paused = paused;
+#if defined(ARDUINO_TEENSY36) || defined(ARDUINO_TEENSY41)
+    if (paused) powered_dofc.disarm();
+#endif
 }
 
 void ExoData::set_default_parameters()

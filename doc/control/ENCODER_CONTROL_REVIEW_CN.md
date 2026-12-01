@@ -1,6 +1,33 @@
 # 仅电机反馈：控制器图解、24文件速审与下一轮实验
 
-更新：2026-11-20。最新实验步骤和字段见本页第0节，后文保留早期基线说明。
+## 2026-11-28 · 从主循环审阅独立 DOFC 髋策略（ID 11）
+
+仓库 SD 源现在默认选择 `dofc`。**双髋均选 ID 11 时，Start 后手动摆动机构可以触发真实力矩命令。** 要重做零输出实验，把实物 SD 的 `hipDefaultController` 设为 `encoderShadow`（ID 10）并重启。65 和 33 分别是左右髋的电机地址，两种策略都使用这对地址。下文第 0–6 节记录 ID 10 的设计和实验。
+
+| 每个控制周期 | 代码入口 | 做什么 |
+|---|---|---|
+| ① 开始一轮 | `Exo::run()` → `++control_pass` → `_update_encoder_research()` | 左右关节共用本轮编号。观察器独立读取编码器并更新 G/GC。两髋选 ID 10 时，`Engine::update()` 还更新影子 GD；选 ID 11 时，`Engine::update_phases()` 只更新相位。 |
+| ② 算命令 | `Side::run_side()` → `update_motor_cmds()` → `HipJoint::run_joint()` → `Dofc::calc_motor_cmd()` | `set_controller()` 选中 ID 11。先到的髋分发 CAN 反馈，用 `ExoData::hip_feedback()` 取两侧关节角、速度和位置段，检查配对、参数及许可，由 `BilateralDofc::update()` 更新一次模型。本轮另一髋直接取已算出的本侧力矩。 |
+| ③ 发命令 | `_CANMotor::send_data()` → 当前控制器的 `filter_motor_command()` → MIT 打包 | DOFC 再查两侧反馈、位置段、使能、试验和链路，只放行本侧本轮的前馈力矩。影子策略返回五个零。普通控制器默认透传，仍受电机层通用的暂停和故障保护。 |
+| ④ 看结果 | `Exo::_log_encoder_research()` | 两髋运行后在 Teensy 主循环统一打印 G、GC 和 GD。控制器内不打印，左右两次调用共用一组诊断。 |
+
+[主循环](../../src/src/Exo.cpp) · [髋关节调度](../../src/src/Joint.cpp) · [DOFC 控制器](../../src/src/Controller.cpp) · [配对、延迟线与力矩公式](../../src/src/EncoderDofc.h) · [CAN 发送](../../src/src/Motor.cpp)
+
+**为什么两次调用只能算一对力矩？** 假设这一轮左髋先进入，算出左 +0.20、右 −0.20 N·m；左髋发命令后 CAN 又分发了一帧正常右髋反馈。右髋仍取 −0.20，新样本留给下一轮计算。如果新反馈报告故障或位置换段，发送前复核会拦住尚未发出的力矩。已经发出的左髋帧无法撤回，两髋分别发送。
+
+**这次移走了什么？** 原来主循环调用 `Engine::prepare()` 为 ID 11 保存快照，髋控制器稍后取用。这个入口和研究引擎的实输出转发函数已删除。实输出的历史、当轮结果和故障锁存归两个 `Dofc` 实例共享的 `powered_dofc`。ID 10 有自己的延迟线，切换到 ID 11 后需要重新预热。Pause 和结束试验分别经 `ExoData::set_user_paused()` 和 `set_status(trial_off)` 清实输出状态。[研究更新](../../src/src/EncoderResearch.h) · [试验状态](../../src/src/ExoData.cpp)
+
+**蓝牙为什么影响 Teensy？** GUI 的 Pause/End 要经过“GUI → BLE → Nano → UART → Teensy”。目前 ID 11 用于 GUI 监督下的试验。Nano 在连接状态变化时上报，连接期间约每 100 ms 重报；Teensy 收到断开，或最近一次已连接报告超过 350 ms，就撤销输出许可。已锁止时，重连本身不能恢复输出。编码器和力矩公式在 Teensy 本地运行。G 仍可记录原始运动，ID 11 下 GC 的有效性沿用试验许可。BLE 仍在线时，这个状态不能识别 GUI 界面卡死。[Nano 上报](../../src/src/ComsMCU.cpp) · [超时定义](../../src/src/ExoData.h) · [Teensy 许可与锁止](../../src/src/ExoData.cpp)
+
+**独立参数。** `hipControllers/dofc.csv` 默认行是 `0.5,100,50,0.5`，依次为增益 K、延迟 ms、低通时间常数 ms、每髋关节命令限幅 N·m。以活动门控全开为例，延迟后的双髋正弦差为 0.4 时，K=0.5 给出 0.20 N·m；正弦差为 1.4 时，计算值 0.70 N·m，限幅后最多 0.50 N·m。算法还限制力矩变化率。GUI 可在静止时分别更新两髋，四项参数一致后重新预热；固件允许 K 在 0–10、`LimitNm` 在 0–1 之间设置。这是软件参数范围，实物可用范围有待测定。[SD 参数](../../SDCard/hipControllers/dofc.csv)
+
+**第一次上固定无人台架。**
+
+1. 核验独立断能，记录夹具力臂和测力计零点。将本版分别烧录 Teensy（`teensy41`）和 Nano（`nano33ble`），将 `SDCard/config.ini` 和 `SDCard/hipControllers/dofc.csv` 按相同目录结构复制到卡根目录，装卡重启。旧 Nano 缺少 ID 11 所需的 BLE 链路状态上报。
+2. 打开两板串口，连接 GUI，中立静止 Start。先确认 `[GD] out=1 cfg=1 link=1 lock=0`，静止 `cmdL=cmdR=0`。固定台架上带动双髋交替，比较 `L/R`（关节候选）、`cmdL/R`（关节命令）、`[MC65/33] cmd`（CAN 打包方向的电机命令）和测力计。前两组使用关节坐标，MC 还包含电机配置的方向，实际关节力矩用垂直分力乘力臂核对。
+3. 在出现明显候选力矩时停住，测撤力时间。再验证 Pause、单侧反馈过期、断开 BLE 和独立断能，分别记录软件命令归零与外部测力回到基线的时刻。已进入有效输出后若触发锁存，通信恢复仍应为零；排除原因后，经 Pause/Play 或结束并重新开始试验、重新预热再检查。Nano 上报的是 BLE 连接状态，GUI 卡死但 BLE 仍连接须单独判断。
+
+**11 月 28 日软件验证。** 主机回归覆盖左右先后取值、同轮插入新反馈、轮次号回绕、切出再选、失联、位置换段和影子零命令。另用只包含 `EncoderDofc.h` 的程序，从空历史回放 11 月 25 日 20:55:03–13 的 199 对编码器记录。新版 ID 11 的左髋力矩与改前结果逐点相同（七位小数），右髋逐点相反。177 对非零，每髋绝对峰值 0.3171584 N·m。这是约 20 Hz 日志的计算值。实际输出方向、峰值和撤力时间待台架测量。[回归](../../test/encoder_gait/test_research.cpp) · [11 月 25 日实验结果](2026-11-25_双髋零输出行走与串口恢复报告.md)
 
 ## 0. 影子控制器第二版与联合测试
 

@@ -21,8 +21,10 @@ namespace motor_command
         {
             // Keep retrying the final zero frame if the CAN driver rejected it.
             // Accepted/queued is not a physical acknowledgement from the motor.
-            if (result == 1 || result == -1) _command_was_active = allowed;
+            if (result == 1 || result == -1)
+                _command_was_active = allowed;
         }
+
     private:
         bool _command_was_active = false;
     };
@@ -45,23 +47,66 @@ namespace motor_command
         float torque;
     };
 
-    // Shadow research must suppress every MIT channel, even with residual or
-    // invalid caller setpoints. Software zero is not hardware power removal.
-    inline Command command_for_output(const Command& requested, bool allowed, bool shadow)
+    // The selected controller may narrow the request immediately before packing.
+    // Ordinary controllers use the default implementation.
+    // 选定的控制器可能会在打包前立即缩小请求范围。
+    // 普通控制器使用默认实现。
+    class OutputPolicy
     {
-        return allowed && !shadow ? requested : Command{};
+    public:
+        virtual Command filter_motor_command(const Command &requested, uint32_t) const { return requested; }
+        virtual void on_rejected_torque() const {}
+
+    protected:
+        ~OutputPolicy() = default; // Borrowed from the joint; never owned by the motor.
+    };
+
+    class OutputBinding
+    {
+    public:
+        void select(uint8_t id, const OutputPolicy &policy)
+        {
+            _id = id;
+            _policy = &policy;
+        }
+        Command filter(uint8_t live_id, bool requires_policy, const Command &request, uint32_t now) const
+        {
+            if (_policy)
+                return live_id == _id ? _policy->filter_motor_command(request, now) : Command{};//所以 C++ 会调用 Dofc::filter_motor_command()，而不是基类默认实现
+            // Standalone motor tests can use ordinary controllers without a HipJoint.
+            return requires_policy ? Command{} : request;
+        }
+        void on_rejected_torque() const
+        {
+            if (_policy)
+                _policy->on_rejected_torque();
+        }
+
+    private:
+        uint8_t _id = 0;
+        const OutputPolicy *_policy = nullptr;//指向具体控制器的指针
+        //_policy 的静态类型是 const OutputPolicy*，实际对象却是 Dofc，
+    };
+
+    inline Command matched_feedforward(float requested, float joint_nm, float gearing, bool permitted)
+    {
+        if (!permitted || !isfinite(requested) || !isfinite(gearing) || gearing <= 0.0f ||
+            requested != joint_nm / gearing)
+            return {};
+        return {0, 0, 0, 0, requested};
     }
 
     struct Packed
     {
         uint8_t bytes[8] = {};
-        float feedforward = 0.0f; // Wire units: N.m for V3, A for legacy.
+        float feedforward = 0.0f;   // Wire units: N.m for V3, A for legacy.
         float output_torque = 0.0f; // After direction and saturation, N.m.
     };
 
     inline float clamp(float value, float lower, float upper)
     {
-        return value < lower ? lower : value > upper ? upper : value;
+        return value < lower ? lower : value > upper ? upper
+                                                     : value;
     }
 
     inline uint32_t quantize(float value, float lower, float upper, uint8_t bits)
@@ -70,8 +115,8 @@ namespace motor_command
         return uint32_t((value - lower) * double((uint32_t(1) << bits) - 1) / (upper - lower));
     }
 
-    inline bool pack(const Command& command, const Limits& limits, bool v3,
-                     bool flip, float output_kt, Packed& packed)
+    inline bool pack(const Command &command, const Limits &limits, bool v3,
+                     bool flip, float output_kt, Packed &packed)
     {
         if (!isfinite(command.position) || !isfinite(command.velocity) ||
             !isfinite(command.kp) || !isfinite(command.kd) || !isfinite(command.torque) ||
@@ -88,7 +133,7 @@ namespace motor_command
         const float v = clamp(direction * command.velocity, -limits.velocity, limits.velocity);
         const float kp = clamp(command.kp, 0.0f, limits.kp);
         const float kd = clamp(command.kd, 0.0f, limits.kd);
-        const float requested = direction * (v3 ? command.torque : command.torque / output_kt);//v3是扭矩，legacy是电流
+        const float requested = direction * (v3 ? command.torque : command.torque / output_kt); // v3是扭矩，legacy是电流
         packed.feedforward = clamp(requested, -limits.feedforward, limits.feedforward);
         packed.output_torque = v3 ? packed.feedforward : packed.feedforward * output_kt;
 
@@ -97,7 +142,8 @@ namespace motor_command
         const uint32_t kp_int = quantize(kp, 0.0f, limits.kp, 12);
         const uint32_t kd_int = quantize(kd, 0.0f, limits.kd, 12);
         const uint32_t ff_int = quantize(packed.feedforward, -limits.feedforward, limits.feedforward, 12);
-        if (v3) {
+        if (v3)
+        {
             packed.bytes[0] = kp_int >> 4;
             packed.bytes[1] = ((kp_int & 0xF) << 4) | (kd_int >> 8);
             packed.bytes[2] = kd_int & 0xFF;
@@ -106,7 +152,9 @@ namespace motor_command
             packed.bytes[5] = v_int >> 4;
             packed.bytes[6] = ((v_int & 0xF) << 4) | (ff_int >> 8);
             packed.bytes[7] = ff_int & 0xFF;
-        } else {
+        }
+        else
+        {
             packed.bytes[0] = p_int >> 8;
             packed.bytes[1] = p_int & 0xFF;
             packed.bytes[2] = v_int >> 4;

@@ -15,6 +15,7 @@
 
 #include "Board.h"
 #include "ParseIni.h"
+#include "EncoderDofc.h"
 #include <stdint.h>
 
 //Forward declaration
@@ -194,6 +195,15 @@ namespace controller_defs                   /**< Stores the parameter indexes fo
         const uint8_t num_parameter = 3;
     }
 
+    namespace dofc
+    {
+        const uint8_t gain_nm_idx = 0;
+        const uint8_t delay_ms_idx = 1;
+        const uint8_t filter_tau_ms_idx = 2;
+        const uint8_t max_torque_nm_idx = 3;
+        const uint8_t num_parameter = 4;
+    }
+
     namespace proportional_hip_moment
     {
         const uint8_t extension_setpoint_idx = 0;               //Parameter for extension setpoint 
@@ -274,6 +284,10 @@ class ControllerData {
          * @return uint8_t parameter length 
          */
         uint8_t get_parameter_length();
+        // 将当前关节和控制器 ID 归一为编码器算法使用的模式；模式来源于本对象已有配置。
+        encoder_research::Mode encoder_mode() const;
+        // 将当前控制器各自的参数数组映射为编码器引擎共用的参数结构。
+        encoder_research::Parameters encoder_parameters() const;
         static uint8_t get_parameter_length_for(config_defs::JointType joint, uint8_t controller_id);
         static bool get_parameter_bounds_for(
             config_defs::JointType joint,

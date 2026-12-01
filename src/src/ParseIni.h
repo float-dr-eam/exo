@@ -163,6 +163,7 @@ namespace config_defs
         spline = 9,
 
         encoder_shadow = 10,
+        dofc = 11,
 		
 		Count //Leave this at the end of the enum class. Count can be used to get the total number of controllers defined for this joint.
     };
@@ -501,6 +502,7 @@ namespace config_defs
 			{"calibrManager", (uint8_t)config_defs::hip_controllers::calibr_manager},
             {"spline", (uint8_t)config_defs::hip_controllers::spline},
             {"encoderShadow", (uint8_t)config_defs::hip_controllers::encoder_shadow},
+            {"dofc", (uint8_t)config_defs::hip_controllers::dofc},
 
         };
         

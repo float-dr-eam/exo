@@ -55,7 +55,8 @@ namespace ble_names
 
     //Sending Commands (Firmware->GUI)
     static const char send_real_time_data = '?';
-    static const char send_batt           = '~';
+    static const char send_power_status   = '~';
+    static const char send_batt           = send_power_status; // Source compatibility for legacy callers.
     static const char send_cal_done       = 'n';
     static const char send_error_count    = 'w';
     static const char send_trq_cal        = 'H';
@@ -89,7 +90,7 @@ namespace ble
         {ble_names::reset_system,       0},
         
         //Sending Commands
-        {ble_names::send_batt,              1},
+        {ble_names::send_power_status,      1},
         {ble_names::send_real_time_data,    11},
         {ble_names::send_error_count,       1},
         {ble_names::send_cal_done,          0},

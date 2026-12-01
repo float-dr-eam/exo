@@ -118,11 +118,9 @@ bool Exo::run()
         runtime_diagnostics::begin_control_pass(motors_enabled);
         #endif
 		
-        // Fix the two-hip snapshot before either joint sends a command. CAN
-        // transactions later in this pass may dispatch samples for the next pass.
-        //控制器测试输出
-        if (data->left_side.hip.controller.controller == uint8_t(config_defs::hip_controllers::encoder_shadow) ||
-            data->right_side.hip.controller.controller == uint8_t(config_defs::hip_controllers::encoder_shadow) ||
+        ++data->control_pass; // 本轮左右关节共用同一个轮次号。
+        if (data->left_side.hip.encoder_mode() != encoder_research::Mode::off ||
+            data->right_side.hip.encoder_mode() != encoder_research::Mode::off ||
             data->encoder_research.left_selected || data->encoder_research.right_selected)
             _update_encoder_research();
 
@@ -175,7 +173,7 @@ bool Exo::run()
         static uint32_t cycles = 0, last_print_ms = 0;
         ++cycles;
         const uint32_t now_ms = millis();
-        if (uint32_t(now_ms - last_print_ms) >= RUNTIME_DIAGNOSTICS_INTERVAL_MS)
+        if (uint32_t(now_ms - last_print_ms) >= RUNTIME_DIAGNOSTICS_INTERVAL_MS)//5s
         {
             last_print_ms = now_ms;
             const auto stats = real_time_i2c::stats();
@@ -256,7 +254,7 @@ bool Exo::run()
         }
         #if MOTOR_KINEMATICS_LOG
         static uint32_t last_motor_log_ms = 0;
-        if (uint32_t(now_ms - last_motor_log_ms) >= MOTOR_KINEMATICS_INTERVAL_MS)
+        if (uint32_t(now_ms - last_motor_log_ms) >= MOTOR_KINEMATICS_INTERVAL_MS)//50ms 20hz
         {
             last_motor_log_ms = now_ms; // No catch-up burst after a delayed pass.
             if (Serial)
@@ -304,42 +302,6 @@ bool Exo::run()
     return false;
 };
 
-namespace
-{
-    bool encoder_selected(const JointData& hip)
-    {
-        return hip.is_used && hip.controller.controller == uint8_t(config_defs::hip_controllers::encoder_shadow);
-    }
-
-    encoder_gait::Input encoder_input(const JointData& hip, uint32_t now_us)
-    {
-        const auto point = hip.motor.position_reference.point(now_us);
-        const auto& feedback = hip.motor.torque_feedback;
-        const float gearing = hip.motor.gearing;
-        const bool valid = hip.is_used && hip.motor.driver_error_code == 0 &&
-            point.valid && feedback.fresh(now_us) &&
-            point.received_us == feedback.last_us && isfinite(gearing) && gearing > 0.0f &&
-            isfinite(hip.motor.p) && isfinite(hip.motor.v) && isfinite(hip.motor.i);
-        // p/v already include the configured motor direction. Pr is the local
-        // segment displacement, not an anatomical zero or a recovered turn count.
-        return encoder_gait::Input{valid ? point.relative / gearing : 0.0f,
-            valid ? hip.motor.v / gearing : 0.0f, feedback.sequence, point.epoch,
-            point.received_us, valid};
-    }
-
-    encoder_research::Parameters encoder_parameters(const JointData& hip)
-    {
-        encoder_research::Parameters result;
-        if (encoder_selected(hip)) {
-            const float* p = hip.controller.parameters;
-            result.dofc_gain = p[controller_defs::encoder_shadow::dofc_gain_nm_idx];
-            result.delay_ms = p[controller_defs::encoder_shadow::delay_ms_idx];
-            result.filter_ms = p[controller_defs::encoder_shadow::filter_tau_ms_idx];
-        }
-        return result;
-    }
-}
-
 void Exo::_update_encoder_research()
 {
     const uint32_t started_us = micros();
@@ -347,16 +309,29 @@ void Exo::_update_encoder_research()
     const uint32_t now_us = micros();
     const auto& left = data->left_side.hip;
     const auto& right = data->right_side.hip;
-    const auto l = encoder_input(left, now_us), r = encoder_input(right, now_us);
-    const uint16_t status = data->get_status();
-    const bool trial_active = status == status_defs::messages::trial_on ||
-        status == status_defs::messages::fsr_calibration || status == status_defs::messages::fsr_refinement;
-    const bool theory_allowed = trial_active && left.motor.enabled && right.motor.enabled &&
-        !data->user_paused && !data->estop && data->error_code == 0;
-    //更新左右关节编码器研究数据
-    _encoder_research.update(l, r, encoder_selected(left), encoder_selected(right),
-        encoder_parameters(left), encoder_parameters(right), theory_allowed, now_us, data->encoder_research);
-    data->encoder_research.runtime_us = uint32_t(micros() - started_us); // Includes foreground poll.
+    const auto l = ExoData::encoder_input(left, now_us), r = ExoData::encoder_input(right, now_us);
+    //当为普通控制器是对应 Mode::off，为 false
+    const auto lm = left.encoder_mode(), rm = right.encoder_mode();
+    using encoder_research::Mode;
+    if (lm == Mode::assist || rm == Mode::assist)
+    {
+        // 实输出由髋控制器计算；这里继续记录 G/GC，切换策略时清掉旧的影子结果。
+        data->encoder_engine.update_phases(l, r, lm != Mode::off, rm != Mode::off,
+                                          data->bilateral_trial_allowed(), now_us, data->encoder_research);// update_phases() 更新相位
+        data->encoder_engine.clear_shadow(data->encoder_research);
+    }
+    else
+    {
+        const uint16_t status = data->get_status();
+        const bool trial_active = status == status_defs::messages::trial_on ||
+            status == status_defs::messages::fsr_calibration || status == status_defs::messages::fsr_refinement;
+        const bool theory_allowed = trial_active && left.motor.enabled && right.motor.enabled &&
+            !data->user_paused && !data->estop && data->error_code == 0;
+        data->encoder_engine.update(l, r, lm == Mode::shadow, rm == Mode::shadow,
+                                    left.controller.encoder_parameters(), right.controller.encoder_parameters(),
+                                    theory_allowed, now_us, data->encoder_research);//Engine::update()更新相位，并继续计算影子 DOFC
+    }
+    data->encoder_research.runtime_us = uint32_t(micros() - started_us);
 }
 
 void Exo::_log_encoder_research(uint32_t now_us)
@@ -364,14 +339,14 @@ void Exo::_log_encoder_research(uint32_t now_us)
     #if RUNTIME_DIAGNOSTICS && MOTOR_KINEMATICS_LOG
     const auto& research = data->encoder_research;
     const encoder_gait::Output* points[] = {&research.left, &research.right};
-    const bool selected[] = {research.left_selected, research.right_selected};
+    const bool selected[] = {research.left_selected, research.right_selected};//当为普通控制器时left_selected、right_selected为 false
     const uint8_t ids[] = {uint8_t(data->left_side.hip.motor.id), uint8_t(data->right_side.hip.motor.id)};
     const uint32_t runtime_us = research.runtime_us;
 
     for (uint8_t i = 0; i < 2; ++i)
     {
         if (!selected[i])
-            continue;
+            continue;//普通控制器不打印G、GC
 
         const auto& p = *points[i];
         const bool fresh =
@@ -395,7 +370,7 @@ void Exo::_log_encoder_research(uint32_t now_us)
         runtime_diagnostics::print(
             "[G%u] v=2 seq=%lu rx_us=%lu ep=%lu st=%u ok=%u "
             "ph=%.4f hz=%.3f cf=%.3f q=%.5f amp=%.4f ctr=%.4f "
-            "out=0 us=%lu\n",
+            "out=0 us=%lu vf=%.4f\n",
             ids[i],
             (unsigned long)p.sequence,
             (unsigned long)p.received_us,
@@ -408,7 +383,7 @@ void Exo::_log_encoder_research(uint32_t now_us)
             p.filtered_position,
             p.amplitude,
             p.center,
-            (unsigned long)runtime_us);
+            (unsigned long)runtime_us, p.filtered_velocity);
 
         runtime_diagnostics::print(
             "[GC%u] log_us=%lu seq=%lu ep=%lu mem=%u ok=%u "
@@ -423,21 +398,27 @@ void Exo::_log_encoder_research(uint32_t now_us)
             (unsigned long)p.cycles);
     }
 
-    if (research.left_selected || research.right_selected)
+    const auto& powered = data->powered_dofc;
+    const bool ran = powered.current_pass(data->control_pass);//true 表示本轮已经有双侧 DOFC 结果
+    if (ran || research.left_selected || research.right_selected)//普通控制器不会打印GD
+    {
+        const auto& gd = ran ? powered.output() : research.dofc;//实输出 DOFC 已经更新时，记录 powered.output()；否则使用影子研究结果 research.dofc
         /*
-        [GD] 左右配对的 DOFC 研究日志：
+        [GD] 左右配对的 DOFC 记录：
         v=日志格式版本；log_us=当前日志时间；rx_us=DOFC 配对反馈时间；
         cfg=左右参数是否均合法且一致；active=运动门控仍有效（含静止淡出）；
         warm=延迟历史是否已填充；ok=理论输出是否有效；
-        L/R=左右理论力矩(N.m)，不是实际电机输出；out=预留输出字段；
+        L/R=算法候选(N.m)。out=1 表示双侧实输出策略，lock=1 表示故障锁存。cmdL/R=本轮控制器命令。
         mem=运动证据保留标志；gate=运动门控系数(0～1)。
         */
-        runtime_diagnostics::print("[GD] v=2 log_us=%lu rx_us=%lu cfg=%u active=%u warm=%u ok=%u L=%.4f R=%.4f out=0 mem=%u gate=%.3f\n",
-            (unsigned long)now_us, (unsigned long)research.dofc.received_us,
-            unsigned(research.pair_parameters_valid), unsigned(research.dofc.active),
-            unsigned(research.dofc.warmed_up), unsigned(research.dofc.valid),
-            research.dofc.left_torque, research.dofc.right_torque,
-            unsigned(research.dofc.retaining), research.dofc.gate);
+        runtime_diagnostics::print("[GD] v=2 log_us=%lu rx_us=%lu cfg=%u active=%u warm=%u ok=%u L=%.4f R=%.4f out=%u mem=%u gate=%.3f lock=%u link=%u cmdL=%.4f cmdR=%.4f\n",
+            (unsigned long)now_us, (unsigned long)gd.received_us,
+            unsigned(ran ? powered.configured() : research.pair_parameters_valid), unsigned(gd.active),
+            unsigned(gd.warmed_up), unsigned(gd.valid), gd.left_torque, gd.right_torque,
+            unsigned(ran && powered.paired()), unsigned(gd.retaining), gd.gate,
+            unsigned(ran && powered.locked()), unsigned(data->control_link.fresh(millis())),
+            data->left_side.hip.controller.setpoint, data->right_side.hip.controller.setpoint);
+    }
 
     #else
     (void)now_us;

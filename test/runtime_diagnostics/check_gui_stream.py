@@ -44,6 +44,14 @@ parser = RtFrameParser()
 assert parser.feed('S?13c100n') == []
 parser.reset()
 assert parser.feed(wire) == [('?', values)]
+for state in (0, 1, 2):
+    pgood_frame = frame([state], '~')
+    for split in range(len(pgood_frame) + 1):
+        parser = RtFrameParser()
+        assert parser.feed(pgood_frame[:split]) + parser.feed(pgood_frame[split:]) == [('~', [float(state)])]
+parser = RtFrameParser()
+assert parser.feed('S~2c100n200n' + frame(values)) == [('?', values)]
+assert parser.rejected > 0
 
 csv_path = Path(os.environ.get('OPENEXO_GUI_REPLAY_CSV',
     str(root / 'doc/achieve/evidence/2026-10-22/trial_20261022_221751.csv')))
@@ -72,13 +80,27 @@ app, window = state['app'], state['window']
 window._csv_writer = None
 bridge = window.rt_bridge
 got, acks = [], []
+power_states = []
 bridge.rtDataUpdated.connect(got.append)
 bridge.paramUpdateAckReceived.connect(acks.append)
+bridge.buckPowerGoodUpdated.connect(power_states.append)
 bridge.reset_for_new_ble_session()
 ack = frame([65, 7, 8, 1, 0], 'a')
-for char in wire + ack + wire:
+for char in wire + ack + frame([0], '~') + frame([1], '~') + frame([2], '~') + wire:
     bridge.feed_bytes(char.encode())
 assert len(got) == 2 and acks[-1]['joint_id'] == 65 and acks[-1]['accepted']
+assert power_states == [0, 1, 2]
+assert 'initializing' in window.lbl_buck_power_status.text()
+window._telemetry_link_connected = True
+window._on_buck_power_good_update(1)
+assert 'power-good reported' in window.lbl_buck_power_status.text()
+window._on_buck_power_good_update(0)
+assert 'PGOOD LOW' in window.lbl_buck_power_status.text()
+window._render_buck_power_status(stale=True)
+assert 'stale' in window.lbl_buck_power_status.text()
+window._telemetry_link_connected = False
+window._render_buck_power_status()
+assert 'BLE disconnected' in window.lbl_buck_power_status.text()
 page = window.trial_page
 page._block_index = 0
 page._update_labels()

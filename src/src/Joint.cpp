@@ -539,6 +539,7 @@ HipJoint::HipJoint(config_defs::joint_id id, ExoData* exo_data)
 , _chirp(id, exo_data)
 , _step(id, exo_data)
 , _encoder_shadow(id, exo_data)
+, _dofc(id, exo_data)
 , _proportional_hip_moment(id, exo_data)
 , _calibr_manager(id, exo_data)
 {
@@ -649,7 +650,7 @@ HipJoint::HipJoint(config_defs::joint_id id, ExoData* exo_data)
             logger::println("Hip : Setting Controller");
         #endif
 
-        set_controller(exo_data->left_side.hip.controller.controller);
+        set_controller(_joint_data->controller.controller);
 
         #ifdef JOINT_DEBUG
             logger::print(_is_left ? "Left " : "Right ");
@@ -664,10 +665,10 @@ void HipJoint::run_joint()
         logger::print("HipJoint::run_joint::Start");
     #endif
 
-    //Make sure the correct controller is running.
+    // 按本侧髋策略绑定控制器，下面的虚调用进入选中策略的 calc_motor_cmd()。
     set_controller(_joint_data->controller.controller);
     
-    //Calculate the motor command
+    // setpoint 保存关节侧力矩（N·m），下方 transaction() 调用处再按传动比换算到电机侧。
     _joint_data->controller.setpoint = _controller->calc_motor_cmd();
 
     //Check for joint errors
@@ -703,7 +704,7 @@ void HipJoint::run_joint()
 
     #ifdef JOINT_DEBUG
         logger::print("HipJoint::run_joint::Motor Command:: ");
-        logger::print(_controller->calc_motor_cmd());
+        logger::print(_joint_data->controller.setpoint);
         logger::print("\n");
     #endif
 
@@ -749,6 +750,9 @@ void HipJoint::set_controller(uint8_t controller_id)
         case (uint8_t)config_defs::hip_controllers::encoder_shadow:
             _controller = &_encoder_shadow;
             break;
+        case (uint8_t)config_defs::hip_controllers::dofc:
+            _controller = &_dofc;
+            break;
         case (uint8_t)config_defs::hip_controllers::phmc:
             _controller = &_proportional_hip_moment;
             break;
@@ -760,6 +764,8 @@ void HipJoint::set_controller(uint8_t controller_id)
             _controller = &_zero_torque;
             break;
     }
+    //_Controller 公开继承了 motor_command::OutputPolicy，将 _Controller& 隐式转换为 const OutputPolicy&
+    _joint_data->output_policy.select(controller_id, *_controller);
     #ifdef JOINT_DEBUG
         logger::println("Hip : set_controller : End");
     #endif

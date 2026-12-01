@@ -50,6 +50,7 @@ namespace UART_command_names
     static const uint8_t get_system_reset = 0x19;
     static const uint8_t update_system_reset = 0x1A;
     static const uint8_t update_controller_param_ack = 0x1B;
+    static const uint8_t control_link = 0x1C; // Nano BLE connection status -> Teensy
 };
 
 /**
@@ -282,7 +283,7 @@ namespace UART_command_handlers
         exo_data->for_each_joint([](JointData *j_data, float *args)
                                  {if (j_data->is_used) j_data->motor.enabled = (bool)args[0]; },
                                  msg.data);
-        exo_data->user_paused = !(bool)msg.data[0];
+        exo_data->set_user_paused(msg.data[0] == 0.0f);
     }
 
     inline static void get_motor_zero(UARTHandler *handler, ExoData *exo_data, UART_msg_t msg)
@@ -783,8 +784,10 @@ namespace UART_command_utils
         //logger::println("UART_command_utils::handle_message->got message: ");
         //UART_msg_t_utils::print_msg(msg);
 		
-		Serial.print("\nmsg.command:");
-		Serial.print(msg.command);
+        if (msg.command != UART_command_names::control_link) {
+            Serial.print("\nmsg.command:");
+            Serial.print(msg.command);
+        }
         switch (msg.command)
         {
         case UART_command_names::empty_msg:
@@ -872,6 +875,13 @@ namespace UART_command_utils
             break;
         case UART_command_names::update_FSR_thesholds:
             UART_command_handlers::update_FSR_thesholds(handler, exo_data, msg);
+            break;
+        case UART_command_names::control_link:
+#if defined(ARDUINO_TEENSY36) || defined(ARDUINO_TEENSY41)
+            if (msg.len == 1 && msg.joint_id == 0 && (msg.data[0] == 0 || msg.data[0] == 1)) {
+                exo_data->observe_control_link(msg.data[0] == 1, millis());//处理Nano 上报的 BLE 连接状态
+            }
+#endif
             break;
         case UART_command_names::get_system_reset:
             UART_command_handlers::get_system_reset(handler, exo_data, msg);

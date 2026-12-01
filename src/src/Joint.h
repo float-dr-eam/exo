@@ -162,6 +162,7 @@ class HipJoint : public _Joint
         Chirp _chirp;                                   /**< Chirp Controller for Device Characterization */                    
         Step _step;                                     /**< Step Controller for Device Characterization */
         EncoderShadow _encoder_shadow;                 /**< Motor-feedback research, zero actual output */
+        Dofc _dofc;
         ProportionalHipMoment _proportional_hip_moment; /**< Proportional Hip Moment Conroller */
         CalibrManager _calibr_manager;                  /**< Calibration Manager "Controller" */
 		

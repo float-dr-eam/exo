@@ -78,7 +78,7 @@ void CAN::poll()
         bool matched = false;
         for (const auto& receiver : _receivers) {
             if (receiver.callback && receiver.id == id && receiver.extended == msg.flags.extended) {
-                receiver.callback(receiver.context, msg, micros());
+                receiver.callback(receiver.context, msg, micros());//使用回调函数处理
                 ++_stats.dispatched;
                 matched = true;
                 break;

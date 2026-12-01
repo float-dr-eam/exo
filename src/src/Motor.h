@@ -111,7 +111,6 @@ class _Motor
         int _enable_pin;
         bool _prev_motor_enabled; 
         bool _prev_on_state;
-        bool _error = false;
         float _Kt = 0.0f;                           /**< Torque constant of the motor, at the motor output. [Nm/A] */
 };
 

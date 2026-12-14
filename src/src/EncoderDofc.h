@@ -167,17 +167,18 @@ namespace encoder_dofc
                 motion(_right_motion, right, _last_pair_us);
                 return _output;
             }
-
+            // new_pair 表示当前左右样本是否与上次配对不同，若相同则不推进滤波器或延迟线。
             const bool new_pair = !_have_pair ||
                                   (_left.sequence != _paired_left_sequence && _right.sequence != _paired_right_sequence);
-            if (!new_pair)
+            if (!new_pair)//如果左右样本与上次配对相同，则不推进滤波器或延迟线
             {
                 // 重复读取不会推进滤波器或延迟线；但静止超时仍会生效。
                 if (_have_motion)
                     apply_gate(now_us);
                 return _output;
             }
-            const uint32_t pair_us = left_age < right_age ? left.received_us : right.received_us; // 取较新的时间戳作为配对时间，保证延迟历史的时间顺序。
+            //pair_us 记录当前配对时间戳，pair_dt 记录当前配对与上次配对的时间间隔
+            const uint32_t pair_us = left_age < right_age ? left.received_us : right.received_us; //取左右样本中较新的时间戳作为配对时间戳
             const uint32_t pair_dt = _have_pair ? uint32_t(pair_us - _last_pair_us) : 0;
             _have_pair = true;
             _last_pair_us = pair_us;
@@ -185,12 +186,12 @@ namespace encoder_dofc
             _paired_right_sequence = _right.sequence;
             _output.received_us = pair_us; // 记录当前配对时间戳，便于日志输出。
 
-            if (_have_motion && uint32_t(pair_us - _last_motion_us) >= _config.history_hold_us)
-                clear_motion();
+            // 如果关节静止时间超过 history_hold_us，则清除运动状态
+            if (_have_motion && uint32_t(pair_us - _last_motion_us) >= _config.history_hold_us)clear_motion();
             const bool left_moving = motion(_left_motion, left, pair_us);
             const bool right_moving = motion(_right_motion, right, pair_us);
             const bool fresh_motion = left_moving || right_moving;
-            if (fresh_motion)
+            if (fresh_motion)//如果关节在运动，则更新_last_motion_us和_have_motion，并判断是否支持转向
             {
                 _last_motion_us = pair_us;
                 _have_motion = true;
@@ -215,8 +216,9 @@ namespace encoder_dofc
                 return _output;
             }
             _output.delayed_difference = delayed;
-            if (_output.gate < 1.0f)
-                return _output; // 静止淡出：只衰减最后一次力矩，不产生新力矩脉冲。
+            // 默认连续 50 ms 无新运动证据后冻结旧命令；即使换向时稍晚收力，也不让延迟线再加力或反向。
+            if (uint32_t(now_us - _last_motion_us) > _config.stop_hold_us / 2)
+                return _output;
             // 理论左右力矩大小相等、方向相反：
             //   tau_left  = clip(gain * d_delayed)
             //   tau_right = -tau_left
@@ -305,16 +307,26 @@ namespace encoder_dofc
 
         void apply_gate(uint32_t now)
         {
-            const uint32_t quiet = now - _last_motion_us;
+            const uint32_t quiet = now - _last_motion_us; // 从最后一次速度和位移共同证实运动算起。
             if (quiet >= _config.history_hold_us)
             {
                 clear_motion();
                 return;
             }
             const uint32_t stop_us = _turn_supported ? _config.turn_hold_us : _config.stop_hold_us;
-            const uint32_t fade_us = _turn_supported ? _config.stop_hold_us / 2 : stop_us / 2;
-            // 静止淡出：关节静止时，理论力矩输出逐渐衰减为零。
-            // 关节静止时，理论力矩输出为零；关节运动时，理论力矩输出为正常值；关节刚刚静止时，理论力矩输出逐渐衰减为零。
+            // 普通停顿 50 ms 开始收力；已确认换向时，默认 110 ms 开始收力、200 ms 归零。
+            // 只延长已有命令的保持时间，超过 50 ms 后仍禁止延迟输入继续加力。
+            const uint32_t fade_us = _turn_supported ? stop_us * 55u / 100u : stop_us / 2;
+
+            /*
+            关节静止时，理论力矩输出为零；
+            关节运动时，理论力矩输出为正常值；
+            关节刚刚静止时，理论力矩输出逐渐衰减为零。
+            公式为
+            gate = 0, quiet >= stop_us
+            gate = 1, quiet <= fade_us
+            gate = (stop_us - quiet) / (stop_us - fade_us), fade_us < quiet < stop_us
+            */
             _output.gate = quiet >= stop_us ? 0.0f : quiet <= fade_us ? 1.0f
                                                                       : float(stop_us - quiet) / float(stop_us - fade_us);
             _output.active = _output.gate > 0.0f;

@@ -85,7 +85,11 @@ int main()
         out = pair(baseline, -0.4f + float(i) * 0.02f, 0.4f, 1, 1000 + i * 20000, i + 1);
     assert(out.left_torque > 0);
     for (uint32_t i = 12; i < 30; ++i)
+    {
         out = pair(baseline, -0.18f, 0.4f, 0, 1000 + i * 20000, i + 1);
+        if (i == 14) near(out.gate, .8f); // 普通停顿 60 ms，已经开始收力。
+        if (i == 16) near(out.left_torque, 0); // 100 ms 归零。
+    }
     assert(!out.active && out.warmed_up && out.retaining); near(out.left_torque, 0);
     out = pair(baseline, -0.15f, 0.4f, 1, 601000, 31);
     assert(out.active && out.warmed_up && out.valid); // No second delay warm-up.
@@ -190,10 +194,35 @@ int main()
             -0.3f + float(t-350000)*2e-6f;
         out = pair(baseline, q, -q, t < 350000 ? -2 : 2, t+1000, t/2000+1);
     }
+    // 最后一帧再前进超过位移门槛，从这次确认运动的时刻精确计算静止时长。
+    const float endpoint = .41f;
+    out = pair(baseline, endpoint, -endpoint, 2, turn_stop + 1000, turn_stop / 2000 + 1);
     float prior_fade_torque = 1.0f;
+    float held_torque = 0;
     bool extended = false;
-    for (uint32_t t = turn_stop; t <= turn_stop + c.turn_hold_us; t += 2000) {
-        out = pair(baseline, .396f, -.396f, 0, t+1000, t/2000+1);
+    for (uint32_t t = turn_stop + 2000; t <= turn_stop + c.turn_hold_us; t += 2000) {
+        out = pair(baseline, endpoint, -endpoint, 0, t+1000, t/2000+1);
+        // 有换向证据时，已有命令保持到 110 ms，随后在 90 ms 内收至零。
+        if (t == turn_stop + 60000) {
+            held_torque = out.left_torque;
+            assert(held_torque < -.05f);
+        }
+        if (t >= turn_stop + 60000 && t <= turn_stop + 110000) {
+            near(out.gate, 1);
+            near(out.left_torque, held_torque);
+            near(out.right_torque, -held_torque);
+        }
+        if (t == turn_stop + 120000) {
+            near(out.gate, 80.0f / 90.0f);
+            near(out.left_torque, held_torque * out.gate);
+        }
+        if (t == turn_stop + 106000) {
+            Baseline bad_feedback = baseline;
+            auto left = sample(endpoint, 0, t+3000, t/2000+2);
+            left.valid = false;
+            const auto cancelled = bad_feedback.update(left, sample(-endpoint, 0, t+3000, t/2000+2), t+3000);
+            assert(!cancelled.valid && cancelled.left_torque == 0 && cancelled.right_torque == 0);
+        }
         if (out.gate < 1.0f) {
             assert(fabsf(out.left_torque) <= prior_fade_torque + 1e-6f);
             prior_fade_torque = fabsf(out.left_torque);

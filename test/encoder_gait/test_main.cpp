@@ -191,7 +191,36 @@ int main()
         if (dwell.estimator.output().control_valid && recovered < 0) recovered = i;
     }
     assert(recovered > 0 && recovered < 60); // Next peak, not three new peaks.
-    assert(dwell.estimator.output().cycles <= before_pause_cycles + 1);
+    assert(dwell.estimator.output().cycles == before_pause_cycles);
+    // 首个正峰只恢复相位，连续摆到下一个正峰才增加一圈。
+    for (int i = 121; i <= 160; ++i) dwell.sine(7.0f + float(i) * .02f, .5f);
+    assert(dwell.estimator.output().control_valid && dwell.estimator.output().cycles == before_pause_cycles + 1);
+
+    // 谷底短停后回摆到首峰，包含小幅回摆、撤销许可、换段和长停，各情形都不补计。
+    enum class Interruption { none, disabled, epoch, long_stop, small_return };
+    const Interruption cases[] = {Interruption::none, Interruption::disabled, Interruption::epoch,
+                                  Interruption::long_stop, Interruption::small_return};
+    for (auto interruption : cases) {
+        Stream leg;
+        for (int i = 0; i <= 5500; ++i) leg.sine(i*.002f, .5f, .4f, .8f, 0, 2000);
+        const auto before = leg.estimator.output().cycles;
+        assert(before > 0 && leg.estimator.output().control_valid);
+        const int stationary_samples = interruption == Interruption::long_stop ? 510 : 150;
+        for (int i = 0; i < stationary_samples; ++i) {
+            leg.sample(.4f, 0, 2000);
+            if (i == 120 && interruption == Interruption::disabled)
+                assert(!leg.estimator.update(leg.last, leg.us, false));
+            if (i == 120 && interruption == Interruption::epoch) ++leg.epoch;
+            assert(leg.estimator.output().cycles == before);
+        }
+        assert(!leg.estimator.output().control_valid);
+        for (int i = 1; i <= 570; ++i) {
+            const float amplitude = interruption == Interruption::small_return ? .25f : .4f;
+            leg.sine(11.0f + i*.002f, .5f, amplitude, .4f + amplitude, 0, 2000);
+            assert(leg.estimator.output().cycles == before);
+        }
+        if (interruption == Interruption::none) assert(leg.estimator.output().control_valid);
+    }
     Stream wrong_direction;
     for (int i = 0; i <= 350; ++i) wrong_direction.sine(float(i) * .02f, .5f);
     for (int i = 0; i < 20; ++i) wrong_direction.sample(.4f, 0);
@@ -235,6 +264,38 @@ int main()
     }
     assert(variable.estimator.output().valid);
     assert(fabsf(variable.estimator.output().frequency_hz - 1.4f) < 0.1f);
+
+    // 一边变速一边缓慢变摆幅和中心，跟踪不中断；突然把周期减半则需要新的周期证据。
+    Stream drifting;
+    float phase = 0;
+    for (int i = 0; i < 1500; ++i) {
+        const float ramp = (i < 750 ? i : 1499-i)/749.0f;
+        const float rate = (i < 750 ? 1 : -1)/(749.0f*.02f);
+        const float f = .8f + .5f*ramp, a = .35f + .15f*ramp, center = .7f + .2f*ramp;
+        phase += two_pi*f*.02f;
+        drifting.sample(center + a*cosf(phase),
+                        .2f*rate + .15f*rate*cosf(phase) - two_pi*f*a*sinf(phase));
+        if (i > 300) {
+            const auto& estimate = drifting.estimator.output();
+            assert(estimate.valid && estimate.control_valid);
+            assert(fabsf(estimate.frequency_hz-f) < .12f);
+            assert(fabsf(estimate.amplitude-a) < .06f && fabsf(estimate.center-center) < .06f);
+        }
+    }
+    // 在正峰处换速，使相邻两个完整峰间隔分别约 1.25 s 和 0.625 s。
+    const float next_peak = (floorf(phase/two_pi) + 1)*two_pi;
+    while (phase < next_peak) {
+        phase += two_pi*.8f*.02f;
+        drifting.sample(.7f + .35f*cosf(phase), -two_pi*.8f*.35f*sinf(phase));
+    }
+    bool lost = false;
+    for (int i = 0; i < 180; ++i) {
+        phase += two_pi*1.6f*.02f;
+        drifting.sample(.7f + .35f*cosf(phase), -two_pi*1.6f*.35f*sinf(phase));
+        if (!drifting.estimator.output().valid) lost = true;
+    }
+    assert(lost && drifting.estimator.output().control_valid);
+    assert(fabsf(drifting.estimator.output().frequency_hz-1.6f) < .04f);
 
     Stream faster_sampling, jittered_sampling;
     float actual_time = 0;

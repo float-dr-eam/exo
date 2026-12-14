@@ -27,9 +27,9 @@ namespace encoder_gait
         {
             if (!gait_valid || !isfinite(phase_rad)) { invalidate(); return; }
 
-            // 失效后须等下一个已确认峰值，才能重新建立相位锚点。
+            // 失效后的第一个合格正峰只建立起点，下一圈连续跟踪到正峰时才计数。
             if (!_valid) {
-                if (confirmed_peak) anchor(phase_rad);//如果，有已确认峰值，建立锚点，开始跟踪相位
+                if (confirmed_peak) anchor(phase_rad);
                 return;
             }
 
@@ -442,16 +442,28 @@ namespace encoder_gait
 
         Config _config;
         Output _output;
-        bool _received = false, _quiet = false, _have_peak = false, _rising_armed = false;
-        bool _suspended = false, _plateau_peak = false, _await_peak = false;
-        int _last_direction = 0, _pause_direction = 0;
-        uint32_t _pause_us = 0;
-        float _pause_position = 0.0f;
-        ControlPhase _control;
-        uint32_t _quiet_since_us = 0, _last_peak_us = 0;
-        float _quiet_position = 0.0f, _cycle_min = 0.0f, _cycle_max = 0.0f;
-        float _last_period_s = 0.0f, _period_quality = 0.0f;
-        uint8_t _period_count = 0;
+        bool _received = false;       // 本位置段已收到首帧，可与下一帧计算时间差。
+        bool _quiet = false;          // 正在累计低速且位置变化小的时长，用于判定静止。
+        bool _have_peak = false;      // 已记下一个正峰，等下一个正峰来算周期。
+        bool _rising_armed = false;   // 已检测到明显上行，接下来用速度由正转负识别正峰。
+        bool _suspended = false;      // 已判定静止，暂停相位跟踪，等关节重新摆动。
+        bool _plateau_peak = false;   // 上行后停在顶端，等向下离开时确认这个正峰。
+        bool _await_peak = false;      // 短停后已重新摆动，保留旧周期，等新正峰确认相位。
+
+        int _last_direction = 0;      // 最近一次明显摆动的方向：+1 角度增大，−1 减小，0 未知。
+        int _pause_direction = 0;     // 停后预期的起摆方向；方向不符时丢弃旧周期，0 表示不限。
+        uint32_t _pause_us = 0;       // 已确认停顿的起始时刻（μs），用来判断旧周期是否过期。
+        float _pause_position = 0.0f; // 停顿起点的关节角（rad），用来判断是否已摆离停点。
+        ControlPhase _control;        // 本侧 GC，维护控制相位、有效标志和已确认圈数。
+
+        uint32_t _quiet_since_us = 0; // 本次静止候选的起始反馈时刻（μs），位置漂移超限时重新计时。
+        uint32_t _last_peak_us = 0;   // 上一个正峰的时刻（μs），两峰时间差就是周期。
+        float _quiet_position = 0.0f; // 静止候选开始时的关节角（rad），用来检查位置漂移。
+        float _cycle_min = 0.0f;      // 当前峰间隔内的最低滤波关节角（rad）。
+        float _cycle_max = 0.0f;      // 当前峰间隔内的最高滤波关节角（rad），与最低角一起算中心和半幅。
+        float _last_period_s = 0.0f;  // 最近一次合格的峰间隔（s），用来判断下一圈是否突然变速。
+        float _period_quality = 0.0f; // 周期稳定度（0～1），相邻峰间隔越接近，得分越高。
+        uint8_t _period_count = 0;    // 连续合格的周期数，达到 2 才能锁相；GC 的累计圈数另存。
     };
 }
 

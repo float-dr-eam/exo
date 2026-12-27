@@ -16,8 +16,28 @@ static void put_be16(uint8_t* bytes, int32_t value)
 }
 static void near(float a, float b, float tolerance = 0.00001f) { assert(fabs(a - b) < tolerance); }
 
+static void test_zero_frame()
+{
+    struct Frame {
+        uint32_t id;
+        struct { bool extended; } flags;
+        uint8_t len, buf[8];
+    };
+    for (uint8_t id : {65, 33})
+    {
+        const auto v3 = motor_command::zero_frame<Frame>(id, true);
+        assert(v3.flags.extended && v3.id == (id == 65 ? 0x541u : 0x521u));
+        assert(v3.len == 1 && v3.buf[0] == 0);
+        const auto legacy = motor_command::zero_frame<Frame>(id, false);
+        assert(!legacy.flags.extended && legacy.id == id && legacy.len == 8);
+        for (unsigned i = 0; i < 7; ++i) assert(legacy.buf[i] == 0xFF);
+        assert(legacy.buf[7] == 0xFE);
+    }
+}
+
 int main()
 {
+    test_zero_frame();
     uint8_t frame[8] = {0};
     for (int32_t count : {-32768, -1, 0, 1, 32767})
     {
@@ -202,5 +222,14 @@ int main()
     assert(real_time_packet::pack(values, 13, bytes.data) == 0);
     values[0] = 400;
     assert(real_time_packet::pack(values, 13, bytes.data) == 0);
+    float hip[13] = {0.125f, 0.25f, -0.125f, -0.25f, 0, 0.5f, 0, 0.75f, -1, 1023};
+    assert(!real_time_packet::pack(hip, 13, bytes.data));
+    hip[7] = std::numeric_limits<float>::quiet_NaN();
+    assert(real_time_packet::mark_unavailable_hip_fsr(hip) == ((1u << 7) | (1u << 9)));
+    assert(hip[7] == -1 && hip[9] == -1 && hip[5] == 0.5f && hip[3] == -0.25f);
+    assert(real_time_packet::pack(hip, 13, bytes.data) == 28);
+    hip[3] = 400;
+    assert(!real_time_packet::mark_unavailable_hip_fsr(hip));
+    assert(!real_time_packet::pack(hip, 13, bytes.data));
     puts("PASS: V3 torque units, legacy current, zero command retry/gates, status filter, output 90deg/ERPM, response states, directions, freshness and packets");
 }

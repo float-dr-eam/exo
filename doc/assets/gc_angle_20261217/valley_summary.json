@@ -1,0 +1,91 @@
+{
+  "walk": {
+    "example": {
+      "confirm_us": 84012982.0,
+      "peak_us": 82979208.0,
+      "valley_us": 83912127.0,
+      "r": 0.606282234,
+      "period": 1.409464121,
+      "local_period": 1.474108934
+    },
+    "troughs": {
+      "slow": {
+        "count": 57,
+        "median": 0.6363642372803926
+      },
+      "fast": {
+        "count": 72,
+        "median": 0.6058677010504905
+      },
+      "all": {
+        "count": 183,
+        "median": 0.6169897145560643
+      }
+    },
+    "results": {
+      "peak_clock": {
+        "valid_pct": 92.48722316865417,
+        "mae_pct": 3.961335676417851,
+        "cycles": 183,
+        "matches": 163,
+        "extra": 0,
+        "within10_pct": 87.37880886426593
+      },
+      "angle": {
+        "valid_pct": 94.05451448040886,
+        "mae_pct": 4.024169647880626,
+        "cycles": 183,
+        "matches": 170,
+        "extra": 0,
+        "within10_pct": 89.23130193905817
+      },
+      "asymmetric": {
+        "valid_pct": 93.52640545144804,
+        "mae_pct": 3.5777072930675287,
+        "cycles": 183,
+        "matches": 168,
+        "extra": 0,
+        "within10_pct": 89.5948753462604
+      },
+      "valley": {
+        "valid_pct": 94.65076660988075,
+        "mae_pct": 3.007670894552663,
+        "cycles": 183,
+        "matches": 172,
+        "extra": 0,
+        "within10_pct": 93.43836565096953
+      }
+    },
+    "common_points": 5476,
+    "common_mae_pct": {
+      "angle": 4.024169647880609,
+      "valley": 2.9989805312691113
+    }
+  },
+  "slowdown": {
+    "peak_clock": {
+      "wrap_s": 1.22,
+      "early_ms": 280,
+      "counts": 0
+    },
+    "angle": {
+      "wrap_s": 1.284,
+      "early_ms": 216,
+      "counts": 0
+    },
+    "asymmetric": {
+      "wrap_s": 1.264,
+      "early_ms": 236,
+      "counts": 0
+    },
+    "valley": {
+      "wrap_s": 1.364,
+      "early_ms": 136,
+      "counts": 0
+    }
+  },
+  "files": {
+    "logs/serial_rx_20261215_205607_B_0a85.log": "662e658e1f318a679ff5d1855ba0a348a67ae9f80aac1c60e49df0e9b4af972a",
+    "logs/serial_rx_20261215_210242_B_6cbb.log": "7408a1e5eb09522c275cf3b526e0fd702f7aaac4864c5a16755b7e6f59552ef6"
+  }
+}

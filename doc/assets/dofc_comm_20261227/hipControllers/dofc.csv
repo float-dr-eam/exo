@@ -1,0 +1,6 @@
+5,"header size"
+4,"parameter count"
+,Bilateral DOFC communication test only - zero gain and zero torque limit
+,Parameter order:
+DofcGain,DelayMs,FilterMs,LimitNm
+0,100,50,0

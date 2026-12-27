@@ -22,6 +22,20 @@ static std::string transmit(Handshake& handshake, uint32_t& now)
 
 int main()
 {
+    TxProgress progress;
+    assert(!progress.check(12000));
+    progress.blocked(12010);
+    progress.blocked(12100);
+    assert(!progress.check(12359));
+    progress.sent();
+    assert(!progress.check(16000));
+    progress.blocked(0xfffffff0u);
+    assert(!progress.check(333));
+    assert(progress.check(334));
+    progress.sent();
+    assert(progress.tripped());
+    progress.reset();
+    assert(!progress.check(50000));
     const char standard[] = "123456789";
     assert(crc32(reinterpret_cast<const uint8_t*>(standard), 9) == 0xcbf43926u);
     const std::string body = "f,|t,Torque Feedback (R),Desired Torque (R),Torque Feedback (L),Desired Torque (L)|Hip(L),65,step,6,Amplitude|v,65,6,1,2000,5,2000,0,0,0,0,100|,??";
@@ -94,9 +108,25 @@ int main()
         if (notifications.sent(first)) ++frames;
     }
     assert(frames == 2 && delivered == rt + ack); // Control ACK never splits an RT frame.
-    for (unsigned i = 0; i < Notifications::capacity; ++i)
+    assert(notifications.enqueue(reinterpret_cast<const uint8_t*>(rt.data()), rt.size(), true));
+    assert(notifications.enqueue(reinterpret_cast<const uint8_t*>(ack.data()), ack.size(), false, true));
+    assert(notifications.peek(bytes) == ack.size() && *bytes == 'S' && bytes[1] == 'a');
+    assert(notifications.sent(ack.size()));
+    assert(notifications.peek(bytes) == 19 && bytes[1] == '?');
+    assert(!notifications.sent(19));
+    assert(notifications.enqueue(reinterpret_cast<const uint8_t*>(ack.data()), ack.size(), false, true));
+    assert(notifications.peek(bytes) > 0 && *bytes == uint8_t(rt[19]));
+    notifications.reset();
+    for (unsigned i = 0; i < Notifications::capacity - 2; ++i)
         assert(notifications.enqueue(reinterpret_cast<const uint8_t*>(ack.data()), ack.size(), false));
     assert(!notifications.enqueue(reinterpret_cast<const uint8_t*>(ack.data()), ack.size(), false));
+    for (unsigned i = 0; i < 2; ++i)
+        assert(notifications.enqueue(reinterpret_cast<const uint8_t*>(ack.data()), ack.size(), false, true));
+    assert(!notifications.enqueue(reinterpret_cast<const uint8_t*>(ack.data()), ack.size(), false, true));
+    assert(!notifications.sending_reply());
+    assert(notifications.sent(ack.size()) && notifications.sent(ack.size()));
+    assert(notifications.sending_reply());
+    assert(notifications.enqueue(reinterpret_cast<const uint8_t*>(rt.data()), rt.size(), true));
     notifications.reset();
     assert(notifications.peek(bytes) == 0);
     assert(!notifications.enqueue(reinterpret_cast<const uint8_t*>(rt.data()), 225, false));

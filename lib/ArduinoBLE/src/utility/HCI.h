@@ -66,11 +66,12 @@ public:
 
   virtual int sendAclPkt(uint16_t handle, uint8_t cid, uint8_t plen, void* data);
   // Foreground, single-central telemetry can defer a notification instead of
-  // entering sendAclPkt's unbounded credit wait. Poll BLE before checking again.
+  // entering sendAclPkt's credit wait. Poll BLE before checking again.
   bool aclCanSend() const { return _pendingPkt < _maxPkt; }
   // Read-only diagnostics; never invent credits to recover a stalled link.
   uint8_t aclPendingPackets() const { return _pendingPkt; }
   uint8_t aclPacketCapacity() const { return _maxPkt; }
+  uint32_t malformedPackets() const { return _malformedPackets; }
 
   virtual int disconnect(uint16_t handle);
 
@@ -96,10 +97,12 @@ private:
   uint8_t _cmdResponseLen;
   uint8_t* _cmdResponse;
 
-  uint8_t _maxPkt;
+  uint8_t _maxPkt = 0;
   uint8_t _pendingPkt;
 
-  uint8_t _aclPktBuffer[255];
+  uint8_t _aclPktBuffer[255] = {};
+  uint32_t _malformedPackets = 0;
+  uint16_t _fragmentBytes = 0;
 };
 
 extern HCIClass& HCI;

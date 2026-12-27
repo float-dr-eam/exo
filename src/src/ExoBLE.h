@@ -67,6 +67,10 @@ class ExoBLE
          */
         bool send_message(BleMessage &msg);
         bool connected() const { return _connected > 0; }
+        void disconnect_stalled();
+        bool control_link_ready() const {
+            return connected() && _tx_subscribed && _handshake.complete() && !_progress.tripped();
+        }
         uint32_t notifications_ok = 0, notifications_failed = 0;
         uint32_t notifications_deferred = 0;
         uint32_t last_notify_us = 0, max_notify_us = 0;
@@ -94,6 +98,8 @@ class ExoBLE
         uint32_t _handshake_ack_crc = 0;
         ble_transport::Handshake _handshake;
         ble_transport::Notifications _notifications;
+        ble_transport::TxProgress _progress;
+        bool _disconnect_requested = false;
         char _pending_error[32] = {};
         bool _error_pending = false;
         

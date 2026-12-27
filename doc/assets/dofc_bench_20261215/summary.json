@@ -1,0 +1,476 @@
+{
+  "results": {
+    "walk_last": {
+      "enabled_s": 303.727815000019,
+      "samples": 6022,
+      "motion": 2557,
+      "motion_cmd": 287,
+      "motion_over_005": 238,
+      "motion_locked": 2255,
+      "lock_starts": 5,
+      "config_or_link_lost": 597,
+      "peak": 0.5526,
+      "skew_max_ms": 158.488,
+      "active_bins": 6016,
+      "segments": [
+        {
+          "begin": "17:32:56.116",
+          "disabled": "17:36:15.066",
+          "first_cmd": "17:32:56.876",
+          "last_cmd": "17:33:20.980",
+          "duration_s": 198.93845400000367,
+          "peak": 0.2261,
+          "ep_start": [
+            4.0,
+            4.0
+          ],
+          "left_at_start": [
+            305.6,
+            -54.3
+          ],
+          "right_at_start": [
+            263.3,
+            -96.6
+          ]
+        },
+        {
+          "begin": "17:36:21.123",
+          "disabled": "17:37:15.827",
+          "first_cmd": "17:36:25.352",
+          "last_cmd": "17:36:32.867",
+          "duration_s": 54.71437299999941,
+          "peak": 0.2246,
+          "ep_start": [
+            28.0,
+            22.0
+          ],
+          "left_at_start": [
+            308.5,
+            -51.0
+          ],
+          "right_at_start": [
+            260.3,
+            -99.6
+          ]
+        },
+        {
+          "begin": "17:37:21.879",
+          "disabled": "17:37:44.822",
+          "first_cmd": "17:37:23.640",
+          "last_cmd": "17:37:23.640",
+          "duration_s": 22.944734000000047,
+          "peak": 0.003,
+          "ep_start": [
+            38.0,
+            37.0
+          ],
+          "left_at_start": [
+            300.3,
+            -59.7
+          ],
+          "right_at_start": [
+            266.7,
+            -93.2
+          ]
+        },
+        {
+          "begin": "17:37:45.878",
+          "disabled": "17:37:54.157",
+          "first_cmd": "17:37:45.988",
+          "last_cmd": "17:37:46.080",
+          "duration_s": 8.27018700000001,
+          "peak": 0.1128,
+          "ep_start": [
+            54.0,
+            43.0
+          ],
+          "left_at_start": [
+            284.9,
+            -70.5
+          ],
+          "right_at_start": [
+            297.1,
+            -62.8
+          ]
+        },
+        {
+          "begin": "17:37:54.653",
+          "disabled": "17:38:13.514",
+          "first_cmd": "17:37:54.855",
+          "last_cmd": "17:38:06.804",
+          "duration_s": 18.860067000000008,
+          "peak": 0.5526,
+          "ep_start": [
+            62.0,
+            57.0
+          ],
+          "left_at_start": [
+            272.4,
+            -87.5
+          ],
+          "right_at_start": [
+            284.6,
+            -75.3
+          ]
+        }
+      ],
+      "65": {
+        "angle_deg": [
+          -95.0,
+          -50.6
+        ],
+        "vel_p95": 1.72871,
+        "age_max_ms": 14.0,
+        "invalid": 0,
+        "feedback_hz": 489.68336334358924,
+        "ep_change_bins": 21,
+        "why4": 18,
+        "near_old": 28,
+        "worst_nearest_deg": 0.5,
+        "command_estimate_mae": 0.02330574712643678,
+        "command_estimate_r": 0.983009416331676
+      },
+      "33": {
+        "angle_deg": [
+          -101.7,
+          -55.1
+        ],
+        "vel_p95": 1.750592999999999,
+        "age_max_ms": 158.0,
+        "invalid": 2,
+        "feedback_hz": 487.782057882546,
+        "ep_change_bins": 16,
+        "why4": 13,
+        "near_old": 20,
+        "worst_nearest_deg": 0.20000000000000284,
+        "command_estimate_mae": 0.0231544061302682,
+        "command_estimate_r": 0.9840131319443006
+      },
+      "sparse_bins": 17,
+      "csv": {
+        "rows": 12611,
+        "hz": 39.6206193336019,
+        "max_ms": 945.5640316009521,
+        "over_100ms": 81,
+        "first": "17:32:56.097",
+        "last": "17:38:14.365",
+        "missing": 59,
+        "missing_start": "17:33:59.350"
+      }
+    },
+    "bench1": {
+      "enabled_s": 165.810856000001,
+      "samples": 3287,
+      "motion": 1296,
+      "motion_cmd": 1266,
+      "motion_over_005": 1108,
+      "motion_locked": 0,
+      "lock_starts": 0,
+      "config_or_link_lost": 0,
+      "peak": 0.5,
+      "skew_max_ms": 1.86,
+      "active_bins": 3284,
+      "segments": [
+        {
+          "begin": "14:44:55.068",
+          "disabled": "14:46:16.332",
+          "first_cmd": "14:45:06.232",
+          "last_cmd": "14:46:11.670",
+          "duration_s": 81.24130499999929,
+          "peak": 0.5,
+          "ep_start": [
+            4.0,
+            4.0
+          ],
+          "left_at_start": [
+            304.9,
+            -55.0
+          ],
+          "right_at_start": [
+            266.4,
+            -93.5
+          ]
+        },
+        {
+          "begin": "14:46:55.453",
+          "disabled": "14:48:20.018",
+          "first_cmd": "14:47:11.024",
+          "last_cmd": "14:48:07.457",
+          "duration_s": 84.56955099999958,
+          "peak": 0.4988,
+          "ep_start": [
+            8.0,
+            8.0
+          ],
+          "left_at_start": [
+            308.1,
+            -51.8
+          ],
+          "right_at_start": [
+            252.4,
+            -107.4
+          ]
+        }
+      ],
+      "65": {
+        "angle_deg": [
+          -89.2,
+          -17.8
+        ],
+        "vel_p95": 2.66509,
+        "age_max_ms": 2.0,
+        "invalid": 0,
+        "feedback_hz": 489.6143511232139,
+        "ep_change_bins": 0,
+        "why4": 0,
+        "near_old": 26,
+        "worst_nearest_deg": 0.5999999999999943,
+        "command_estimate_mae": 0.034063768115942035,
+        "command_estimate_r": 0.9854463549597348
+      },
+      "33": {
+        "angle_deg": [
+          -153.5,
+          -53.2
+        ],
+        "vel_p95": 2.38251,
+        "age_max_ms": 2.0,
+        "invalid": 0,
+        "feedback_hz": 487.8220635214244,
+        "ep_change_bins": 0,
+        "why4": 0,
+        "near_old": 20,
+        "worst_nearest_deg": 0.4000000000000057,
+        "command_estimate_mae": 0.03401066666666667,
+        "command_estimate_r": 0.9855115254229955
+      },
+      "sparse_bins": 1,
+      "csv": {
+        "rows": 9475,
+        "hz": 45.91186977531596,
+        "max_ms": 88.30595016479492,
+        "over_100ms": 0,
+        "first": "14:44:55.042",
+        "last": "14:48:21.393",
+        "missing": 0,
+        "missing_start": null
+      },
+      "communication": {
+        "i2c_median_hz": 46.2,
+        "i2c_tx": 9558.0,
+        "i2c_max_us": 12742.0,
+        "loop_intervals": [
+          1801.0
+        ],
+        "work_max_us": 1237.0,
+        "I2CA_drop": 0.0,
+        "I2CA_timeout": 0.0,
+        "I2CA_submit_max": 2.0,
+        "I2CA_service_max": 4.0,
+        "T_fail": 0.0,
+        "T_pack": 0.0,
+        "CAN_bad": 2.0,
+        "CAN_overrun": 1.0,
+        "MC65_fail": 0.0,
+        "MC33_fail": 0.0
+      },
+      "buttons": [
+        {
+          "button": "Turning motors OFF",
+          "time": "14:46:16.268",
+          "first_seen": "14:46:16.332",
+          "log_line": 18075,
+          "prior_zero_s": 4.506914966583281
+        },
+        {
+          "button": "Turning motors ON",
+          "time": "14:46:55.406",
+          "first_seen": "14:46:55.453",
+          "log_line": 23595
+        },
+        {
+          "button": "Turning motors OFF",
+          "time": "14:48:19.827",
+          "first_seen": "14:48:20.018",
+          "log_line": 35490,
+          "prior_zero_s": 12.32593999099754
+        },
+        {
+          "button": "Ending trial...",
+          "time": "14:48:21.401",
+          "first_seen": "14:48:21.526",
+          "log_line": 35702
+        }
+      ],
+      "paused_moving": 392
+    },
+    "bench2": {
+      "enabled_s": 141.35147900000027,
+      "samples": 2803,
+      "motion": 1174,
+      "motion_cmd": 1143,
+      "motion_over_005": 1030,
+      "motion_locked": 0,
+      "lock_starts": 0,
+      "config_or_link_lost": 0,
+      "peak": 0.5,
+      "skew_max_ms": 1.863,
+      "active_bins": 2802,
+      "segments": [
+        {
+          "begin": "14:48:50.845",
+          "disabled": "14:51:12.208",
+          "first_cmd": "14:49:13.288",
+          "last_cmd": "14:51:05.994",
+          "duration_s": 141.35147900000027,
+          "peak": 0.5,
+          "ep_start": [
+            3.0,
+            3.0
+          ],
+          "left_at_start": [
+            300.1,
+            -59.8
+          ],
+          "right_at_start": [
+            249.4,
+            -110.6
+          ]
+        }
+      ],
+      "65": {
+        "angle_deg": [
+          -98.8,
+          -23.1
+        ],
+        "vel_p95": 2.7858810000000007,
+        "age_max_ms": 2.0,
+        "invalid": 0,
+        "feedback_hz": 489.6353649641204,
+        "ep_change_bins": 0,
+        "why4": 0,
+        "near_old": 28,
+        "worst_nearest_deg": 0.19999999999999574,
+        "command_estimate_mae": 0.03537071380920614,
+        "command_estimate_r": 0.9865125952097619
+      },
+      "33": {
+        "angle_deg": [
+          -159.4,
+          -38.2
+        ],
+        "vel_p95": 3.11389,
+        "age_max_ms": 1.0,
+        "invalid": 0,
+        "feedback_hz": 487.9227098269349,
+        "ep_change_bins": 0,
+        "why4": 0,
+        "near_old": 20,
+        "worst_nearest_deg": 0.10000000000000853,
+        "command_estimate_mae": 0.03575937291527685,
+        "command_estimate_r": 0.9860478425075488
+      },
+      "sparse_bins": 0,
+      "csv": {
+        "rows": 7110,
+        "hz": 46.065522608024835,
+        "max_ms": 80.6431770324707,
+        "over_100ms": 0,
+        "first": "14:48:50.811",
+        "last": "14:51:25.134",
+        "missing": 172,
+        "missing_start": "14:51:21.449"
+      },
+      "communication": {
+        "i2c_median_hz": 46.2,
+        "i2c_tx": 7144.0,
+        "i2c_max_us": 12610.0,
+        "loop_intervals": [
+          1801.0
+        ],
+        "work_max_us": 1212.0,
+        "I2CA_drop": 0.0,
+        "I2CA_timeout": 0.0,
+        "I2CA_submit_max": 2.0,
+        "I2CA_service_max": 4.0,
+        "T_fail": 0.0,
+        "T_pack": 0.0,
+        "CAN_bad": 0.0,
+        "CAN_overrun": 2.0,
+        "MC65_fail": 0.0,
+        "MC33_fail": 0.0
+      },
+      "buttons": [
+        {
+          "button": "Turning motors OFF",
+          "time": "14:51:12.145",
+          "first_seen": "14:51:12.208",
+          "log_line": 59213,
+          "prior_zero_s": 6.10131909370466
+        },
+        {
+          "button": "Ending trial...",
+          "time": "14:51:25.141",
+          "first_seen": "14:51:25.159",
+          "log_line": 61032
+        }
+      ],
+      "paused_moving": 2,
+      "invalid_start": {
+        "time": "14:51:21.425",
+        "seq": [
+          83859.0,
+          83619.0
+        ]
+      }
+    }
+  },
+  "radio": {
+    "nano_logs_during_csv": [
+      0,
+      31
+    ],
+    "connect_fail": [
+      "14:48:31.337",
+      "14:48:31.733",
+      "14:48:34.528",
+      "14:48:35.941"
+    ],
+    "connected": [
+      "14:44:21.617",
+      "14:48:38.645"
+    ],
+    "handshakes": [
+      "14:44:23.993",
+      "14:48:40.984"
+    ],
+    "updates": 0,
+    "px_count": 0,
+    "nano2": {
+      "N": {
+        "rx": 7144.0,
+        "bad": 0.0,
+        "ov": 0.0
+      },
+      "NBLE": {
+        "ok": 7805.0,
+        "fail": 0.0,
+        "defer": 9.0
+      },
+      "NACL": {
+        "blocked": 1855.0
+      }
+    }
+  },
+  "sha256": {
+    "doc/assets/dofc_walk_20261214/angle_events.csv": "5aa9f7874e55d309ba0afc206fc05450f799398981c635cdfce8b48b00904488",
+    "logs/achieve/serial_rx_20261214_173202_A_eccf.log": "8dac38e4d36d2757f4ab05fdec7f1fb8a7ac18526d8e70e094b0a0eff7c2d9eb",
+    "logs/serial_rx_20261215_144348_B_193f.log": "96562cc4ebc0afd2ba9a130df392ba87c10213c4effc718325cacf1a6dfae41b",
+    "logs/serial_rx_20261215_144350_A_3897.log": "46de8d62f538aff20ba73619ed2a427aa95f2cc48045f426df06a7bc5bcb9847",
+    "Python_GUI/Saved_Data/logs/app_crash_20261215_144323.log": "bf3b53227c6cde75f20ea983a51dcabbf95f4679b76b9dde82af6ffe9e6da7fa",
+    "Python_GUI/Saved_Data/logs/device_manager_20261215_144325.log": "ec2af8c1ce12eb5d2601613d2429b4e907d98cbea2950309d93546966f1ab2b3",
+    "Python_GUI/Saved_Data/trial_20261214_173255.csv": "c3f0ddcc42ee9f4b27a0bd6184cd5a37b9077d598a7c582025412ae2c0e4fb05",
+    "Python_GUI/Saved_Data/trial_20261215_144453.csv": "04dda216cc17f709cc53afa3e849f5d96bfcd2655ae6c77cbc32661aa418f951",
+    "Python_GUI/Saved_Data/trial_20261215_144849.csv": "3808eb800f172e6b30cb078abb63c0c11957c575be8d7145286330eb18f5fcc5"
+  }
+}

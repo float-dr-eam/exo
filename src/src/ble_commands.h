@@ -51,6 +51,7 @@ namespace ble_names
     static const char motors_off        = 'w';
     static const char mark              = 'N';
     static const char update_param      = 'f';
+    static const char read_param        = 'v'; // 只接受 BleParser 校验过的整包
     static const char reset_system      = 'Z';
 
     //Sending Commands (Firmware->GUI)

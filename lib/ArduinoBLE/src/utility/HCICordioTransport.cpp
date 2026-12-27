@@ -251,16 +251,19 @@ void HCICordioTransportClass::wait(unsigned long timeout)
 
 int HCICordioTransportClass::available()
 {
+  mbed::CriticalSectionLock lock;
   return _rxBuf.available();
 }
 
 int HCICordioTransportClass::peek()
 {
+  mbed::CriticalSectionLock lock;
   return _rxBuf.peek();
 }
 
 int HCICordioTransportClass::read()
 {
+  mbed::CriticalSectionLock lock;
   return _rxBuf.read_char();
 }
 
@@ -275,6 +278,7 @@ size_t HCICordioTransportClass::write(const uint8_t* data, size_t length)
 
 #if CORDIO_ZERO_COPY_HCI
   uint8_t* packet = (uint8_t*)WsfMsgAlloc(max(packetLength, MIN_WSF_ALLOC));
+  if (!packet) return 0;
 
   memcpy(packet, &data[1], packetLength);
 
@@ -286,13 +290,16 @@ size_t HCICordioTransportClass::write(const uint8_t* data, size_t length)
 
 void HCICordioTransportClass::handleRxData(uint8_t* data, uint8_t len)
 {
-  if (_rxBuf.availableForStore() < len) {
-    // drop!
-    return;
-  }
-
-  for (int i = 0; i < len; i++) {
-    _rxBuf.store_char(data[i]);
+  {
+    // Cordio 回调和主循环收发共用 _numElems，读写都要保护，避免漏掉发送完成事件。
+    mbed::CriticalSectionLock lock;
+    if (_rxBuf.availableForStore() < len) {
+      ++_droppedChunks;
+      return;
+    }
+    for (int i = 0; i < len; i++) {
+      _rxBuf.store_char(data[i]);
+    }
   }
 
   bleEventFlags.set(0x01);

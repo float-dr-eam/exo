@@ -11,6 +11,10 @@
 #include "ComsLed.h"
 #include "SystemReset.h"
 #include "RuntimeDiagnostics.h"
+#if defined(ARDUINO_ARDUINO_NANO33BLE)
+#include <utility/HCICordioTransport.h>
+#include <utility/HCI.h>
+#endif
 
 #if defined(ARDUINO_ARDUINO_NANO33BLE) | defined(ARDUINO_NANO_RP2040_CONNECT)
 
@@ -148,7 +152,8 @@ void ComsMCU::update_UART()
         UARTHandler* handler = UARTHandler::get_instance();
         UART_msg_t msg = handler->poll(UART_times::COMS_MCU_TIMEOUT);
 
-        const bool up = _exo_ble->connected();
+        // 蓝牙仍显示连接时，波形和改参回执也可能已停发。Teensy 只认握手完成且发送正常的连接。
+        const bool up = _exo_ble->control_link_ready();
         const uint32_t now = millis();
         if (_reported_link.report_due(up, now)) {
             UART_msg_t heartbeat = {};
@@ -158,12 +163,25 @@ void ComsMCU::update_UART()
             handler->UART_msg(heartbeat);//发送蓝牙的连接状态
             _reported_link.record(up, now);
         }
+        // 先通过 UART 告知 Teensy 链路失效，再请求断开，避免等蓝牙断开才撤销许可。
+        _exo_ble->disconnect_stalled();
 
         if (msg.command)
         {
             if (msg.command == UART_command_names::update_controller_param_ack)
             {
                 _send_param_update_ack(msg);
+            }
+            else if (msg.command == UART_command_names::param_value && msg.len == 8)
+            {
+                BleMessage reply;
+                reply.command = ble_names::read_param;
+                reply.is_complete = true;
+                reply.expecting = 9;
+                reply.data[0] = msg.joint_id;
+                for (int i = 0; i < msg.len; ++i) reply.data[i + 1] = msg.data[i];
+                const bool queued = _exo_ble->send_message(reply);
+                runtime_diagnostics::print("\n[NPR] joint=%u queued=%u\n", unsigned(msg.joint_id), unsigned(queued));
             }
             else
             {
@@ -309,6 +327,9 @@ void ComsMCU::handle_errors()
 
 void ComsMCU::_process_complete_gui_command(BleMessage* msg) 
 {
+    if (!_exo_ble->control_link_ready() &&
+        (msg->command == ble_names::start || msg->command == ble_names::motors_on ||
+         msg->command == ble_names::update_param || msg->command == ble_names::read_param)) return;
     #if COMSMCU_DEBUG
         logger::println("ComsMCU::_process_complete_gui_command->Start");
         BleMessage::print(*msg);
@@ -349,6 +370,17 @@ void ComsMCU::_process_complete_gui_command(BleMessage* msg)
     case ble_names::new_trq:
         ble_handlers::new_trq(_data, msg);
         break;
+    case ble_names::read_param:
+    {
+        if (msg->expecting != 5) break;
+        UART_msg_t query = {};
+        query.command = UART_command_names::read_param;
+        query.joint_id = uint8_t(msg->data[0]);
+        query.len = 4;
+        for (int i = 0; i < query.len; ++i) query.data[i] = msg->data[i + 1];
+        UARTHandler::get_instance()->UART_msg(query);
+        break;
+    }
     case ble_names::update_param:
     {
         param_update::Request request;
@@ -386,7 +418,10 @@ void ComsMCU::_send_param_update_ack(
     ack_msg.data[2] = request.param_index;
     ack_msg.data[3] = accepted ? 1.0f : 0.0f;
     ack_msg.data[4] = (float)((uint8_t)reason);
-    _exo_ble->send_message(ack_msg);
+    const bool queued = _exo_ble->send_message(ack_msg);
+    runtime_diagnostics::print("\n[NPA] joint=%u ctrl=%u idx=%u accepted=%u reason=%u queued=%u\n",
+        unsigned(request.joint_id), unsigned(request.controller_id), unsigned(request.param_index),
+        unsigned(accepted), unsigned(reason), unsigned(queued));
 }
 
 void ComsMCU::_send_param_update_ack(UART_msg_t msg)
@@ -470,9 +505,13 @@ void ComsMCU::completed_loop()
             (unsigned long)_exo_ble->notifications_ok, (unsigned long)_exo_ble->notifications_failed,
             (unsigned long)_exo_ble->last_notify_us, (unsigned long)_exo_ble->max_notify_us,
             (unsigned long)_exo_ble->notifications_deferred);
-        runtime_diagnostics::print("[NACL] pending=%u capacity=%u blocked=%lu\n",
+        runtime_diagnostics::print("[NACL] pending=%u capacity=%u blocked=%lu ready=%u\n",
             unsigned(_exo_ble->acl_pending()), unsigned(_exo_ble->acl_capacity()),
-            (unsigned long)_exo_ble->credit_blocked_checks);
+            (unsigned long)_exo_ble->credit_blocked_checks, unsigned(_exo_ble->control_link_ready()));
+        #if defined(ARDUINO_ARDUINO_NANO33BLE)
+        runtime_diagnostics::print("[NHCI] dropped=%lu malformed=%lu\n",
+            (unsigned long)HCICordioTransport.droppedChunks(), (unsigned long)HCI.malformedPackets());
+        #endif
     }
     #endif
 }

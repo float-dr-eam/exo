@@ -126,6 +126,8 @@ void _Joint::check_calibration()
     
     if (_joint_data->motor.do_zero)
     {
+        // 每轮都检查标定请求，先清标志，避免连续改写电机原点。
+        _joint_data->motor.do_zero = false;
         _motor->zero();
     }
 };

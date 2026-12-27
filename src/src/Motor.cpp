@@ -244,13 +244,27 @@ void _CANMotor::_receive_feedback(const CAN_message_t& msg, uint32_t received_us
         _motor_data->p, _motor_data->v, _motor_data->enabled, received_us);
     #if RUNTIME_DIAGNOSTICS
     const auto& position = _motor_data->position_reference;
-    if (new_position_epoch && //如果boundary为true，说明发生了边界变化
-        (position.epoch == 1 || uint32_t(received_us - diagnostics.last_position_event_log_us) >= 250000))// 每250ms记录一次位置事件
+    // 同侧 PE 最多每 250 ms 打印一次，PX 跟随同一次事件，不单独限频。
+    const bool log_event = new_position_epoch &&
+        (position.epoch == 1 || uint32_t(received_us - diagnostics.last_position_event_log_us) >= 250000);
+    if (is_v3_protocol && _position_trace.observe(msg.buf, received_us, _motor_data->enabled,
+                                                msg.flags.overrun, log_event ? position.epoch : 0))
+    {
+        const auto& x = _position_trace;
+        const auto& a = x.before;
+        const auto& b = x.event;
+        const auto& c = x.after;
+        // dt 为 Teensy 分发相邻两帧的间隔。tx_us 是事件前最近一次提交成功的时刻，不代表电机收到。
+        runtime_diagnostics::print("[PX%u] ep=%lu rx_us=%lu dt=%lu,%lu p=%d,%d,%d v=%d,%d,%d en=%u%u%u ov=%u%u%u tx_us=%lu\n",
+            unsigned(_motor_data->id), (unsigned long)x.event_epoch, (unsigned long)b.us,
+            (unsigned long)(b.us - a.us), (unsigned long)(c.us - b.us),
+            a.pos, b.pos, c.pos, a.speed, b.speed, c.speed,
+            unsigned(a.enabled), unsigned(b.enabled), unsigned(c.enabled),
+            unsigned(a.overrun), unsigned(b.overrun), unsigned(c.overrun), (unsigned long)x.event_submit_us);
+    }
+    if (log_event)
     {
         diagnostics.last_position_event_log_us = received_us;
-        // Foreground CAN dispatch only; best-effort, <=4 events/s per motor.
-
-        // 记录位置事件的诊断信息，包括电机ID、位置参考的epoch值、位置中断原因、接收时间戳、使能状态、位置、位置变化量、CAN消息ID、消息长度以及消息数据字节。
         runtime_diagnostics::print("[PE%u] ep=%lu why=%u rx_us=%lu en=%u P=%.5f dP=%.5f id=%lX len=%u data=%02X%02X%02X%02X%02X%02X%02X%02X\n",
             uint8_t(_motor_data->id), (unsigned long)position.epoch, unsigned(position.reason),
             (unsigned long)received_us, unsigned(_motor_data->enabled), _motor_data->p,
@@ -278,6 +292,10 @@ void _CANMotor::_send_frame(const CAN_message_t& msg)
     ++diagnostics.tx_attempts;
     diagnostics.last_tx_id = msg.id;
     diagnostics.last_tx_result = CAN::getInstance()->send(msg);
+    #if RUNTIME_DIAGNOSTICS
+    if (diagnostics.last_tx_result == 1 || diagnostics.last_tx_result == -1)
+        _position_trace.last_submit_us = micros();
+    #endif
     if (diagnostics.last_tx_result == 1) ++diagnostics.tx_mailbox;
     else if (diagnostics.last_tx_result == -1) ++diagnostics.tx_queued;
     else ++diagnostics.tx_failed;
@@ -446,31 +464,10 @@ bool _CANMotor::enable(bool overide)
 
 void _CANMotor::zero()
 {
-    CAN_message_t msg;
-
-    // Determine if this motor uses the V3 extended-frame format.
-    bool is_v3_protocol = (_motor_data->motor_type == (uint8_t)config_defs::motor::AK60v3) ||
-        (_motor_data->motor_type == (uint8_t)config_defs::motor::AK70v3);
-
-    // Initialize message format fields
-    msg.len = 8;
-    if (is_v3_protocol) {
-        msg.flags.extended = 1;
-        msg.id = ((uint32_t) 8 << 8) | (uint32_t)_motor_data->id;
-    } else {
-        msg.flags.extended = 0;
-        msg.id = uint32_t(_motor_data->id);
-    }
-
-    msg.buf[0] = 0xFF;
-    msg.buf[1] = 0xFF;
-    msg.buf[2] = 0xFF;
-    msg.buf[3] = 0xFF;
-    msg.buf[4] = 0xFF;
-    msg.buf[5] = 0xFF;
-    msg.buf[6] = 0xFF;
-    msg.buf[7] = 0xFE;
-    _send_frame(msg);
+    const bool v3 = _motor_data->motor_type == uint8_t(config_defs::motor::AK60v3) ||
+                    _motor_data->motor_type == uint8_t(config_defs::motor::AK70v3);
+    _send_frame(motor_command::zero_frame<CAN_message_t>(uint8_t(_motor_data->id), v3));
+    // CAN 接受发送请求后，下一帧重新建立参考段，避免跨原点计算位移。
     if (_motor_data->can_diagnostics.last_tx_result != 0)
         _motor_data->position_reference.invalidate();
 

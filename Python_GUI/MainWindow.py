@@ -1,5 +1,6 @@
 import sys
 import csv
+import struct
 import time
 import os
 import logging
@@ -130,6 +131,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.rt_bridge.controllerMatrixReceived.connect(self._on_controller_matrix)
         self.rt_bridge.controllerValuesReceived.connect(self._on_controller_values)
         self.rt_bridge.paramUpdateAckReceived.connect(self._on_param_update_ack)
+        self.rt_bridge.paramReadbackReceived.connect(self._on_param_readback)
 
         # CSV logging state
         self._csv_file = None
@@ -157,6 +159,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self._controller_values = {}
         self._pending_param_updates = {}
         self._pending_param_update_seq = 0
+        self._readback_required = set()
+        self._param_uncertain = False
+        self._param_rejected = False
+        self.qt_dev.sessionStarting.connect(self._reset_param_session)
         # Device control wiring from ActiveTrialPage
         self.trial_page.deviceStartRequested.connect(self._on_device_start)
         self.trial_page.deviceStopRequested.connect(self._on_device_stop_motors)
@@ -483,6 +489,25 @@ class MainWindow(QtWidgets.QMainWindow):
             self.logger.error(f"Failed to store controller value DB: {e}")
             self.logger.debug(traceback.format_exc())
 
+    @QtCore.Slot()
+    def _reset_param_session(self):
+        self._pending_param_updates.clear()
+        self._readback_required.clear()
+        self._param_uncertain = False
+        self._param_rejected = False
+
+    def _control_request_blocker(self):
+        if not self._telemetry_link_connected or not self.rt_bridge.metadata_ready:
+            return "Wait for a verified connection."
+        if self._param_uncertain:
+            return "Parameter state unknown. Reconnect and verify both joints."
+        if self._pending_param_updates:
+            return "Waiting for parameter acknowledgements."
+        if self._csv_writer is not None and (self._last_rt_received is None or
+                time.monotonic() - self._last_rt_received >= 2.0):
+            return "No live data. Check the link and motor state."
+        return None
+
     def _queue_pending_param_updates(self, updates):
         for joint_id, controller_id, param_index, value in updates:
             key = (str(joint_id), str(controller_id), int(param_index))
@@ -492,10 +517,45 @@ class MainWindow(QtWidgets.QMainWindow):
                 "value": value,
             }
             self._pending_param_updates.setdefault(key, []).append(record)
+            # 正常回执约几十毫秒。只对仍待确认的关节回查，5 秒总超时不变。
+            for delay in (800, 2400):
+                QtCore.QTimer.singleShot(
+                    delay, lambda key=key, token=record["token"]: self._query_pending_parameter(key, token)
+                )
             QtCore.QTimer.singleShot(
                 5000,
                 lambda key=key, token=record["token"]: self._on_param_update_timeout(key, token),
             )
+
+    def _query_pending_parameter(self, key, token):
+        pending = self._pending_param_updates.get(key)
+        if not pending or pending[0]["token"] != token or not self._telemetry_link_connected:
+            return
+        pending[0]["queried"] = True
+        self.logger.info("Reading pending parameter: key=%s tag=%s", key, token & 0xffff)
+        if not self._param_rejected and not self._param_uncertain:
+            self._show_param_update_status(f"Checking joint {key[0]} on the controller. Write not repeated.", warning=False)
+        self.qt_dev.readControllerParameter(*key, token)
+
+    @QtCore.Slot(bytes)
+    def _on_param_readback(self, payload):
+        if len(payload) != 9:
+            return
+        joint, controller, index, tag, raw = struct.unpack("<BBBH4s", payload)
+        key = (str(joint), str(controller), index)
+        pending = self._pending_param_updates.get(key)
+        if not pending or not pending[0].get("queried") or (pending[0]["token"] & 0xffff) != tag:
+            self.logger.warning("Ignoring stale parameter readback: key=%s tag=%s", key, tag)
+            return
+        # 以 Teensy 保存的 float32 逐字节核对，不能拿 GUI 显示的两位小数作比较。
+        if struct.pack("<f", pending[0]["value"]) != raw:
+            self.logger.warning("Parameter readback mismatch: key=%s actual=%s expected=%s",
+                                key, struct.unpack("<f", raw)[0], pending[0]["value"])
+            return
+        self._readback_required.add(key)
+        self.logger.info("Parameter verified by readback: key=%s tag=%s", key, tag)
+        self._on_param_update_ack(dict(joint_id=joint, controller_id=controller,
+                                       param_index=index, accepted=True, readback=True))
 
     def _pop_pending_param_update(self, key):
         records = self._pending_param_updates.get(key, [])
@@ -563,16 +623,22 @@ class MainWindow(QtWidgets.QMainWindow):
             accepted = bool(ack.get("accepted"))
             reason = int(ack.get("reason", 0))
             key = (joint_id, controller_id, param_index)
+            # 普通回执没有序号。回查补确认后，该参数本次连接内的后续写入也必须核对读回值。
+            if accepted and key in self._readback_required and not ack.get("readback"):
+                self.logger.info("Waiting for tagged readback instead of unnumbered ack: %s", key)
+                return
             record = self._pop_pending_param_update(key)
+            if record is None:
+                self.logger.warning("Ignoring unmatched parameter ack: %s", key)
+                return
 
             if accepted:
-                if record is not None:
-                    self._update_controller_value_cache(
-                        joint_id,
-                        controller_id,
-                        param_index,
-                        record["value"],
-                    )
+                self._update_controller_value_cache(joint_id, controller_id, param_index, record["value"])
+                if not self._param_uncertain and not self._param_rejected:
+                    remaining = len(self._pending_param_updates)
+                    status = (f"Joint {joint_id} confirmed. Waiting for {remaining} more."
+                              if remaining else "All requested parameters confirmed.")
+                    self._show_param_update_status(status, warning=False)
                 self.logger.info(
                     "Parameter update accepted: joint=%s controller=%s index=%s",
                     joint_id,
@@ -581,6 +647,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 )
                 return
 
+            self._param_rejected = True
             reason_text = self._param_rejection_text(reason)
             self.logger.warning(
                 "Parameter update rejected: joint=%s controller=%s index=%s reason=%s",
@@ -589,7 +656,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 param_index,
                 reason_text,
             )
-            self._show_param_update_status(f"Controller update rejected: {reason_text}", warning=True)
+            self._show_param_update_status(f"Joint {joint_id} rejected: {reason_text}. Check both joints.", warning=True)
         except Exception as e:
             self.logger.error(f"Failed to handle parameter update ack: {e}")
             self.logger.debug(traceback.format_exc())
@@ -605,10 +672,18 @@ class MainWindow(QtWidgets.QMainWindow):
             controller_id,
             param_index,
         )
-        self._show_param_update_status("Controller update failed: no device acknowledgement", warning=True)
+        # 回执不带请求序号。超时后不在本连接重发，防止旧回执被当成下一次改参成功。
+        self._param_uncertain = True
+        self._show_param_update_status(f"Joint {joint_id} unconfirmed. Reconnect and verify both joints.", warning=True)
 
     @QtCore.Slot()
     def _on_device_start(self):
+        blocker = self._control_request_blocker()
+        if blocker or self._param_rejected:
+            self.trial_page.is_paused = True
+            self.trial_page.btn_pause_play.setText("Play")
+            self._show_param_update_status("Play not sent. " + (blocker or "Verify rejected parameters."), warning=True)
+            return
         # Resume motors (play functionality) - just turn motors back on
         try:
             self.logger.info("Turning motors ON")
@@ -912,11 +987,17 @@ class MainWindow(QtWidgets.QMainWindow):
     @QtCore.Slot(list)
     def _on_apply_settings(self, payload):
         # payload: [isBilateral, joint, controller, parameter, value]
+        blocker = self._control_request_blocker()
+        if blocker:
+            self.logger.warning("Parameter request blocked: %s", blocker)
+            self._show_param_update_status("Update not sent. " + blocker, warning=True)
+            return
         self.logger.info(f"Applying settings: {payload}")
         try:
             updates = QtExoDeviceManager.build_parameter_updates(payload)
+            self._param_rejected = False
             self._queue_pending_param_updates(updates)
-            self._show_param_update_status("", warning=False)
+            self._show_param_update_status("Waiting for device acknowledgement.", warning=False)
         except Exception as e:
             self.logger.error(f"Invalid parameter update request: {e}")
             self.logger.debug(traceback.format_exc())
@@ -1090,6 +1171,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     @QtCore.Slot()
     def _on_dev_disconnected(self):
+        self._pending_param_updates.clear()
         self._telemetry_link_connected = False
         self._ble_connected_at = None
         self._buck_pgood_state = None

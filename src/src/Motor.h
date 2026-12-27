@@ -236,6 +236,9 @@ class _CANMotor : public _Motor
         float _V_MAX;                               /**< Max velocity of the motor */
         bool _enable_response;                      /**< True if the motor responded to an enable command */
         motor_feedback::V3Profile _v3_feedback_profile = {0, 1.0f, 1.0f};
+        #if RUNTIME_DIAGNOSTICS
+        motor_feedback::V3PositionTrace _position_trace;
+        #endif
         const uint32_t _timeout = 500;              /**< Time to wait for response from the motor in micro-seconds */
 
         motor_command::OutputGate _output_gate;

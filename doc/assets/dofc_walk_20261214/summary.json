@@ -1,0 +1,1224 @@
+{
+  "170604": {
+    "csv": {
+      "start": "17:06:05.835",
+      "end": "17:09:38.136",
+      "rows": 4908,
+      "hz": 23.113347892354223,
+      "max_gap_s": 20.063956022262573,
+      "gap": [
+        "17:07:54.595",
+        "17:08:14.659"
+      ],
+      "over_100ms": 242,
+      "over_250ms": 47,
+      "peak": 0.23,
+      "peak_R": 0.23,
+      "close_after_last_s": 41.26977191543574,
+      "marks": [
+        "0"
+      ]
+    },
+    "events": [
+      [
+        "17:07:34.093",
+        "Turning motors OFF"
+      ],
+      [
+        "17:07:45.792",
+        "Applying settings: [False, 65, 11, 0, 0.5]"
+      ],
+      [
+        "17:07:46.188",
+        "Parameter update accepted: joint=65 controller=11 index=0"
+      ],
+      [
+        "17:07:54.195",
+        "Applying settings: [False, 33, 11, 0, 0.5]"
+      ],
+      [
+        "17:07:57.306",
+        "Real-time telemetry silent for 2.7 s while BLE is still marked connected; motor stop is unconfirmed"
+      ],
+      [
+        "17:07:59.198",
+        "Parameter update timed out waiting for ack: joint=33 controller=11 index=0"
+      ],
+      [
+        "17:08:12.378",
+        "Turning motors ON"
+      ],
+      [
+        "17:08:14.574",
+        "Turning motors OFF"
+      ],
+      [
+        "17:08:14.658",
+        "Real-time telemetry resumed"
+      ],
+      [
+        "17:08:14.759",
+        "Parameter update accepted: joint=33 controller=11 index=0"
+      ],
+      [
+        "17:08:18.505",
+        "Turning motors ON"
+      ],
+      [
+        "17:09:38.082",
+        "Turning motors OFF"
+      ],
+      [
+        "17:09:40.313",
+        "Real-time telemetry silent for 2.2 s while BLE is still marked connected; motor stop is unconfirmed"
+      ],
+      [
+        "17:10:01.697",
+        "Turning motors ON"
+      ],
+      [
+        "17:10:05.406",
+        "Turning motors OFF"
+      ]
+    ],
+    "board": {
+      "windows": [
+        {
+          "start": "17:06:05.858",
+          "last": "17:08:14.814",
+          "rows": 2558,
+          "peak": 0.0,
+          "nz_samples": 0,
+          "nz_s": 0.0,
+          "active_s": 52.79809300000001,
+          "first_nz": null,
+          "last_nz": null,
+          "locked_s": 0.0,
+          "en_s": 128.99661600000002,
+          "lock": null
+        },
+        {
+          "start": "17:08:18.890",
+          "last": "17:11:18.313",
+          "rows": 3559,
+          "peak": 0.2275,
+          "nz_samples": 980,
+          "nz_s": 49.419445,
+          "active_s": 49.469874,
+          "first_nz": "17:08:29.781",
+          "last_nz": "17:09:22.682",
+          "locked_s": 115.58096499999999,
+          "en_s": 179.424632,
+          "lock": "17:09:22.751",
+          "line": 34017,
+          "after_play_s": 63.843667,
+          "skew_ms": 5.422,
+          "ep": [
+            2.0,
+            0.0
+          ],
+          "link_at_lock": 1.0,
+          "cfg_at_lock": 1.0
+        }
+      ],
+      "motion_n": 2656,
+      "motion_locked": 1388,
+      "total_en": 308.421248,
+      "locked": 115.58096499999999,
+      "median_dt_ms": 50.428,
+      "max_dt_ms": 51.429,
+      "offlink_en": 0,
+      "mismatch": [
+        [
+          "17:07:46.109",
+          "17:08:14.653"
+        ]
+      ],
+      "motion_sensitivity": {
+        "0.2": [
+          1576,
+          3105
+        ],
+        "0.5": [
+          1388,
+          2656
+        ],
+        "1.0": [
+          1054,
+          1863
+        ]
+      },
+      "enabled": 6117,
+      "locked_frames": 2293,
+      "nonzero_frames": 980,
+      "GC65": {
+        "gc_valid": 214,
+        "g_valid": 556,
+        "cy_rises": 0
+      },
+      "jump65": {
+        "n": 10,
+        "delta_deg": [
+          -359.80030660830306,
+          -359.70003899415514,
+          -359.9000012646558,
+          -356.79972663520294,
+          -359.80030660830306,
+          -359.59977138000727,
+          -359.9000012646558,
+          -359.9000012646558,
+          -359.9000012646558,
+          -359.9000012646558
+        ]
+      },
+      "GC33": {
+        "gc_valid": 116,
+        "g_valid": 429,
+        "cy_rises": 0
+      },
+      "jump33": {
+        "n": 7,
+        "delta_deg": [
+          359.70003899415514,
+          359.80030660830306,
+          360.0999635351565,
+          359.9000012646558,
+          360.29992580565715,
+          359.9000012646558,
+          360.00026887880375
+        ]
+      }
+    },
+    "parameters": [
+      [
+        "17:07:46.109",
+        65,
+        0,
+        0.5
+      ],
+      [
+        "17:08:14.702",
+        33,
+        0,
+        0.5
+      ]
+    ],
+    "triggers": [
+      {
+        "at": "17:09:22.751",
+        "gd_line": 34017,
+        "board_us": 253399372.0,
+        "skew_ms": 5.422,
+        "pe": [
+          {
+            "side": "65",
+            "line": 34010,
+            "why": 4.0,
+            "deg": -359.80030660830306
+          }
+        ]
+      }
+    ],
+    "comms": {
+      "stop_checks": [
+        {
+          "at": "17:07:34.093",
+          "event": "Turning motors OFF",
+          "frames": 10,
+          "both_off": false
+        },
+        {
+          "at": "17:08:14.574",
+          "event": "Turning motors OFF",
+          "frames": 10,
+          "both_off": true
+        },
+        {
+          "at": "17:09:38.082",
+          "event": "Turning motors OFF",
+          "frames": 10,
+          "both_off": false
+        },
+        {
+          "at": "17:10:05.406",
+          "event": "Turning motors OFF",
+          "frames": 10,
+          "both_off": false
+        },
+        {
+          "at": "17:10:19.403",
+          "event": "Ending trial...",
+          "frames": 10,
+          "both_off": false
+        }
+      ],
+      "last_sample": "17:11:18.313",
+      "last_en": 1.0,
+      "i2c_timeout": 0.0,
+      "i2c_drop": 0.0,
+      "can_overrun": 7.0,
+      "can_tx_fails": [
+        10.0,
+        11.0
+      ],
+      "loop_avg_us": [
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0
+      ],
+      "stall": [
+        {
+          "start": "17:07:55.155",
+          "last": "17:08:10.155",
+          "ok": 4824.0,
+          "i2c": [
+            5060.0,
+            5755.0
+          ],
+          "defer": [
+            777.0,
+            1530.0
+          ],
+          "full": [
+            "17:08:05.156"
+          ]
+        },
+        {
+          "start": "17:09:40.172",
+          "last": "17:11:15.184",
+          "ok": 7930.0,
+          "i2c": [
+            9920.0,
+            14317.0
+          ],
+          "defer": [
+            2949.0,
+            7724.0
+          ],
+          "full": [
+            "17:10:00.172",
+            "17:10:05.172",
+            "17:10:15.173",
+            "17:10:20.172",
+            "17:10:25.180",
+            "17:10:35.173",
+            "17:10:40.173",
+            "17:10:50.172",
+            "17:11:05.177"
+          ]
+        }
+      ]
+    },
+    "bout": {
+      "start": "17:08:29.781",
+      "end": "17:09:22.682",
+      "span_s": 52.898973999999995,
+      "n": 1050,
+      "lo": -0.2253,
+      "hi": 0.2275,
+      "mean": 0.004310761904761906,
+      "positive_J": 4.445414837839956,
+      "negative_J": -1.2365278961462964,
+      "net_J": 3.2088869416936596,
+      "M65": {
+        "corr": 0.9855599363467746,
+        "mae": 0.015255523809523809,
+        "peak_est": 0.23
+      },
+      "M33": {
+        "corr": 0.9856755632794751,
+        "mae": 0.01558904761904762,
+        "peak_est": 0.238
+      }
+    }
+  },
+  "171441": {
+    "csv": {
+      "start": "17:14:43.084",
+      "end": "17:16:15.534",
+      "rows": 3185,
+      "hz": 34.44040226215825,
+      "max_gap_s": 0.5181701183319092,
+      "gap": [
+        "17:16:08.566",
+        "17:16:09.084"
+      ],
+      "over_100ms": 49,
+      "over_250ms": 4,
+      "peak": 0.0,
+      "peak_R": 0.0,
+      "close_after_last_s": null,
+      "marks": [
+        "0"
+      ]
+    },
+    "events": [
+      [
+        "17:16:01.768",
+        "Turning motors OFF"
+      ],
+      [
+        "17:16:16.715",
+        "Applying settings: [False, 65, 11, 0, 0.5]"
+      ],
+      [
+        "17:16:19.715",
+        "Real-time telemetry silent for 2.8 s while BLE is still marked connected; motor stop is unconfirmed"
+      ],
+      [
+        "17:16:21.712",
+        "Parameter update timed out waiting for ack: joint=65 controller=11 index=0"
+      ],
+      [
+        "17:16:26.262",
+        "Applying settings: [False, 33, 11, 0, 0.5]"
+      ],
+      [
+        "17:16:31.267",
+        "Parameter update timed out waiting for ack: joint=33 controller=11 index=0"
+      ],
+      [
+        "17:16:35.454",
+        "Turning motors ON"
+      ],
+      [
+        "17:16:47.356",
+        "Turning motors OFF"
+      ]
+    ]
+  },
+  "172147": {
+    "csv": {
+      "start": "17:21:48.893",
+      "end": "17:23:22.532",
+      "rows": 3814,
+      "hz": 40.71985662206096,
+      "max_gap_s": 0.29238104820251465,
+      "gap": [
+        "17:23:19.082",
+        "17:23:19.374"
+      ],
+      "over_100ms": 13,
+      "over_250ms": 1,
+      "peak": 0.0,
+      "peak_R": 0.0,
+      "close_after_last_s": 51.17167306327815,
+      "marks": [
+        "0"
+      ]
+    },
+    "events": [
+      [
+        "17:23:22.598",
+        "Applying settings: [False, 65, 11, 0, 0.5]"
+      ],
+      [
+        "17:23:25.002",
+        "Real-time telemetry silent for 2.5 s while BLE is still marked connected; motor stop is unconfirmed"
+      ],
+      [
+        "17:23:27.601",
+        "Parameter update timed out waiting for ack: joint=65 controller=11 index=0"
+      ],
+      [
+        "17:23:40.408",
+        "Applying settings: [False, 33, 11, 0, 0.5]"
+      ],
+      [
+        "17:23:44.736",
+        "Turning motors OFF"
+      ],
+      [
+        "17:23:45.410",
+        "Parameter update timed out waiting for ack: joint=33 controller=11 index=0"
+      ],
+      [
+        "17:24:08.658",
+        "Applying settings: [False, 65, 11, 0, 0.5]"
+      ],
+      [
+        "17:24:10.559",
+        "Turning motors ON"
+      ],
+      [
+        "17:24:13.663",
+        "Parameter update timed out waiting for ack: joint=65 controller=11 index=0"
+      ]
+    ]
+  },
+  "172828": {
+    "csv": {
+      "start": "17:28:29.490",
+      "end": "17:28:37.571",
+      "rows": 371,
+      "hz": 45.786452590729475,
+      "max_gap_s": 0.05016803741455078,
+      "gap": [
+        "17:28:30.633",
+        "17:28:30.683"
+      ],
+      "over_100ms": 0,
+      "over_250ms": 0,
+      "peak": 0.0,
+      "peak_R": 0.0,
+      "close_after_last_s": 13.806955078124929,
+      "marks": [
+        "0"
+      ]
+    },
+    "events": [
+      [
+        "17:28:01.298",
+        "Handshake length mismatch: expected 2189, got 2170; retry 1/2"
+      ],
+      [
+        "17:28:03.825",
+        "Handshake length mismatch: expected 2189, got 2170; retry 2/2"
+      ],
+      [
+        "17:28:37.440",
+        "Applying settings: [False, 65, 11, 0, 0.5]"
+      ],
+      [
+        "17:28:40.363",
+        "Real-time telemetry silent for 2.8 s while BLE is still marked connected; motor stop is unconfirmed"
+      ],
+      [
+        "17:28:42.442",
+        "Parameter update timed out waiting for ack: joint=65 controller=11 index=0"
+      ]
+    ],
+    "board": {
+      "windows": [
+        {
+          "start": "17:28:29.521",
+          "last": "17:28:57.760",
+          "rows": 561,
+          "peak": 0.0,
+          "nz_samples": 0,
+          "nz_s": 0.0,
+          "active_s": 1.1094159999999997,
+          "first_nz": null,
+          "last_nz": null,
+          "locked_s": 0.0,
+          "en_s": 28.239686000000003,
+          "lock": null
+        }
+      ],
+      "motion_n": 3,
+      "motion_locked": 0,
+      "total_en": 28.239686000000003,
+      "locked": 0.0,
+      "median_dt_ms": 50.428,
+      "max_dt_ms": 50.74,
+      "offlink_en": 0,
+      "mismatch": [],
+      "motion_sensitivity": {
+        "0.2": [
+          0,
+          16
+        ],
+        "0.5": [
+          0,
+          3
+        ],
+        "1.0": [
+          0,
+          0
+        ]
+      },
+      "enabled": 561,
+      "locked_frames": 0,
+      "nonzero_frames": 0,
+      "GC65": {
+        "gc_valid": 0,
+        "g_valid": 0,
+        "cy_rises": 0
+      },
+      "jump65": {
+        "n": 0,
+        "delta_deg": []
+      },
+      "GC33": {
+        "gc_valid": 0,
+        "g_valid": 0,
+        "cy_rises": 0
+      },
+      "jump33": {
+        "n": 0,
+        "delta_deg": []
+      }
+    },
+    "parameters": [],
+    "triggers": [],
+    "comms": {
+      "stop_checks": [
+        {
+          "at": "17:28:51.375",
+          "event": "Ending trial...",
+          "frames": 10,
+          "both_off": false
+        }
+      ],
+      "last_sample": "17:28:57.760",
+      "last_en": 1.0,
+      "i2c_timeout": 0.0,
+      "i2c_drop": 0.0,
+      "can_overrun": 1.0,
+      "can_tx_fails": [
+        0.0,
+        0.0
+      ],
+      "loop_avg_us": [
+        1800.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0
+      ],
+      "stall": [
+        {
+          "start": "17:28:39.216",
+          "last": "17:28:54.222",
+          "ok": 434.0,
+          "i2c": [
+            451.0,
+            1146.0
+          ],
+          "defer": [
+            169.0,
+            924.0
+          ],
+          "full": [
+            "17:28:44.221"
+          ]
+        }
+      ]
+    }
+  },
+  "173255": {
+    "csv": {
+      "start": "17:32:56.097",
+      "end": "17:38:14.365",
+      "rows": 12611,
+      "hz": 39.6206193336019,
+      "max_gap_s": 0.9455640316009521,
+      "gap": [
+        "17:36:48.176",
+        "17:36:49.122"
+      ],
+      "over_100ms": 81,
+      "over_250ms": 13,
+      "peak": 0.55,
+      "peak_R": 0.55,
+      "close_after_last_s": 0.007759902954148856,
+      "marks": [
+        "0"
+      ]
+    },
+    "events": [
+      [
+        "17:35:01.214",
+        "Applying settings: [False, 65, 11, 3, 1.0]"
+      ],
+      [
+        "17:35:01.294",
+        "Parameter update accepted: joint=65 controller=11 index=3"
+      ],
+      [
+        "17:35:15.141",
+        "Applying settings: [False, 65, 11, 0, 1.0]"
+      ],
+      [
+        "17:35:15.242",
+        "Parameter update accepted: joint=65 controller=11 index=0"
+      ],
+      [
+        "17:35:24.007",
+        "Applying settings: [False, 33, 11, 0, 1.0]"
+      ],
+      [
+        "17:35:24.071",
+        "Parameter update accepted: joint=33 controller=11 index=0"
+      ],
+      [
+        "17:35:31.306",
+        "Applying settings: [False, 33, 11, 3, 1.0]"
+      ],
+      [
+        "17:35:31.383",
+        "Parameter update accepted: joint=33 controller=11 index=3"
+      ],
+      [
+        "17:36:15.041",
+        "Turning motors OFF"
+      ],
+      [
+        "17:36:21.056",
+        "Turning motors ON"
+      ],
+      [
+        "17:37:15.793",
+        "Turning motors OFF"
+      ],
+      [
+        "17:37:21.846",
+        "Turning motors ON"
+      ],
+      [
+        "17:37:44.786",
+        "Turning motors OFF"
+      ],
+      [
+        "17:37:45.828",
+        "Turning motors ON"
+      ],
+      [
+        "17:37:54.117",
+        "Turning motors OFF"
+      ],
+      [
+        "17:37:54.611",
+        "Turning motors ON"
+      ],
+      [
+        "17:38:13.463",
+        "Turning motors OFF"
+      ]
+    ],
+    "board": {
+      "windows": [
+        {
+          "start": "17:32:56.116",
+          "last": "17:36:15.014",
+          "rows": 3944,
+          "peak": 0.2261,
+          "nz_samples": 270,
+          "nz_s": 13.615858000000003,
+          "active_s": 13.615858000000003,
+          "first_nz": "17:32:56.876",
+          "last_nz": "17:33:20.980",
+          "locked_s": 174.02702399999998,
+          "en_s": 198.938454,
+          "lock": "17:33:21.028",
+          "line": 7051,
+          "after_play_s": 24.91143,
+          "skew_ms": 1.8,
+          "ep": [
+            0.0,
+            2.0
+          ],
+          "link_at_lock": 1.0,
+          "cfg_at_lock": 1.0
+        },
+        {
+          "start": "17:36:21.123",
+          "last": "17:37:15.773",
+          "rows": 1085,
+          "peak": 0.2246,
+          "nz_samples": 34,
+          "nz_s": 1.714545,
+          "active_s": 1.714545,
+          "first_nz": "17:36:25.352",
+          "last_nz": "17:36:32.867",
+          "locked_s": 42.914224000000004,
+          "en_s": 54.714373,
+          "lock": "17:36:32.909",
+          "line": 34074,
+          "after_play_s": 11.800149,
+          "skew_ms": 57.632,
+          "ep": [
+            0.0,
+            0.0
+          ],
+          "link_at_lock": 1.0,
+          "cfg_at_lock": 1.0
+        },
+        {
+          "start": "17:37:21.879",
+          "last": "17:37:44.769",
+          "rows": 455,
+          "peak": 0.003,
+          "nz_samples": 1,
+          "nz_s": 0.05043,
+          "active_s": 0.05043,
+          "first_nz": "17:37:23.640",
+          "last_nz": "17:37:23.640",
+          "locked_s": 15.783959,
+          "en_s": 22.944734000000004,
+          "lock": "17:37:29.044",
+          "line": 41991,
+          "after_play_s": 7.160775,
+          "skew_ms": 0.002,
+          "ep": [
+            2.0,
+            0.0
+          ],
+          "link_at_lock": 1.0,
+          "cfg_at_lock": 1.0
+        },
+        {
+          "start": "17:37:45.878",
+          "last": "17:37:54.099",
+          "rows": 164,
+          "peak": 0.1128,
+          "nz_samples": 3,
+          "nz_s": 0.151283,
+          "active_s": 0.151283,
+          "first_nz": "17:37:45.988",
+          "last_nz": "17:37:46.080",
+          "locked_s": 8.018047,
+          "en_s": 8.270187,
+          "lock": "17:37:46.135",
+          "line": 44416,
+          "after_play_s": 0.25214,
+          "skew_ms": 0.001,
+          "ep": [
+            2.0,
+            2.0
+          ],
+          "link_at_lock": 1.0,
+          "cfg_at_lock": 1.0
+        },
+        {
+          "start": "17:37:54.653",
+          "last": "17:38:13.463",
+          "rows": 374,
+          "peak": 0.5526,
+          "nz_samples": 214,
+          "nz_s": 10.791586000000002,
+          "active_s": 10.791586000000002,
+          "first_nz": "17:37:54.855",
+          "last_nz": "17:38:06.804",
+          "locked_s": 6.656493000000001,
+          "en_s": 18.860067,
+          "lock": "17:38:06.856",
+          "line": 47352,
+          "after_play_s": 12.203574,
+          "skew_ms": 1.783,
+          "ep": [
+            2.0,
+            0.0
+          ],
+          "link_at_lock": 1.0,
+          "cfg_at_lock": 1.0
+        }
+      ],
+      "motion_n": 2557,
+      "motion_locked": 2255,
+      "total_en": 303.727815,
+      "locked": 247.39974700000002,
+      "median_dt_ms": 50.428,
+      "max_dt_ms": 100.854,
+      "offlink_en": 0,
+      "mismatch": [
+        [
+          "17:35:01.281",
+          "17:35:31.334"
+        ]
+      ],
+      "motion_sensitivity": {
+        "0.2": [
+          2646,
+          3043
+        ],
+        "0.5": [
+          2255,
+          2557
+        ],
+        "1.0": [
+          1532,
+          1717
+        ]
+      },
+      "enabled": 6022,
+      "locked_frames": 4905,
+      "nonzero_frames": 522,
+      "GC65": {
+        "gc_valid": 346,
+        "g_valid": 787,
+        "cy_rises": 4
+      },
+      "jump65": {
+        "n": 18,
+        "delta_deg": [
+          -359.79973365050796,
+          -359.70003899415514,
+          -359.70003899415514,
+          -359.70003899415514,
+          -360.20023114930433,
+          -359.70003899415514,
+          -360.0999635351565,
+          -359.9000012646558,
+          -359.80030660830306,
+          -359.9000012646558,
+          -359.9000012646558,
+          -359.9000012646558,
+          -359.9000012646558,
+          -359.70003899415514,
+          -360.00026887880375,
+          -359.70003899415514,
+          -359.9000012646558,
+          -360.0999635351565
+        ]
+      },
+      "GC33": {
+        "gc_valid": 115,
+        "g_valid": 429,
+        "cy_rises": 0
+      },
+      "jump33": {
+        "n": 13,
+        "delta_deg": [
+          359.9000012646558,
+          359.9000012646558,
+          359.79973365050796,
+          359.79973365050796,
+          359.50007672365456,
+          359.9000012646558,
+          359.9000012646558,
+          359.79973365050796,
+          359.79973365050796,
+          360.0999635351565,
+          359.79973365050796,
+          359.70003899415514,
+          359.9000012646558
+        ]
+      }
+    },
+    "parameters": [
+      [
+        "17:35:01.281",
+        65,
+        3,
+        1.0
+      ],
+      [
+        "17:35:15.205",
+        65,
+        0,
+        1.0
+      ],
+      [
+        "17:35:24.077",
+        33,
+        0,
+        1.0
+      ],
+      [
+        "17:35:31.384",
+        33,
+        3,
+        1.0
+      ]
+    ],
+    "triggers": [
+      {
+        "at": "17:33:21.028",
+        "gd_line": 7051,
+        "board_us": 54189829.0,
+        "skew_ms": 1.8,
+        "pe": [
+          {
+            "side": "33",
+            "line": 7044,
+            "why": 4.0,
+            "deg": 359.9000012646558
+          }
+        ]
+      },
+      {
+        "at": "17:36:32.909",
+        "gd_line": 34074,
+        "board_us": 246068368.0,
+        "skew_ms": 57.632,
+        "pe": [],
+        "next_pe": {
+          "side": "33",
+          "why": 3.0,
+          "line": 34089,
+          "gap_ms": 163.892
+        }
+      },
+      {
+        "at": "17:37:29.044",
+        "gd_line": 41991,
+        "board_us": 302194734.0,
+        "skew_ms": 0.002,
+        "pe": [
+          {
+            "side": "65",
+            "line": 41984,
+            "why": 4.0,
+            "deg": -359.9000012646558
+          }
+        ]
+      },
+      {
+        "at": "17:37:46.135",
+        "gd_line": 44416,
+        "board_us": 319289826.0,
+        "skew_ms": 0.001,
+        "pe": [
+          {
+            "side": "65",
+            "line": 44408,
+            "why": 4.0,
+            "deg": -359.70003899415514
+          },
+          {
+            "side": "33",
+            "line": 44409,
+            "why": 4.0,
+            "deg": 359.79973365050796
+          }
+        ]
+      },
+      {
+        "at": "17:38:06.856",
+        "gd_line": 47352,
+        "board_us": 340015733.0,
+        "skew_ms": 1.783,
+        "pe": [
+          {
+            "side": "65",
+            "line": 47345,
+            "why": 4.0,
+            "deg": -360.0999635351565
+          }
+        ]
+      }
+    ],
+    "comms": {
+      "stop_checks": [
+        {
+          "at": "17:36:15.041",
+          "event": "Turning motors OFF",
+          "frames": 10,
+          "both_off": true
+        },
+        {
+          "at": "17:37:15.793",
+          "event": "Turning motors OFF",
+          "frames": 10,
+          "both_off": true
+        },
+        {
+          "at": "17:37:44.786",
+          "event": "Turning motors OFF",
+          "frames": 10,
+          "both_off": true
+        },
+        {
+          "at": "17:37:54.117",
+          "event": "Turning motors OFF",
+          "frames": 10,
+          "both_off": true
+        },
+        {
+          "at": "17:38:13.463",
+          "event": "Turning motors OFF",
+          "frames": 10,
+          "both_off": true
+        },
+        {
+          "at": "17:38:14.370",
+          "event": "Ending trial...",
+          "frames": 9,
+          "both_off": true
+        }
+      ],
+      "last_sample": "17:38:19.360",
+      "last_en": 0.0,
+      "i2c_timeout": 0.0,
+      "i2c_drop": 0.0,
+      "can_overrun": 10.0,
+      "can_tx_fails": [
+        0.0,
+        0.0
+      ],
+      "loop_avg_us": [
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0,
+        1801.0
+      ],
+      "stall": []
+    },
+    "K1": {
+      "enabled": 2944,
+      "locked": 2321.0,
+      "nonzero": 252
+    },
+    "bout": {
+      "start": "17:37:54.855",
+      "end": "17:38:06.804",
+      "span_s": 11.951437,
+      "n": 238,
+      "lo": -0.2466,
+      "hi": 0.5526,
+      "mean": 0.12896932773109246,
+      "positive_J": 2.3965869079643767,
+      "negative_J": -0.5059612698191424,
+      "net_J": 1.8906256381452342,
+      "M65": {
+        "corr": 0.9787686952062943,
+        "mae": 0.03236092436974789,
+        "peak_est": 0.539
+      },
+      "M33": {
+        "corr": 0.979992234955852,
+        "mae": 0.03171806722689075,
+        "peak_est": 0.554
+      }
+    }
+  },
+  "sha256": {
+    "logs/serial_rx_20261214_170519_A_fb45.log": "ed262019f75c878ae01706ef9beacef24b0876ea17066f6b83a9e16903b3be02",
+    "logs/serial_rx_20261214_170521_B_c6f4.log": "7346b46f42602656658122ba8bdd4523fb65a04d54fd293378f9b99cc78b5298",
+    "logs/serial_rx_20261214_172741_B_5bbc.log": "5ab427f8ecd17a8bec0629bda56b1aec1a9813fd23d51e77ea194b237779ed10",
+    "logs/serial_rx_20261214_172743_A_c34c.log": "bb546ae4e903e04dfb99e1aaf334305834870c38c6d2b99308de9b2dfb89cb4f",
+    "logs/serial_rx_20261214_173202_A_eccf.log": "8dac38e4d36d2757f4ab05fdec7f1fb8a7ac18526d8e70e094b0a0eff7c2d9eb",
+    "logs/serial_rx_20261214_173204_B_a85e.log": "e878911f3d0054bf9b9ecfc6bd5c69f30e06910d33f80d57399419e6ed6954b3",
+    "Python_GUI/Saved_Data/logs/app_crash_20261214_162948.log": "fa25f991d14636a4f97864708b120b86996129a9543c182e4a9839a6e324ea50",
+    "Python_GUI/Saved_Data/logs/app_crash_20261214_164838.log": "de7187f1bd4a3386b0598f9246867aed7e0345b450e7343e51ff98c1b7c92ebf",
+    "Python_GUI/Saved_Data/logs/app_crash_20261214_170507.log": "c586cca6cb0615557c17cba67a02bbfe03bf3a2326fe898effc1ffd8caee26fa",
+    "Python_GUI/Saved_Data/logs/app_crash_20261214_171422.log": "e2d8f3f3f25c4bdba930d512e14d0dfc369e007f0421ff3175efd666aab7cde2",
+    "Python_GUI/Saved_Data/logs/app_crash_20261214_172124.log": "7fa36335c19fc052b4072e922783127731d94d0132dd0bcc69d9791e00209f5a",
+    "Python_GUI/Saved_Data/logs/app_crash_20261214_172516.log": "d698a778e97159a73a3898a0fddf1154df33364365a1390301c60df72a05c447",
+    "Python_GUI/Saved_Data/logs/app_crash_20261214_172748.log": "24c610fcd782331eb6ba6e06d44451d9446f36eb2e787142557ab055eea1ee74",
+    "Python_GUI/Saved_Data/logs/app_crash_20261214_173230.log": "e955799ba1911a5a23fd250972d200bf98d5fb7d4b44569327640bddfa2c4a66",
+    "Python_GUI/Saved_Data/logs/device_manager_20261214_162949.log": "ac7b2b6c83e532242e9fa02ebb82589a06fcd671613a3bcc266f347ce04b7487",
+    "Python_GUI/Saved_Data/logs/device_manager_20261214_164839.log": "590dd4eefb4f7572fc28cd2061e532266a1e9f618a3564c4950a8bc5c68f718a",
+    "Python_GUI/Saved_Data/logs/device_manager_20261214_170508.log": "d87390468d61ca90bbf641acf75ed77c9dc586bbfa41c0094f5e94bde9b9c9ae",
+    "Python_GUI/Saved_Data/logs/device_manager_20261214_171423.log": "f516bc4987c4f53e362e7ee70d88fc694aba902c6e170d2ce0ab4195571fdd33",
+    "Python_GUI/Saved_Data/logs/device_manager_20261214_172125.log": "4fa8e1050eed9e9072180b2086292055fd27f8ce5bffde22183b2d29f5651137",
+    "Python_GUI/Saved_Data/logs/device_manager_20261214_172517.log": "fb291df54d3e7af9fc0ee076c6b513459e1cad4d1ebad9b81c282a35e1a4a286",
+    "Python_GUI/Saved_Data/logs/device_manager_20261214_172749.log": "004de5e5563df3af2f4b0458bdb8dda5b462e6eb87bfde54a68c7b7a6691d4ab",
+    "Python_GUI/Saved_Data/logs/device_manager_20261214_173231.log": "393e8047a22cea76f9c1bed46208529b0dc186d1500f529a152645ad374d5717",
+    "Python_GUI/Saved_Data/trial_20261214_170604.csv": "8d2a0bf33fe8eb6fb03245b6f1902df7bee210794b83ce7b7ccfb7611b28388d",
+    "Python_GUI/Saved_Data/trial_20261214_171441.csv": "e55a5bd1a664b16aa487b1b1f4680b6f3f5ab2d49e7addce6747b4a8538dd18c",
+    "Python_GUI/Saved_Data/trial_20261214_172147.csv": "947c9fd17679b58ba47b73ef533b707819c78b666850e011803d2a489697b7d8",
+    "Python_GUI/Saved_Data/trial_20261214_172828.csv": "fabfdc6b400b561b6906ed6de49b0a46b09bf932dd9103a7af73167b5d5a8d4e",
+    "Python_GUI/Saved_Data/trial_20261214_173255.csv": "c3f0ddcc42ee9f4b27a0bd6184cd5a37b9077d598a7c582025412ae2c0e4fb05"
+  }
+}

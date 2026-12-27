@@ -177,6 +177,67 @@ class MainWindowTests(unittest.TestCase):
             self.assertEqual(len(w._controller_matrix), 1)
             self.assertTrue(w.scan_page.btn_calibrate_torque.isEnabled())
             self.assertFalse(w.scan_page.btn_start_trial.isEnabled())
+            sent.clear()
+            request = [True, 65, 7, 0, 1]
+            w._on_apply_settings(request)
+            self.assertEqual(len(sent), 2)
+            ack = dict(joint_id=65, controller_id=7, param_index=0, accepted=True)
+            w._on_param_update_ack(ack)
+            self.assertEqual(len(w._pending_param_updates), 1)
+            w._on_apply_settings(request)
+            self.assertEqual(len(sent), 2)
+            key = ('33', '7', 0)
+            w._on_param_update_timeout(key, w._pending_param_updates[key][0]['token'])
+            w._on_param_update_ack(dict(ack, joint_id=33))
+            self.assertTrue(w._param_uncertain)
+            w._on_device_start()
+            w._on_apply_settings(request)
+            self.assertEqual(len(sent), 2)
+            w._on_device_stop_motors()
+            self.assertEqual(sent[-1], b'w')
+            w._reset_param_session()
+            w._csv_writer, w._last_rt_received = object(), -5
+            w._on_apply_settings(request)
+            w._csv_writer = None
+            self.assertEqual(len(sent), 3)
+            w._on_apply_settings(request)
+            w._on_param_update_ack(dict(ack, joint_id=33))
+            w._on_param_update_ack(ack)
+            self.assertFalse(w._pending_param_updates)
+            self.assertFalse(w._control_request_blocker())
+            # 复现 16:18:26。写入一次后丢回执，分片读回当前值，旧序号和近似值都不能放行。
+            sent.clear()
+            key = ('65', '11', 2)
+            def reply(tag, value):
+                payload = struct.pack('<BBBHf', 65, 11, 2, tag, value)
+                frame = b'Sv9c' + b''.join(f'{b*100}n'.encode() for b in payload)
+                for i in range(0, len(frame), 19):
+                    w.qt_dev.dataReceived.emit(frame[i:i+19])
+            w._on_apply_settings([False, 65, 11, 2, 5.0])
+            token = w._pending_param_updates[key][0]['token']
+            reply(token, 5.0)
+            self.assertIn(key, w._pending_param_updates)
+            w._query_pending_parameter(key, token)
+            body = struct.pack('<cBBBH', b'v', 65, 11, 2, token)
+            self.assertEqual(sent[1], body + struct.pack('<I', zlib.crc32(body)))
+            reply(token-1, 5.0)
+            reply(token, 5.001)
+            self.assertIn(key, w._pending_param_updates)
+            reply(token, 5.0)
+            self.assertFalse(w._control_request_blocker())
+            w._query_pending_parameter(key, token)
+            w._on_param_update_timeout(key, token)
+            self.assertEqual([b[:1] for b in sent], [b'f', b'v'])
+            w._on_apply_settings([False, 65, 11, 2, 7.0])
+            w.qt_dev.dataReceived.emit(b'Sa5c6500n1100n200n100n0n')
+            self.assertIn(key, w._pending_param_updates)
+            w._query_pending_parameter(key, token+1)
+            reply(token, 5.0)
+            self.assertIn(key, w._pending_param_updates)
+            reply(token+1, 7.0)
+            self.assertFalse(w._control_request_blocker())
+            w._reset_param_session()
+            self.assertFalse(w._readback_required)
             w.rt_bridge._handshake_timer.stop()
             w.rt_bridge._data_rate_timer.stop()
             w._telemetry_timer.stop()
@@ -227,9 +288,8 @@ class WriteTests(unittest.IsolatedAsyncioTestCase):
         results = await asyncio.gather(*(asyncio.wrap_future(f) for f in futures))
         self.assertEqual(results, [True] * 3)
         payloads = [call[0] for call in self.client.calls]
-        expected = []
-        for joint in (65, 33):
-            expected += [b'f'] + [struct.pack('<d', float(value)) for value in (joint, 7, 0, 1)]
+        expected = [bytes.fromhex('66410700000000000000f03f511e7aeb'),
+                    bytes.fromhex('66210700000000000000f03f6988aebb')]
         expected += [b'R', struct.pack('<d', 0.25), struct.pack('<d', 0.35), b'w']
         self.assertEqual(payloads, expected)
         self.assertEqual(self.client.max_active, 1)

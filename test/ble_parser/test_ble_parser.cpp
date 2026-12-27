@@ -21,6 +21,26 @@ int main()
     BleMessage* result = command(parser, 'E');
     assert(result->is_complete && result->command == 'E');
 
+    unsigned char compact[] = {0x66,65,7,0,0,0,0,0,0,0,0xf0,0x3f,0x51,0x1e,0x7a,0xeb};
+    result = parser.handle_raw_data(reinterpret_cast<char*>(compact), sizeof(compact));
+    assert(result->is_complete && result->command == 'f' && result->expecting == 4);
+    assert(result->data[0] == 65 && result->data[1] == 7 && result->data[2] == 0 && result->data[3] == 1);
+    compact[1] ^= 1;
+    assert(!parser.handle_raw_data(reinterpret_cast<char*>(compact), sizeof(compact))->is_complete);
+    assert(!parser.handle_raw_data(reinterpret_cast<char*>(compact), 15)->is_complete);
+    // GUI struct.pack("<cBBBH", b"v", 65, 11, 2, 0x1234) + CRC32
+    unsigned char query[] = {118,65,11,2,52,18,86,239,60,149};
+    result = parser.handle_raw_data(reinterpret_cast<char*>(query), sizeof(query));
+    assert(result->is_complete && result->command == 'v' && result->expecting == 5);
+    for (int i = 0; i < 5; ++i) assert(result->data[i] == query[i+1]);
+    query[2] ^= 1;
+    assert(!parser.handle_raw_data(reinterpret_cast<char*>(query), sizeof(query))->is_complete);
+    assert(!parser.handle_raw_data(reinterpret_cast<char*>(query), 9)->is_complete);
+    assert(!command(parser, 'v')->is_complete);
+    assert(!command(parser, 'f')->is_complete);
+    assert(command(parser, 'w')->is_complete);
+    assert(command(parser, 'E')->is_complete);
+
     // Beginning a parameter command cannot replay the previously completed E.
     assert(!command(parser, 'f')->is_complete);
     double update[] = {65.0, 7.0, 8.0, 100.0};

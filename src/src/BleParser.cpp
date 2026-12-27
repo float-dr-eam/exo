@@ -1,4 +1,5 @@
 #include "BleParser.h"
+#include "BleTransport.h"
 #include "ble_commands.h"
 #include "Utilities.h"
 #include "BleMessageQueue.h"
@@ -42,6 +43,37 @@ BleMessage *BleParser::handle_raw_data(char *buffer, int length)
     #endif
 
     BleMessage *return_msg = &_returned_message;
+
+    // 回查包只有关节、策略、索引和两字节查询号，不携带要写入的值。
+    if (!_waiting_for_data && length == 10 && buffer[0] == 'v') {
+        const uint8_t* bytes = reinterpret_cast<const uint8_t*>(buffer);
+        uint32_t checksum;
+        memcpy(&checksum, bytes + 6, 4);
+        if (ble_transport::crc32(bytes, 6) != checksum) return return_msg;
+        return_msg->command = 'v';
+        return_msg->expecting = 5;
+        for (int i = 0; i < 5; ++i) return_msg->data[i] = bytes[i + 1];
+        return_msg->is_complete = true;
+        return return_msg;
+    }
+
+    // 新 GUI 每髋一次写完，避免旧协议的五次写入中途丢包，后续 Pause 被当成参数。
+    if (!_waiting_for_data && length == 16 && buffer[0] == 'f') {
+        const uint8_t* bytes = reinterpret_cast<const uint8_t*>(buffer);
+        uint32_t checksum;
+        memcpy(&checksum, bytes + 12, 4);
+        if (ble_transport::crc32(bytes, 12) != checksum) return return_msg;
+        double value;
+        static_assert(sizeof(value) == 8, "BLE parameter uses binary64");
+        memcpy(&value, bytes + 4, 8);
+        return_msg->command = 'f';
+        return_msg->expecting = 4;
+        for (int i = 0; i < 3; ++i) return_msg->data[i] = bytes[i + 1];
+        return_msg->data[3] = float(value);
+        return_msg->is_complete = true;
+        return return_msg;
+    }
+    if (_waiting_for_data && length == 1 && (buffer[0] == 'w' || buffer[0] == 'G')) reset();
 
     //If we are not waiting for data, then we are expecting a new command
     if (!_waiting_for_data)

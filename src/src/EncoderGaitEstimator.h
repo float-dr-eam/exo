@@ -11,6 +11,7 @@ namespace encoder_gait
     constexpr float pi = 3.14159265358979323846f;
     constexpr float two_pi = 2.0f * pi;
 
+    // 旧 GC 作为串口 old/ocy 对照。新版 GC 从 EncoderResearch.h 进入 EncoderAnglePhase.h。
     // 运动学相位可随测量反向变化；控制相位只累计可信的正向进度。
     // 它需要估计器确认峰值和有效运动段，不自行判断是否正在行走。
     class ControlPhase
@@ -117,7 +118,7 @@ namespace encoder_gait
         bool valid = false;       // 仅表示相位有效，绝不等于允许驱动执行器。
         bool memory = false;      // 暂存旧周期证据，当前相位仍需重新确认。
         bool control_valid = false;
-        float control_phase_rad = 0.0f; ///控制器输出后的相位
+        float control_phase_rad = 0.0f; // 旧 GC 从 G 的相平面角得到的相位，rad。
         uint32_t cycles = 0;      // 控制器累计确认的实时完整周期。
         uint32_t epoch = 0;
         uint32_t sequence = 0;
@@ -454,7 +455,7 @@ namespace encoder_gait
         int _pause_direction = 0;     // 停后预期的起摆方向；方向不符时丢弃旧周期，0 表示不限。
         uint32_t _pause_us = 0;       // 已确认停顿的起始时刻（μs），用来判断旧周期是否过期。
         float _pause_position = 0.0f; // 停顿起点的关节角（rad），用来判断是否已摆离停点。
-        ControlPhase _control;        // 本侧 GC，维护控制相位、有效标志和已确认圈数。
+        ControlPhase _control;        // 本侧旧 GC，维护控制相位、有效标志和已确认圈数。
 
         uint32_t _quiet_since_us = 0; // 本次静止候选的起始反馈时刻（μs），位置漂移超限时重新计时。
         uint32_t _last_peak_us = 0;   // 上一个正峰的时刻（μs），两峰时间差就是周期。

@@ -318,7 +318,7 @@ void Exo::_update_encoder_research()
         // 实输出由髋控制器计算；这里继续记录 G/GC，切换策略时清掉旧的影子结果。
         data->encoder_engine.update_phases(l, r, lm != Mode::off, rm != Mode::off,
                                           data->bilateral_trial_allowed(), now_us, data->encoder_research);// update_phases() 更新相位
-        data->encoder_engine.clear_shadow(data->encoder_research);
+        data->encoder_engine.clear_shadow(data->encoder_research);// 清掉旧的影子 DOFC 结果
     }
     else
     {
@@ -339,6 +339,8 @@ void Exo::_log_encoder_research(uint32_t now_us)
     #if RUNTIME_DIAGNOSTICS && MOTOR_KINEMATICS_LOG
     const auto& research = data->encoder_research;
     const encoder_gait::Output* points[] = {&research.left, &research.right};
+    const encoder_gait::AnglePhase::Result* gc[] = {&research.left_gc, &research.right_gc};
+    const encoder_gait::AnglePhase::Result* symmetric[] = {&research.left_symmetric, &research.right_symmetric};
     const bool selected[] = {research.left_selected, research.right_selected};//当为普通控制器时left_selected、right_selected为 false
     const uint8_t ids[] = {uint8_t(data->left_side.hip.motor.id), uint8_t(data->right_side.hip.motor.id)};
     const uint32_t runtime_us = research.runtime_us;
@@ -349,6 +351,8 @@ void Exo::_log_encoder_research(uint32_t now_us)
             continue;//普通控制器不打印G、GC
 
         const auto& p = *points[i];
+        const auto& phase = *gc[i];
+        const auto& baseline = *symmetric[i];
         const bool fresh =
             uint32_t(now_us - p.received_us) <= motor_feedback::max_age_us;
 
@@ -362,10 +366,10 @@ void Exo::_log_encoder_research(uint32_t now_us)
          * hz=估计频率(Hz)；cf=启发式质量分数，不是概率；
          * q=滤波后位置(rad)；amp/ctr=位置包络振幅/中心(rad)；
          * out=预留字段，当前固定为 0；us=编码器研究更新耗时(μs)。
-         * [GC{id}] 控制相位跟踪：log_us=本行打印时间；
-         * seq/ep=对应反馈序号/位置段；mem=暂存旧周期证据标志；
-         * ok=控制相位有效且反馈新鲜；ph=控制相位(rad)；
-         * cy=已确认的实时完整周期累计数。
+         * [GC{id}] v=3，主列为角度主导 GC。log_us=打印时刻；seq/ep 与 G 共用反馈。
+         * mem=失效后保留周期；ok=相位有效且反馈新鲜；ph=相位(rad)；cy=本段确认圈数。
+         * r=下降时间占比；T=历史周期(s)；Tu=本拍采用的周期(s)；why=失锁原因 AnglePhase::Loss。
+         * sym/scy 为对称基线，old/ocy 为旧 GC。两个对照的相位为 -1 表示无效。
          */
         runtime_diagnostics::print(
             "[G%u] v=2 seq=%lu rx_us=%lu ep=%lu st=%u ok=%u "
@@ -387,14 +391,20 @@ void Exo::_log_encoder_research(uint32_t now_us)
 
         runtime_diagnostics::print(
             "[GC%u] log_us=%lu seq=%lu ep=%lu mem=%u ok=%u "
-            "ph=%.4f cy=%lu\n",
+            "ph=%.4f cy=%lu v=3 r=%.4f T=%.4f Tu=%.4f why=%u "
+            "sym=%.4f scy=%lu old=%.4f ocy=%lu\n",
             ids[i],
             (unsigned long)now_us,
             (unsigned long)p.sequence,
             (unsigned long)p.epoch,
-            unsigned(p.memory),
-            unsigned(p.control_valid && fresh),
-            p.control_phase_rad,
+            unsigned(phase.memory),
+            unsigned(phase.valid && fresh),
+            phase.phase_rad,
+            (unsigned long)phase.cycles,
+            phase.fall_fraction, phase.period_s, phase.used_period_s, unsigned(phase.loss),
+            baseline.valid && fresh ? baseline.phase_rad : -1.0f,
+            (unsigned long)baseline.cycles,
+            p.control_valid && fresh ? p.control_phase_rad : -1.0f,
             (unsigned long)p.cycles);
     }
 

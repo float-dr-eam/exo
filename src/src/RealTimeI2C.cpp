@@ -1,4 +1,5 @@
 #include "RealTimeI2C.h"
+#include "RuntimeDiagnostics.h"
 #include "Config.h"
 #include "Logger.h"
 #include <Wire.h>
@@ -130,6 +131,13 @@ void real_time_i2c::msg(float* data, int len)
     if (!packed_len)
     {
         ++transport_stats.pack_failed;
+        static uint32_t last_report_ms = 0;
+        if (!last_report_ms || uint32_t(millis() - last_report_ms) >= 5000) {
+            last_report_ms = millis();
+            for (int i = 0; i < len; ++i)
+                if (!real_time_packet::fits_fixed_point(data[i]))
+                    runtime_diagnostics::print("[TPACK] idx=%d value=%.8g\n", i, double(data[i]));
+        }
         return;
     }
     #if HOST

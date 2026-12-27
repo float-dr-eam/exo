@@ -117,6 +117,7 @@ bool ExoBLE::setup()
 
     // When the central subscribes to notifications on TX, deliver the READY handshake and payload
     _gatt_db.TXChar.setEventHandler(BLESubscribed, ExoBLE::_on_tx_subscribed);
+    _gatt_db.TXChar.setEventHandler(BLEUnsubscribed, ExoBLE::_on_tx_subscribed);
 
 
     BLE.setConnectionInterval(6, 6);
@@ -261,8 +262,9 @@ bool ExoBLE::send_message(BleMessage &msg)
 
     int bytes_to_send = _ble_parser.package_raw_data(buffer, msg);
 
+    const bool reply = msg.command == ble_names::param_update_ack || msg.command == ble_names::read_param;
     const bool queued = bytes_to_send > 0 &&
-        _notifications.enqueue(buffer, size_t(bytes_to_send), realtime);
+        _notifications.enqueue(buffer, size_t(bytes_to_send), realtime, reply);
     if (!queued) ++notifications_deferred;
     return queued;
 }
@@ -296,8 +298,7 @@ void ExoBLE::_on_tx_subscribed(BLEDevice /*central*/, BLECharacteristic characte
 
 void ExoBLE::_handle_tx_subscribed(BLECharacteristic characteristic)
 {
-    (void)characteristic;
-    _tx_subscribed = true;
+    _tx_subscribed = characteristic.subscribed();
     _handshake_payload_pending = true;
     receive_parser().reset();
     ble_queue::clear();
@@ -305,6 +306,8 @@ void ExoBLE::_handle_tx_subscribed(BLECharacteristic characteristic)
 
 void ExoBLE::_reset_link()
 {
+    _progress.reset();
+    _disconnect_requested = false;
     _tx_subscribed = false;
     _handshake_payload_pending = true;
     _handshake_ack_pending = _handshake_retry_pending = false;
@@ -340,15 +343,21 @@ uint8_t ExoBLE::acl_capacity() const { return HCI.aclPacketCapacity(); }
 
 bool ExoBLE::_write_chunk(BLECharacteristic& characteristic, const uint8_t* data, size_t length)
 {
-    if (!HCI.aclCanSend()) {
+    // 留一个发送位置给 GATT 控制应答，避免波形占满后写参数也要等。
+    if (!HCI.aclCanSend() || (acl_capacity() > 1 && acl_pending() + 1 >= acl_capacity())) {
         ++credit_blocked_checks;
+        _progress.blocked(millis());
         return false;
     }
     const uint32_t begin_us = micros();
     const bool sent = characteristic.writeValue(data, int(length));
     last_notify_us = uint32_t(micros() - begin_us);
     if (last_notify_us > max_notify_us) max_notify_us = last_notify_us;
-    if (!sent) ++notifications_failed;
+    if (sent) _progress.sent();
+    else {
+        ++notifications_failed;
+        _progress.blocked(millis());
+    }
     return sent;
 }
 
@@ -356,6 +365,12 @@ void ExoBLE::_service_notifications()
 {
     if (_connected <= 0 || !_tx_subscribed) return;
     const uint32_t now = millis();
+    if (_progress.tripped()) return;
+    if (_progress.check(now)) {
+        runtime_diagnostics::print("[NSTALL] ms=%lu pending=%u capacity=%u malformed=%lu\n",
+            (unsigned long)now, unsigned(acl_pending()), unsigned(acl_capacity()), (unsigned long)HCI.malformedPackets());
+        return;
+    }
     if (_handshake_payload_pending) _begin_handshake();
     if (_handshake_retry_pending) {
         _handshake_retry_pending = false;
@@ -387,7 +402,19 @@ void ExoBLE::_service_notifications()
     const uint8_t* data = nullptr;
     const size_t length = _notifications.peek(data);
     if (length && _write_chunk(_gatt_db.TXChar, data, length)) {
-        if (_notifications.sent(length)) ++notifications_ok;
+        const bool reply = _notifications.sending_reply();
+        if (_notifications.sent(length)) {
+            ++notifications_ok;
+            if (reply) runtime_diagnostics::print("[NP_TX] ms=%lu\n", (unsigned long)now);
+        }
+    }
+}
+
+void ExoBLE::disconnect_stalled()
+{
+    if (_progress.tripped() && !_disconnect_requested) {
+        _disconnect_requested = true;
+        BLE.disconnect();
     }
 }
 

@@ -4076,6 +4076,11 @@
       font-size: 11px;
     }
 
+    .quick-trend-head .custom-select.compact,
+    #quick-trend-preset:not(.custom-select-native) {
+      width: 144px;
+    }
+
     .quick-trend-head .button-row,
     .monitor-toolbar .button-row {
       flex-wrap: wrap;
@@ -4105,7 +4110,7 @@
       flex: 0 0 auto;
       flex-direction: column;
       gap: 9px;
-      height: var(--serialweb-channel-height, 150px);
+      height: var(--serialweb-channel-height, clamp(76px, 55vh - 368px, 120px));
       overflow-y: auto;
       align-content: flex-start;
       overscroll-behavior: contain;
@@ -4214,6 +4219,10 @@
       overflow: hidden;
       text-align: right;
       white-space: nowrap;
+    }
+
+    .quick-trend-channel[data-quick-channel$=".why"] .quick-trend-channel-value {
+      width: 94px;
     }
 
     #quick-trend-canvas {
@@ -6310,6 +6319,15 @@
                 <div id="quick-trend-hint" class="panel-subtitle">收到重复的数值字段后自动绘图；支持“Left angle: 12.3”、JSON 和 CSV。</div>
               </div>
               <div class="button-row">
+                <select id="quick-trend-preset" class="compact-select" aria-label="波形预设">
+                  <option value="auto">默认 · 双髋总览</option>
+                  <option value="gc65">左髋 · GC 对照</option>
+                  <option value="gc33">右髋 · GC 对照</option>
+                  <option value="cycles">双髋 · 计数与失锁</option>
+                  <option value="dofc">DOFC · 力矩</option>
+                  <option value="motor">电机 · 反馈</option>
+                  <option value="custom" disabled>手动选择</option>
+                </select>
                 <button id="quick-trend-pause-btn" class="secondary-btn" type="button" disabled>暂停图</button>
                 <button id="quick-trend-clear-btn" class="secondary-btn" type="button">清空图</button>
                 <button id="quick-trend-toggle-btn" class="secondary-btn" type="button" aria-expanded="false">展开</button>
@@ -6598,7 +6616,8 @@
       const LOCAL_LOGGER_URL = 'http://127.0.0.1:39043/';
       const QUICK_TREND_HISTORY_MS = 30000;
       const QUICK_TREND_MAX_POINTS = 2000;
-      const QUICK_TREND_MAX_CHANNELS = 48;
+      // 一轮双髋 GC、GD 和电机诊断超过 48 项，候选池也必须能等到下一轮同名反馈。
+      const QUICK_TREND_MAX_CHANNELS = 192;
       const QUICK_TREND_MAX_SELECTED = 8;
       const SERIAL_PROFILE = window.__serialWebProfile || 'A';
       const LOCAL_PREFS_KEY = SERIAL_PROFILE === 'B' ? 'serialweb:prefs:B' : 'serialweb:prefs';
@@ -6731,6 +6750,7 @@
         liveFileBtn: document.getElementById('live-file-btn'),
         liveFileStatus: document.getElementById('live-file-status'),
         quickTrendHint: document.getElementById('quick-trend-hint'),
+        quickTrendPreset: document.getElementById('quick-trend-preset'),
         quickTrendPauseBtn: document.getElementById('quick-trend-pause-btn'),
         quickTrendClearBtn: document.getElementById('quick-trend-clear-btn'),
         quickTrendToggleBtn: document.getElementById('quick-trend-toggle-btn'),
@@ -6897,6 +6917,9 @@
           candidates: new Map(),
           selected: new Set(),
           selectionSaved: false,
+          preset: 'auto',
+          dofcOutput: null,
+          otherChannels: 0,
           csvHeader: null,
           expanded: false,
           userCollapsed: false,
@@ -11021,20 +11044,115 @@
         return Number.isFinite(value) ? String(Number(value.toPrecision(5))) : '-';
       }
 
-      function drawQuickTrend() {
+      const QUICK_TREND_PHASE = /^(?:G\d+\.ph|GC\d+\.(?:ph|sym|old))$/;
+
+      // 预设按物理量合并坐标轴。只从已经收到的字段里选，避免先到的计时和诊断字段占满 8 条。
+      function visibleQuickTrendKeys(trend) {
+        return [...trend.selected].filter((key) => trend.channels.has(key));
+      }
+
+      function toggleQuickTrendChannel(trend, key) {
+        // 恢复配置时串口字段会陆续到达。只在手动改选时清掉本次没收到的旧通道。
+        const selected = new Set(visibleQuickTrendKeys(trend));
+        if (selected.has(key)) selected.delete(key);
+        else if (selected.size < QUICK_TREND_MAX_SELECTED) selected.add(key);
+        else return false;
+        trend.selected = selected;
+        trend.selectionSaved = true;
+        trend.preset = 'custom';
+        return true;
+      }
+
+      function quickTrendRows(trend) {
+        const rows = [];
+        const has = (key) => trend.channels.has(key);
+        function row(title, ...series) {
+          const traces = series.map(([key, label], index) => ({
+            key, label, channel: trend.channels.get(key), color: CHART_COLORS[index]
+          })).filter((trace) => trace.channel);
+          if (traces.length) rows.push({ title, traces });
+        }
+        function pair(title, left, right) {
+          row(title, [left, '左'], [right, '右']);
+        }
+        function separate(keys) {
+          for (const key of keys) {
+            if (!has(key)) continue;
+            row(key, [key, '']);
+            rows[rows.length - 1].traces[0].color = trend.channels.get(key).color;
+          }
+        }
+
+        if (trend.selectionSaved) {
+          separate(visibleQuickTrendKeys(trend));
+          return rows;
+        }
+
+        const mode = trend.preset;
+        if (mode === 'gc65' || mode === 'gc33') {
+          const id = mode.slice(2);
+          const gc = 'GC' + id + '.';
+          row('相对位置 · rad', ['M' + id + '.Pr', 'Pr']);
+          row('相位 · %', [gc + 'ph', 'GC'], [gc + 'sym', '对称'], [gc + 'old', '旧版']);
+          row('周期 · s', [gc + 'T', '历史'], [gc + 'Tu', '当前']);
+          row('下降占比', [gc + 'r', 'r']);
+          row('失锁原因', [gc + 'why', '']);
+        } else if (mode === 'cycles') {
+          pair('GC 有效', 'GC65.ok', 'GC33.ok');
+          pair('确认圈数', 'GC65.cy', 'GC33.cy');
+          pair('失锁原因', 'GC65.why', 'GC33.why');
+          pair('保留周期', 'GC65.mem', 'GC33.mem');
+        } else if (mode === 'dofc') {
+          row('左髋 · N·m', ['GD.L', '候选'], ['GD.cmdL', '命令'], ['M65.est', '估算']);
+          row('右髋 · N·m', ['GD.R', '候选'], ['GD.cmdR', '命令'], ['M33.est', '估算']);
+          row('运动门控', ['GD.gate', 'gate']);
+          row('故障锁存', ['GD.lock', 'lock']);
+        } else {
+          const angle = has('M65.Pr') || has('M33.Pr') ? 'Pr' : 'P';
+          if (mode === 'motor' || (!has('GC65.ph') && !has('GC33.ph') && !has('GD.L') && !has('GD.cmdL'))) {
+            pair('轴位置 · rad', 'M65.P', 'M33.P');
+            pair('速度 · rad/s', 'M65.V', 'M33.V');
+            pair('电流 · A', 'M65.I', 'M33.I');
+            pair('估算力矩 · N·m', 'M65.est', 'M33.est');
+          } else {
+            pair(angle === 'Pr' ? '相对位置 · rad' : '轴位置 · rad', 'M65.' + angle, 'M33.' + angle);
+            pair('GC 相位 · %', 'GC65.ph', 'GC33.ph');
+            if (has('GC65.Tu') || has('GC33.Tu')) pair('当前周期 · s', 'GC65.Tu', 'GC33.Tu');
+            else pair('确认圈数', 'GC65.cy', 'GC33.cy');
+            // 影子模式的实际命令恒为零，改看候选并明确标名。实输出模式优先显示关节命令。
+            if (trend.dofcOutput !== 0 && (has('GD.cmdL') || has('GD.cmdR'))) {
+              pair('力矩命令 · N·m', 'GD.cmdL', 'GD.cmdR');
+            } else pair('候选力矩 · N·m', 'GD.L', 'GD.R');
+          }
+          // Nano 握手时打印的 CSV 列可能先到。出现通信诊断后，自动改看链路和收发计数。
+          if (mode === 'auto' && !rows.length && has('ble') && has('rx') && has('age')) {
+            separate(['ble', 'rx', 'age', 'bad', 'ov', 'ok', 'fail', 'blocked']);
+          }
+          if (mode === 'auto' && !rows.length) separate([...trend.channels.keys()].slice(0, QUICK_TREND_MAX_SELECTED));
+        }
+        trend.selected = new Set(rows.flatMap((group) => group.traces.map(({ key }) => key)));
+        return rows;
+      }
+
+      function quickTrendReading(key, value) {
+        if (!Number.isFinite(value)) return '—';
+        if (/^GC\d+\.why$/.test(key)) return GC_LOSS_LABELS[value] || String(value);
+        if (QUICK_TREND_PHASE.test(key)) return (100 * value / (2 * Math.PI)).toFixed(1) + '%';
+        return formatQuickTrendValue(value);
+      }
+
+      function drawQuickTrend(rows) {
         const trend = state.quickTrend;
         const canvas = refs.quickTrendCanvas;
-        const selected = Array.from(trend.selected)
-          .map((key) => [key, trend.channels.get(key)])
-          .filter(([, channel]) => Boolean(channel));
         const width = Math.max(180, Math.floor(canvas.getBoundingClientRect().width));
-        const baseHeight = Math.max(92, selected.length * 54 + 20);
+        const minRow = rows.length > 4 ? 54 : 60;
+        const baseHeight = Math.max(92, rows.length * minRow + 20);
         const visibleHeight = trend.expanded && state.ui.trendHeightOverride > 0
           ? Math.max(0, refs.quickTrendContent.clientHeight - refs.quickTrendChannels.offsetHeight
             - refs.quickTrendChannelResizeHandle.offsetHeight - 8)
           : 0;
         const height = Math.max(baseHeight, Math.floor(visibleHeight));
-        const rowHeight = selected.length ? Math.max(54, (height - 20) / selected.length) : 54;
+        const rowHeight = rows.length ? (height - 20) / rows.length : minRow;
         const dpr = Math.min(2, window.devicePixelRatio || 1);
         canvas.style.height = `${height}px`;
         canvas.width = Math.round(width * dpr);
@@ -11048,11 +11166,11 @@
         const gridColor = style.getPropertyValue('--border-strong').trim() || '#aaa';
         ctx.font = '11px "Segoe UI", "PingFang SC", sans-serif';
         ctx.fillStyle = softColor;
-        if (!selected.length) {
+        if (!rows.length) {
           ctx.fillText(trend.channels.size ? '选择上方通道查看波形' : '等待连续数值数据…', 12, height / 2);
           return;
         }
-        const left = 82;
+        const left = Math.min(116, Math.round(width * 0.36));
         const right = width - 48;
         const plotWidth = Math.max(20, right - left);
         const end = trend.lastTimestamp;
@@ -11068,16 +11186,19 @@
           ctx.fillStyle = softColor;
           ctx.fillText(tick === 3 ? '现在' : `-${30 - tick * 10}s`, x - 9, height - 5);
         }
-        selected.forEach(([key, channel], index) => {
-          const top = 12 + index * rowHeight;
-          const bottom = top + rowHeight - 18;
-          const points = channel.points.filter((point) => point.t >= start && point.t <= end);
-          if (!points.length) return;
-          let min = Math.min(...points.map((point) => point.v));
-          let max = Math.max(...points.map((point) => point.v));
-          const padding = Math.max((max - min) * 0.12, Math.abs(max) * 0.01, 0.01);
-          min -= padding;
-          max += padding;
+        rows.forEach(({ title, traces }, index) => {
+          const top = 8 + index * rowHeight;
+          const bottom = top + rowHeight - 12;
+          const isPhase = QUICK_TREND_PHASE.test(traces[0].key);
+          const discrete = /^(?:GC\d+\.(?:why|ok|mem|cy|scy|ocy)|GD\.(?:ok|out|lock|link|warm|active|mem|cfg))$/.test(traces[0].key);
+          const scale = isPhase ? 100 / (2 * Math.PI) : 1;
+          const samples = traces.map(({ channel }) => channel.points.filter((p) => p.t >= start && p.t <= end));
+          const values = samples.flat().filter((p) => p.valid).map((p) => p.v);
+          const lo = values.length ? Math.min(...values) : 0;
+          const hi = values.length ? Math.max(...values) : 1;
+          const padding = Math.max((hi - lo) * 0.12, Math.abs(hi) * 0.01, 0.01);
+          const min = isPhase ? 0 : discrete ? Math.max(0, lo - Number(lo === hi && lo > 0)) : lo - padding;
+          const max = isPhase ? 100 : discrete ? Math.max(1, hi) : hi + padding;
           ctx.lineWidth = 1;
           ctx.strokeStyle = gridColor;
           ctx.beginPath();
@@ -11087,37 +11208,63 @@
           ctx.lineTo(right, bottom);
           ctx.stroke();
           ctx.fillStyle = softColor;
-          ctx.fillText(key.length > 12 ? `${key.slice(0, 11)}…` : key, 8, top + 12);
-          ctx.fillText(formatQuickTrendValue(channel.value), 8, bottom - 4);
-          ctx.fillText(formatQuickTrendValue(max), right + 4, top + 10);
-          ctx.fillText(formatQuickTrendValue(min), right + 4, bottom);
-          ctx.strokeStyle = channel.color;
-          ctx.lineWidth = 1.8;
-          ctx.beginPath();
-          points.forEach((point, pointIndex) => {
-            const x = left + Math.max(0, Math.min(1, (point.t - start) / QUICK_TREND_HISTORY_MS)) * plotWidth;
-            const y = bottom - ((point.v - min) / (max - min)) * (bottom - top);
-            if (pointIndex === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
+          ctx.fillText(title, 6, top + 10, left - 10);
+          if (values.length) {
+            ctx.fillText(formatQuickTrendValue(max), right + 4, top + 10, 42);
+            ctx.fillText(formatQuickTrendValue(min), right + 4, bottom, 42);
+          }
+          traces.forEach(({ key, channel, label, color }, i) => {
+            const points = samples[i];
+            const reading = quickTrendReading(key, points.length ? channel.value : null);
+            ctx.fillStyle = color;
+            ctx.fillText((label ? label + ' ' : '') + reading, 6, top + 23 + i * 12, left - 10);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.7;
+            ctx.beginPath();
+            let previous = null;
+            for (const point of points) {
+              if (!point.valid) { previous = null; continue; }
+              const x = left + (point.t - start) / QUICK_TREND_HISTORY_MS * plotWidth;
+              const y = bottom - ((point.v * scale - min) / (max - min)) * (bottom - top);
+              // 无效期间留空。相位从接近 100% 回到 0% 时断笔，避免画出虚假的倒退。
+              if (!previous || (isPhase && (Math.abs(point.v - previous.v) > Math.PI || point.t - previous.t > 250))) {
+                ctx.moveTo(x, y);
+              } else {
+                if (discrete) ctx.lineTo(x, bottom - ((previous.v - min) / (max - min)) * (bottom - top));
+                ctx.lineTo(x, y);
+              }
+              previous = point;
+            }
+            ctx.stroke();
+            if (previous) {
+              const x = left + (previous.t - start) / QUICK_TREND_HISTORY_MS * plotWidth;
+              const y = bottom - ((previous.v * scale - min) / (max - min)) * (bottom - top);
+              ctx.beginPath();
+              ctx.arc(x, y, 2.5, 0, Math.PI * 2);
+              ctx.fill();
+            }
           });
-          ctx.stroke();
-          const latest = points[points.length - 1];
-          const latestX = left + Math.max(0, Math.min(1, (latest.t - start) / QUICK_TREND_HISTORY_MS)) * plotWidth;
-          const latestY = bottom - ((latest.v - min) / (max - min)) * (bottom - top);
-          ctx.beginPath();
-          ctx.arc(latestX, latestY, 3, 0, Math.PI * 2);
-          ctx.fillStyle = channel.color;
-          ctx.fill();
         });
       }
 
+      const GC_LOSS_LABELS = ['无失锁记录', '静止', '单侧停留超时', '角度回退', '进度超限', '周期或幅度异常', '正峰进度异常', '等峰超时'];
+      // 字段表同时确定解析范围、按钮顺序和悬停说明。时间戳、序号留在原始日志里。
       const QUICK_TREND_FIELD_LABELS = {
         M: {
           P: ['位置(rad)', '模块输出轴位置，单位 rad'],
           Pr: ['相对位移(rad)', '本地位置段的相对位移，单位 rad'],
           V: ['速度(rad/s)', '模块输出轴速度，单位 rad/s'],
           I: ['反馈电流(A)', '电机反馈电流，单位 A'],
-          est: ['力矩估计(N·m)', '由平滑电流估计并乘外部传动比；不是独立力矩传感器读数']
+          est: ['力矩估计(N·m)', '由平滑电流估计并乘外部传动比；不是独立力矩传感器读数'],
+          en: ['使能标志', '单片机记录的电机使能标志'],
+          valid: ['反馈有效', '电机反馈有效且新鲜'],
+          pv: ['位置有效', '本地位置参考是否有效'],
+          ep: ['位置段', '位置参考重新建立时递增']
+        },
+        MC: {
+          cmd: ['发送力矩(N·m)', '最近一次 CAN 发送记录的电机侧力矩，不能证明电机实际出力'],
+          fail: ['发送失败', 'CAN 发送失败累计数'],
+          invalid: ['无效命令', '拒绝打包的无效命令数']
         },
         G: {
           ph: ['运动相位(rad)', '运动学相位；零点靠近正角度峰值，不代表脚跟着地'],
@@ -11126,27 +11273,43 @@
           q: ['滤波位置(rad)', '滤波后的位置，单位 rad'],
           amp: ['包络振幅(rad)', '位置包络振幅，单位 rad'],
           ctr: ['包络中心(rad)', '位置包络中心，单位 rad'],
-          ok: ['相位有效', '相位有效且反馈新鲜；不表示允许电机输出']
+          ok: ['相位有效', '相位有效且反馈新鲜；不表示允许电机输出'],
+          vf: ['滤波速度(rad/s)', '原始 G 的低通角速度'],
+          us: ['研究耗时(μs)', '本轮双髋反馈和研究计算总耗时，两侧打印的是同一个值']
         },
         GC: {
-          ph: ['控制相位(rad)', '控制相位，单位 rad'],
-          cy: ['完整周期数', '已确认的实时完整周期累计数'],
-          ok: ['控制相位有效', '控制相位有效且反馈新鲜']
+          ph: ['控制相位(rad)', 'v=3 为角度主导 GC。曲线按整圈百分比显示，失效留空'],
+          ok: ['相位有效', '有效且反馈新鲜。0 表示等待锁定或已失锁'],
+          cy: ['确认圈数', '正峰确认后才计数。新版暂停、失效或换段会重新起算'],
+          r: ['下降占比', '正峰到谷底占一整圈的时间比例，0.617 即 61.7%'],
+          T: ['历史周期(s)', '根据相邻正峰估计的完整周期'],
+          Tu: ['当前周期(s)', '本拍用于推进的周期，谷底确认后 Tu > T 表示放慢预测'],
+          mem: ['保留周期', '相位暂时无效时是否保留历史周期'],
+          why: ['失锁原因', GC_LOSS_LABELS.map((label, i) => i + ' ' + label).join('，')],
+          sym: ['对称相位(rad)', '固定下降占比 0.5，不用谷底调速。−1 为无效'],
+          scy: ['对称圈数', '对称基线的确认圈数'],
+          old: ['旧 GC(rad)', '从 G 的相平面角得到的旧 GC 相位。−1 为无效'],
+          ocy: ['旧 GC 圈数', '旧 GC 的累计圈数'],
+          v: ['日志版本', '3 表示本行主相位采用非对称映射和谷底调速']
         },
         GD: {
-          L: ['左理论力矩(N·m)', '左髋理论力矩，不是实际电机输出'],
-          R: ['右理论力矩(N·m)', '右髋理论力矩，不是实际电机输出'],
+          cmdL: ['左命令(N·m)', '本轮左髋控制器关节力矩命令，未测量实际出力'],
+          cmdR: ['右命令(N·m)', '本轮右髋控制器关节力矩命令，未测量实际出力'],
+          L: ['左候选(N·m)', 'DOFC 计算的左髋候选力矩'],
+          R: ['右候选(N·m)', 'DOFC 计算的右髋候选力矩'],
           gate: ['运动门控(0–1)', '运动门控系数，范围 0 到 1'],
           active: ['运动门控有效', '运动门控仍有效，包含静止淡出'],
-          ok: ['理论输出有效', '双侧理论输出是否有效']
+          ok: ['候选有效', '双侧 DOFC 候选力矩是否有效'],
+          cfg: ['参数有效', '双侧参数配置是否有效'],
+          warm: ['预热完成', '延迟历史是否充足'],
+          mem: ['保留历史', '停顿期间是否保留运动证据'],
+          out: ['实输出策略', '1 表示实输出策略，不能证明实际出力'],
+          link: ['链路新鲜', 'Teensy 最近是否收到有效控制链路状态'],
+          lock: ['故障锁存', '1 表示 DOFC 故障锁存']
         }
       };
-      const QUICK_TREND_FIELD_ORDER = {
-        M: ['P', 'Pr', 'V', 'I', 'est'],
-        G: ['ph', 'hz', 'cf', 'q', 'amp', 'ctr', 'ok'],
-        GC: ['ph', 'cy', 'ok'],
-        GD: ['L', 'R', 'gate', 'active', 'ok']
-      };
+      const QUICK_TREND_FIELD_ORDER = Object.fromEntries(
+        Object.entries(QUICK_TREND_FIELD_LABELS).map(([family, fields]) => [family, Object.keys(fields)]));
       const QUICK_TREND_SYSTEM_TITLES = {
         T: '控制与 I²C 诊断',
         I2C: 'I²C 状态',
@@ -11156,7 +11319,7 @@
       };
 
       function describeQuickTrendChannel(key) {
-        const motor = key.match(/^(GC|G|M)(\d+)\.(.+)$/);
+        const motor = key.match(/^(GC|G|MC|M)(\d+)\.(.+)$/);
         const gd = key.match(/^GD\.(.+)$/);
         let family;
         let field;
@@ -11174,8 +11337,8 @@
           groupTitle = id === 33 ? '右髋 · 电机 ID 33' : id === 65 ? '左髋 · 电机 ID 65' : `电机 ID ${id}`;
           groupOrder = id === 33 ? 0 : id === 65 ? 1 : 100 + id;
           subgroupId = `${groupId}-${family}`;
-          subgroupTitle = { M: '电机反馈', G: '步态运动学估计', GC: '控制相位跟踪' }[family];
-          subgroupOrder = { M: 0, G: 1, GC: 2 }[family];
+          subgroupTitle = { M: '电机反馈', G: '步态运动学估计', GC: '控制相位跟踪', MC: 'CAN 命令' }[family];
+          subgroupOrder = { M: 0, GC: 1, G: 2, MC: 3 }[family];
         } else if (gd) {
           family = 'GD';
           field = gd[1];
@@ -11183,7 +11346,7 @@
           groupTitle = '双侧系统 · DOFC';
           groupOrder = 100000;
           subgroupId = 'system-gd-values';
-          subgroupTitle = '左右配对与理论输出';
+          subgroupTitle = '候选力矩、控制器命令与运行状态';
           subgroupOrder = 0;
         } else {
           const tagged = key.match(/^([A-Z][A-Z0-9]*)\.(.+)$/);
@@ -11217,6 +11380,12 @@
 
       function renderQuickTrend() {
         const trend = state.quickTrend;
+        const rows = quickTrendRows(trend);
+        if (refs.quickTrendPreset.value !== trend.preset) {
+          refs.quickTrendPreset.value = trend.preset;
+          ensureCustomSelect(refs.quickTrendPreset);
+        }
+        const colors = new Map(rows.flatMap(({ traces }) => traces.map(({ key, color }) => [key, color])));
         refs.quickTrendContent.classList.toggle('hidden', !trend.expanded);
         refs.trendResizeHandle?.classList.toggle('hidden', !trend.expanded);
         refs.quickTrendPanel?.classList.toggle('is-resized', trend.expanded && state.ui.trendHeightOverride > 0);
@@ -11225,7 +11394,7 @@
         refs.quickTrendPauseBtn.disabled = trend.channels.size === 0;
         refs.quickTrendPauseBtn.textContent = trend.paused ? '继续图' : '暂停图';
         refs.quickTrendHint.textContent = trend.channels.size
-          ? `${trend.channels.size} 个数值通道 · 按电机与系统分组 · 最多同时显示 8 条 · 最近 30 秒${trend.paused ? ' · 已暂停' : ''}`
+          ? `${colors.size}/8 条曲线 · 最近 30 秒 · 相位无效时留空${trend.paused ? ' · 已暂停' : ''}`
           : '收到重复的数值字段后自动绘图；支持“Left angle: 12.3”、JSON 和 CSV。';
         const list = refs.quickTrendChannels;
         const empty = trend.channels.size === 0;
@@ -11309,17 +11478,17 @@
               subgroup.querySelector('.quick-trend-channel-row').appendChild(button);
             }
             button.style.order = String(index);
-            button.style.setProperty('--channel-color', channel.color);
+            button.style.setProperty('--channel-color', colors.get(key) || channel.color);
             button.classList.toggle('is-selected', trend.selected.has(key));
             button.setAttribute('aria-pressed', String(trend.selected.has(key)));
             const value = button.querySelector('.quick-trend-channel-value');
-            const nextValue = formatQuickTrendValue(channel.value);
+            const nextValue = key.endsWith('.why') ? quickTrendReading(key, channel.value) : formatQuickTrendValue(channel.value);
             if (value.textContent !== nextValue) value.textContent = nextValue;
             buttons.delete(key);
           }
           buttons.forEach((button) => button.remove());
         }
-        if (trend.expanded) drawQuickTrend();
+        if (trend.expanded) drawQuickTrend(rows);
       }
 
       function parseRelaxedJson(text) {
@@ -11361,25 +11530,19 @@
       const QUICK_TREND_PAIR_RE = new RegExp(`([\\p{L}_][\\p{L}\\p{N}_ .-]{0,47}?)\\s*[:=：]\\s*(${QUICK_TREND_NUMBER})(?=$|[^\\d.])`, 'gu');
       const QUICK_TREND_NUMBER_RE = new RegExp(`^${QUICK_TREND_NUMBER}$`);
       const QUICK_TREND_OPENEXO_PAIR_RE = new RegExp(`\\b([A-Za-z][A-Za-z0-9_]*)=(${QUICK_TREND_NUMBER})(?=$|\\s)`, 'g');
-      const QUICK_TREND_OPENEXO_FIELDS = {
-        M: new Set(['P', 'V', 'I', 'est', 'Pr']),
-        G: new Set(['ph', 'hz', 'cf', 'q', 'amp', 'ctr', 'ok']),
-        GC: new Set(['ph', 'cy', 'ok']),
-        GD: new Set(['L', 'R', 'gate', 'active', 'ok'])
-      };
 
       function parseQuickTrendLine(text, trend) {
         const source = String(text || '').trim();
         if (!source) return null;
-        const openExo = source.match(/^(?:\d{2}:\d{2}:\d{2}\.\d{3}\s*>\s*)?\[([A-Z]{1,3}\d*)\]\s+(.*)$/);
+        const openExo = source.match(/^(?:\d{2}:\d{2}:\d{2}\.\d{3}\s*>\s*)?\[([A-Z][A-Z0-9]*)\]\s+(.*)$/);
         if (openExo) {
           const tag = openExo[1];
           const family = tag.replace(/\d+$/, '');
-          const allowed = QUICK_TREND_OPENEXO_FIELDS[family];
-          if (allowed) {
+          const allowed = QUICK_TREND_FIELD_LABELS[family];
+          if (allowed || QUICK_TREND_SYSTEM_TITLES[tag] || /^MR\d+$/.test(tag)) {
             const values = {};
             for (const match of openExo[2].matchAll(QUICK_TREND_OPENEXO_PAIR_RE)) {
-              if (allowed.has(match[1])) values[`${tag}.${match[1]}`] = Number(match[2]);
+              if (!allowed || Object.hasOwn(allowed, match[1])) values[`${tag}.${match[1]}`] = Number(match[2]);
             }
             return Object.keys(values).length ? values : null;
           }
@@ -11428,16 +11591,31 @@
         }
       }
 
+      function quickTrendPointValid(key, value, values) {
+        // 只看本行的有效标志，不能用另一侧或上一拍的 ok。原始 RX 仍原样保存。
+        const [tag, field] = key.split('.');
+        if (/^G(C)?\d+$/.test(tag) && field === 'ph') return values[tag + '.ok'] !== 0;
+        if (/^GC\d+$/.test(tag)) {
+          if (field === 'old' || field === 'sym') return value >= 0;
+          if (field === 'Tu') return value > 0 && values[tag + '.ok'] !== 0;
+          if (field === 'T') return value > 0;
+        }
+        if (/^M\d+$/.test(tag) && field === 'Pr') return values[tag + '.pv'] !== 0 && values[tag + '.valid'] !== 0;
+        return true;
+      }
+
       function ingestQuickTrendEvent(event) {
         const trend = state.quickTrend;
         if (trend.paused || event?.direction !== 'rx' || event?.metadata?.syntheticSplit) return;
         const values = parseQuickTrendLine(getEventDisplayText(event), trend);
         if (!values) return;
         const timestamp = normalizeTimestampMs(event.timestamp);
+        if ('GD.out' in values) trend.dofcOutput = values['GD.out'];
         trend.lastTimestamp = timestamp;
         trend.sampleCount += 1;
         Object.entries(values).forEach(([key, value]) => {
           if (!key || !Number.isFinite(value)) return;
+          const point = { t: timestamp, v: value, valid: quickTrendPointValid(key, value, values) };
           let channel = trend.channels.get(key);
           if (!channel) {
             let candidate = trend.candidates.get(key);
@@ -11445,27 +11623,28 @@
               candidate = [];
               trend.candidates.set(key, candidate);
             }
-            candidate.push({ t: timestamp, v: value });
+            candidate.push(point);
             trimQuickTrendPoints(candidate, timestamp);
             if (candidate.length < 2 || trend.channels.size >= QUICK_TREND_MAX_CHANNELS) return;
+            // 保留双髋和 GD 的位置，避免启动输出中的通用数值先占满通道。
+            const hipChannel = /^(?:(?:M|MC|G|GC)(?:33|65)|GD)\./.test(key);
+            if (!hipChannel && trend.otherChannels >= 100) return;
+            if (!hipChannel) trend.otherChannels += 1;
             channel = {
               points: candidate,
-              value,
+              value: point.valid ? value : null,
               color: CHART_COLORS[trend.channels.size % CHART_COLORS.length]
             };
             trend.channels.set(key, channel);
             trend.candidates.delete(key);
-            const autoSelect = !/^(?:M\d+|G\d+|GC\d+|GD)\./.test(key)
-              || /^M\d+\.(?:P|V|I|est)$/.test(key);
-            if (!trend.selectionSaved && autoSelect && trend.selected.size < QUICK_TREND_MAX_SELECTED) trend.selected.add(key);
             if (!trend.userCollapsed) trend.expanded = true;
           } else {
-            channel.points.push({ t: timestamp, v: value });
+            channel.points.push(point);
             trimQuickTrendPoints(channel.points, timestamp);
-            channel.value = value;
+            channel.value = point.valid ? value : null;
           }
         });
-        while (trend.candidates.size > 32) {
+        while (trend.candidates.size > QUICK_TREND_MAX_CHANNELS) {
           trend.candidates.delete(trend.candidates.keys().next().value);
         }
         scheduleRefresh({ quickTrend: true });
@@ -11477,6 +11656,9 @@
         trend.candidates.clear();
         trend.selected.clear();
         trend.selectionSaved = false;
+        trend.preset = 'auto';
+        trend.dofcOutput = null;
+        trend.otherChannels = 0;
         trend.csvHeader = null;
         trend.lastTimestamp = 0;
         trend.sampleCount = 0;
@@ -15733,6 +15915,9 @@
           state.ui.channelListHeightOverride = Math.max(0, Number(snapshot.layout?.channelListHeight) || 0);
           state.ui.sendManualHeightOverride = Math.max(0, Number(snapshot.layout?.sendManualHeight) || 0);
           state.quickTrend.selectionSaved = Boolean(snapshot.quickTrend?.selectionSaved);
+          const savedPreset = snapshot.quickTrend?.preset;
+          state.quickTrend.preset = state.quickTrend.selectionSaved ? 'custom'
+            : Array.from(refs.quickTrendPreset.options).find((option) => !option.disabled && option.value === savedPreset)?.value || 'auto';
           state.quickTrend.selected = new Set(state.quickTrend.selectionSaved && Array.isArray(snapshot.quickTrend?.selected)
             ? snapshot.quickTrend.selected.filter((key) => typeof key === 'string').slice(0, QUICK_TREND_MAX_SELECTED)
             : []);
@@ -15962,6 +16147,7 @@
           quickTrend: {
             selected: [...state.quickTrend.selected],
             selectionSaved: Boolean(state.quickTrend.selectionSaved),
+            preset: state.quickTrend.preset,
             expanded: Boolean(state.quickTrend.expanded),
             userCollapsed: Boolean(state.quickTrend.userCollapsed)
           },
@@ -17435,6 +17621,15 @@
           scheduleRefresh({ quickTrend: true });
           scheduleLocalPrefsSave();
         });
+        refs.quickTrendPreset.addEventListener('change', () => {
+          const trend = state.quickTrend;
+          trend.preset = refs.quickTrendPreset.value;
+          trend.selectionSaved = false;
+          trend.expanded = true;
+          trend.userCollapsed = false;
+          scheduleRefresh({ quickTrend: true });
+          scheduleLocalPrefsSave();
+        });
         refs.quickTrendPauseBtn.addEventListener('click', () => {
           state.quickTrend.paused = !state.quickTrend.paused;
           scheduleRefresh({ quickTrend: true });
@@ -17444,10 +17639,8 @@
           const button = event.target.closest('[data-quick-channel]');
           if (!button) return;
           const key = button.dataset.quickChannel;
-          if (state.quickTrend.selected.has(key)) state.quickTrend.selected.delete(key);
-          else if (state.quickTrend.selected.size < QUICK_TREND_MAX_SELECTED) state.quickTrend.selected.add(key);
-          else toast('最多显示 8 条曲线', '请先取消选择一个通道。', 'warn');
-          state.quickTrend.selectionSaved = true;
+          if (!toggleQuickTrendChannel(state.quickTrend, key))
+            return toast('最多显示 8 条曲线', '请先取消选择一个通道。', 'warn');
           scheduleRefresh({ quickTrend: true });
           scheduleLocalPrefsSave();
         });

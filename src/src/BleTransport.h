@@ -156,6 +156,25 @@ namespace ble_transport
         uint8_t _chunk[chunk_bytes] = {};
     };
 
+    // 只计有数据待发却发不出去的时间。无数据时空闲不算断流，超时后本次连接不再恢复许可。
+    class TxProgress
+    {
+    public:
+        void reset() { _waiting = _tripped = false; }
+        void blocked(uint32_t now) {
+            if (!_waiting) { _since = now; _waiting = true; }
+        }
+        void sent() { _waiting = false; }
+        bool check(uint32_t now) {
+            if (_waiting && uint32_t(now - _since) >= 350) _tripped = true;
+            return _tripped;
+        }
+        bool tripped() const { return _tripped; }
+    private:
+        bool _waiting = false, _tripped = false;
+        uint32_t _since = 0;
+    };
+
     class Notifications
     {
     public:
@@ -163,19 +182,36 @@ namespace ble_transport
         static constexpr unsigned capacity = 4;
         void reset() { _head = _count = 0; _offset = 0; }
 
-        bool enqueue(const uint8_t* bytes, size_t length, bool realtime)
+        bool enqueue(const uint8_t* bytes, size_t length, bool realtime, bool ack = false)
         {
             if (!bytes || !length || length > max_frame_bytes || _count == capacity)
                 return false;
+            // 双侧改参会连续返回两帧。波形和电源状态各占一帧时仍能接住左右回执。
+            if (!ack && _count >= capacity - 2) {
+                unsigned ordinary = 0;
+                for (unsigned i = 0; i < _count; ++i)
+                    if (!_frames[(_head + i) % capacity].reply) ++ordinary;
+                if (ordinary >= capacity - 2) return false;
+            }
             // One live frame at a time. Never overwrite a half-transmitted frame.
             if (realtime) {
                 for (unsigned i = 0; i < _count; ++i)
                     if (_frames[(_head + i) % capacity].realtime) return false;
             }
-            Frame& frame = _frames[(_head + _count) % capacity];
-            memcpy(frame.bytes, bytes, length);
+            // 改参回执可以排在未发送的波形前面，已发了一半的波形必须发完。
+            unsigned pos = _count;
+            if (ack) {
+                for (unsigned i = _offset ? 1 : 0; i < _count; ++i) {
+                    if (_frames[(_head + i) % capacity].realtime) { pos = i; break; }//找到第一个实时波形时，将 ACK 插入它前面
+                }
+                for (unsigned i = _count; i > pos; --i)
+                    _frames[(_head + i) % capacity] = _frames[(_head + i - 1) % capacity];//向后搬运通知，为 ACK 腾位置
+            }
+            Frame& frame = _frames[(_head + pos) % capacity];//取得插入位置
+            memcpy(frame.bytes, bytes, length);//拷贝数据
             frame.length = length;
             frame.realtime = realtime;
+            frame.reply = ack;
             ++_count;
             return true;
         }
@@ -202,9 +238,10 @@ namespace ble_transport
             return true;
         }
         unsigned size() const { return _count; }
+        bool sending_reply() const { return _count && _frames[_head].reply; }
 
     private:
-        struct Frame { uint8_t bytes[max_frame_bytes]; size_t length = 0; bool realtime = false; };
+        struct Frame { uint8_t bytes[max_frame_bytes]; size_t length = 0; bool realtime = false, reply = false; };
         Frame _frames[capacity];
         unsigned _head = 0, _count = 0;
         size_t _offset = 0;

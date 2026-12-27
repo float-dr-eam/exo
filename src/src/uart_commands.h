@@ -12,6 +12,7 @@
 #include "ParamUpdateValidation.h"
 #include "Logger.h"
 #include "RealTimeI2C.h"
+#include "RuntimeDiagnostics.h"
 #include "SystemReset.h"
 
 /**
@@ -51,6 +52,8 @@ namespace UART_command_names
     static const uint8_t update_system_reset = 0x1A;
     static const uint8_t update_controller_param_ack = 0x1B;
     static const uint8_t control_link = 0x1C; // Nano BLE connection status -> Teensy
+    static const uint8_t read_param = 0x1D;
+    static const uint8_t param_value = 0x1E;
 };
 
 /**
@@ -359,6 +362,14 @@ namespace UART_command_handlers
 			rx_msg.data[10] = exo_data->get_batt_info(0); //Not saved in the CSV file
             rx_msg.data[11] = uint8_t(exo_data->right_side.hip.telemetry_torque_source(feedback_time));
             rx_msg.data[12] = uint8_t(exo_data->left_side.hip.telemetry_torque_source(feedback_time));
+            const uint16_t missing = real_time_packet::mark_unavailable_hip_fsr(rx_msg.data);
+            static uint32_t last_report_ms = 0;
+            if (missing && (!last_report_ms || uint32_t(millis() - last_report_ms) >= 5000)) {
+                last_report_ms = millis();
+                runtime_diagnostics::print("[TFSR] mask=0x%X toeR=%.5g toeL=%.5g heelR=%.5g heelL=%.5g\n",
+                    unsigned(missing), double(exo_data->right_side.toe_fsr), double(exo_data->left_side.toe_fsr),
+                    double(exo_data->right_side.heel_fsr), double(exo_data->left_side.heel_fsr));
+            }
             break;
 		}
 
@@ -529,6 +540,44 @@ namespace UART_command_handlers
         ack_msg.data[(uint8_t)UART_command_enums::controller_param_ack::ACCEPTED] = accepted ? 1.0f : 0.0f;
         ack_msg.data[(uint8_t)UART_command_enums::controller_param_ack::REASON] = (float)((uint8_t)reason);
         handler->UART_msg(ack_msg);
+    }
+
+    // GUI 没等到改参回执时，只读当前策略实际保存的参数。不能切策略、重载 SD 或重置控制器。
+    inline static void read_param(UARTHandler *handler, ExoData *exo_data, const UART_msg_t& msg)
+    {
+        if (!handler || !exo_data || msg.len != 4) return;
+        uint8_t fields[4];
+        for (unsigned i = 0; i < 4; ++i)
+            if (!param_update::try_float_to_uint8(msg.data[i], &fields[i])) return;
+        param_update::Request request;
+        request.joint_id = msg.joint_id;
+        request.controller_id = fields[0];
+        request.param_index = fields[1];
+        if (param_update::validate_forwardable_request(request) != param_update::RejectionReason::accepted) return;
+        const JointData* joint = exo_data->get_joint_with(request.joint_id);
+        if (!joint || !joint->is_used || uint8_t(joint->id) != request.joint_id ||
+            joint->controller.controller != request.controller_id ||
+            request.param_index >= ControllerData::get_parameter_length_for(joint->controller.joint, request.controller_id))
+            return;
+
+        // 返回方向 UART 只保留两位小数。拆成四个字节传回 float 原值，避免两个接近的增益被判成相等。
+        const float value = joint->controller.parameters[request.param_index];
+        if (!param_update::is_finite_float(value)) return;
+        uint8_t raw[4];
+        static_assert(sizeof(value) == sizeof(raw), "parameter must be binary32");
+        memcpy(raw, &value, sizeof(raw));
+        UART_msg_t reply = {};
+        reply.command = UART_command_names::param_value;
+        reply.joint_id = msg.joint_id;
+        reply.len = 8;
+        for (unsigned i = 0; i < 4; ++i) {
+            reply.data[i] = fields[i];
+            reply.data[4 + i] = raw[i];
+        }
+        handler->UART_msg(reply);
+        runtime_diagnostics::print("\n[TPR] joint=%u ctrl=%u idx=%u tag=%u value=%.8g\n",
+            unsigned(msg.joint_id), unsigned(fields[0]), unsigned(fields[1]),
+            unsigned(fields[2] | (fields[3] << 8)), double(value));
     }
 
     inline static void update_controller_param(UARTHandler *handler, ExoData *exo_data, UART_msg_t msg)
@@ -856,6 +905,9 @@ namespace UART_command_utils
             UART_command_handlers::update_real_time_data(handler, exo_data, msg);
             break;
 
+        case UART_command_names::read_param:
+            UART_command_handlers::read_param(handler, exo_data, msg);
+            break;
         case UART_command_names::update_controller_param:
             UART_command_handlers::update_controller_param(handler, exo_data, msg);
             break;

@@ -111,12 +111,23 @@ void HCIClass::poll(unsigned long timeout)
   }
 
   while (HCITransport.available()) {
-    byte b = HCITransport.read();
+    const int value = HCITransport.read();
+    if (value < 0) break;
+    byte b = value;
 
     _recvBuffer[_recvIndex++] = b;
 
     if (_recvBuffer[0] == HCI_ACLDATA_PKT) {
-      if (_recvIndex > 5 && _recvIndex >= (5 + (_recvBuffer[3] + (_recvBuffer[4] << 8)))) {
+      // 长度字节错位时，不能让后续数据写过接收数组，破坏旁边的 ACL 额度。
+      if (_recvIndex < 5) continue;
+      const unsigned length = _recvBuffer[3] + (_recvBuffer[4] << 8);
+      if (length > sizeof(_recvBuffer) - 5 || length > 251) {
+        ++_malformedPackets;
+        _recvIndex = 0;
+        _fragmentBytes = 0;
+        continue;
+      }
+      if (_recvIndex == int(5 + length)) {
         if (_debug) {
           dumpPkt("HCI ACLDATA RX <- ", _recvIndex, _recvBuffer);
         }
@@ -133,7 +144,7 @@ void HCIClass::poll(unsigned long timeout)
 #endif
       }
     } else if (_recvBuffer[0] == HCI_EVENT_PKT) {
-      if (_recvIndex > 3 && _recvIndex >= (3 + _recvBuffer[2])) {
+      if (_recvIndex >= 3 && _recvIndex == (3 + _recvBuffer[2])) {
         if (_debug) {
           dumpPkt("HCI EVENT RX <- ", _recvIndex, _recvBuffer);
         }
@@ -232,6 +243,7 @@ int HCIClass::readLeBufferSize(uint16_t& pktLen, uint8_t& maxPkt)
   int result = sendCommand(OGF_LE_CTL << 10 | OCF_LE_READ_BUFFER_SIZE);
 
   if (result == 0) {
+    if (_cmdResponseLen != 3) { ++_malformedPackets; return -1; }
     struct __attribute__ ((packed)) HCILeBufferSize {
       uint16_t pktLen;
       uint8_t maxPkt;
@@ -415,7 +427,9 @@ int HCIClass::leConnUpdate(uint16_t handle, uint16_t minInterval, uint16_t maxIn
 
 int HCIClass::sendAclPkt(uint16_t handle, uint8_t cid, uint8_t plen, void* data)
 {
+  const unsigned long start = millis();
   while (_pendingPkt >= _maxPkt) {
+    if (!_maxPkt || millis() - start >= 20 || !ATT.connected(handle)) return -1;
     poll();
   }
 
@@ -435,8 +449,9 @@ int HCIClass::sendAclPkt(uint16_t handle, uint8_t cid, uint8_t plen, void* data)
     dumpPkt("HCI ACLDATA TX -> ", sizeof(aclHdr) + plen, txBuffer);
   }
 
+  // 底层未接收该包时不会产生完成事件，不能占用一个待归还的发送位置。
+  if (!HCITransport.write(txBuffer, sizeof(aclHdr) + plen)) return -1;
   _pendingPkt++;
-  HCITransport.write(txBuffer, sizeof(aclHdr) + plen);
 
   return 0;
 }
@@ -471,7 +486,7 @@ int HCIClass::sendCommand(uint16_t opcode, uint8_t plen, void* parameters)
 
   uint8_t txBuffer[sizeof(pktHdr) + plen];
   memcpy(txBuffer, &pktHdr, sizeof(pktHdr));
-  memcpy(&txBuffer[sizeof(pktHdr)], parameters, plen);
+  if (plen) memcpy(&txBuffer[sizeof(pktHdr)], parameters, plen);
 
   if (_debug) {
     dumpPkt("HCI COMMAND TX -> ", sizeof(pktHdr) + plen, txBuffer);
@@ -489,7 +504,7 @@ int HCIClass::sendCommand(uint16_t opcode, uint8_t plen, void* parameters)
   return _cmdCompleteStatus;
 }
 
-void HCIClass::handleAclDataPkt(uint8_t /*plen*/, uint8_t pdata[])
+void HCIClass::handleAclDataPkt(uint8_t plen, uint8_t pdata[])
 {
   struct __attribute__ ((packed)) HCIACLHdr {
     uint16_t handle;
@@ -500,25 +515,34 @@ void HCIClass::handleAclDataPkt(uint8_t /*plen*/, uint8_t pdata[])
 
   uint16_t aclFlags = (aclHdr->handle & 0xf000) >> 12;
 
-  if ((aclHdr->dlen - 4) != aclHdr->len) {
-    // packet is fragmented
-    if (aclFlags != 0x01) {
-      // copy into ACL buffer
-      memcpy(_aclPktBuffer, &_recvBuffer[1], sizeof(HCIACLHdr) + aclHdr->dlen - 4);
-    } else {
-      // copy next chunk into the buffer
-      HCIACLHdr* aclBufferHeader = (HCIACLHdr*)_aclPktBuffer;
-
-      memcpy(&_aclPktBuffer[sizeof(HCIACLHdr) + aclBufferHeader->dlen - 4], &_recvBuffer[1 + sizeof(aclHdr->handle) + sizeof(aclHdr->dlen)], aclHdr->dlen);
-
-      aclBufferHeader->dlen += aclHdr->dlen;
-      aclHdr = aclBufferHeader;
+  if (aclFlags == 0x01) {
+    HCIACLHdr* first = (HCIACLHdr*)_aclPktBuffer;
+    if (!_fragmentBytes || ((first->handle ^ aclHdr->handle) & 0x0fff) ||
+        _fragmentBytes + aclHdr->dlen > sizeof(_aclPktBuffer) ||
+        _fragmentBytes + aclHdr->dlen > sizeof(HCIACLHdr) + first->len) {
+      ++_malformedPackets;
+      _fragmentBytes = 0;
+      return;
     }
-  }
-
-  if ((aclHdr->dlen - 4) != aclHdr->len) {
-    // don't have the full packet yet
-    return;
+    memcpy(_aclPktBuffer + _fragmentBytes, pdata + 4, aclHdr->dlen);
+    _fragmentBytes += aclHdr->dlen;
+    first->dlen += aclHdr->dlen;
+    if (_fragmentBytes < sizeof(HCIACLHdr) + first->len) return;
+    _fragmentBytes = 0;
+    aclHdr = first;
+  } else {
+    _fragmentBytes = 0;
+    if (plen < sizeof(HCIACLHdr) || !aclHdr->len ||
+        sizeof(HCIACLHdr) + aclHdr->len > sizeof(_aclPktBuffer) ||
+        plen > sizeof(HCIACLHdr) + aclHdr->len) {
+      ++_malformedPackets;
+      return;
+    }
+    if (plen < sizeof(HCIACLHdr) + aclHdr->len) {
+      memcpy(_aclPktBuffer, pdata, plen);
+      _fragmentBytes = plen;
+      return;
+    }
   }
 
   if (aclHdr->cid == ATT_CID) {
@@ -530,7 +554,7 @@ void HCIClass::handleAclDataPkt(uint8_t /*plen*/, uint8_t pdata[])
       ATT.handleData(aclHdr->handle & 0x0fff, aclHdr->len, &_recvBuffer[1 + sizeof(HCIACLHdr)]);
     }
   } else if (aclHdr->cid == SIGNALING_CID) {
-    L2CAPSignaling.handleData(aclHdr->handle & 0x0fff, aclHdr->len, &_recvBuffer[1 + sizeof(HCIACLHdr)]);
+    L2CAPSignaling.handleData(aclHdr->handle & 0x0fff, aclHdr->len, (uint8_t*)aclHdr + sizeof(HCIACLHdr));
   } else {
     struct __attribute__ ((packed)) {
       uint8_t op;
@@ -547,7 +571,7 @@ void HCIClass::handleAclDataPkt(uint8_t /*plen*/, uint8_t pdata[])
 
 void HCIClass::handleNumCompPkts(uint16_t /*handle*/, uint16_t numPkts)
 {
-  if (numPkts && _pendingPkt > numPkts) {
+  if (_pendingPkt > numPkts) {
     _pendingPkt -= numPkts;
   } else {
     _pendingPkt = 0;
@@ -562,17 +586,25 @@ void HCIClass::handleEventPkt(uint8_t /*plen*/, uint8_t pdata[])
   } *eventHdr = (HCIEventHdr*)pdata;
 
   if (eventHdr->evt == EVT_DISCONN_COMPLETE) {
+    if (eventHdr->plen != 4) { ++_malformedPackets; return; }
     struct __attribute__ ((packed)) DisconnComplete {
       uint8_t status;
       uint16_t handle;
       uint8_t reason;
     } *disconnComplete = (DisconnComplete*)&pdata[sizeof(HCIEventHdr)];
 
+    if (disconnComplete->status != 0) return;
     ATT.removeConnection(disconnComplete->handle, disconnComplete->reason);
+    // 最后一个连接已由控制器确认断开，旧连接的在途包不能占用下次连接的额度。
+    if (!ATT.connected()) {
+      _pendingPkt = 0;
+      _fragmentBytes = 0;
+    }
     L2CAPSignaling.removeConnection(disconnComplete->handle, disconnComplete->reason);
 
     HCI.leSetAdvertiseEnable(0x01);
   } else if (eventHdr->evt == EVT_CMD_COMPLETE) {
+    if (eventHdr->plen < 4) { ++_malformedPackets; return; }
     struct __attribute__ ((packed)) CmdComplete {
       uint8_t ncmd;
       uint16_t opcode;
@@ -585,6 +617,7 @@ void HCIClass::handleEventPkt(uint8_t /*plen*/, uint8_t pdata[])
     _cmdResponse = &pdata[sizeof(HCIEventHdr) + sizeof(CmdComplete)];
 
   } else if (eventHdr->evt == EVT_CMD_STATUS) {
+    if (eventHdr->plen != 4) { ++_malformedPackets; return; }
     struct __attribute__ ((packed)) CmdStatus {
       uint8_t status;
       uint8_t ncmd;
@@ -595,20 +628,22 @@ void HCIClass::handleEventPkt(uint8_t /*plen*/, uint8_t pdata[])
     _cmdCompleteStatus = cmdStatusHeader->status;
     _cmdResponseLen = 0;
   } else if (eventHdr->evt == EVT_NUM_COMP_PKTS) {
+    if (!eventHdr->plen || eventHdr->plen != 1 + 4 * pdata[2]) { ++_malformedPackets; return; }
     uint8_t numHandles = pdata[sizeof(HCIEventHdr)];
-    uint16_t* data = (uint16_t*)&pdata[sizeof(HCIEventHdr) + sizeof(numHandles)];
+    const uint8_t* data = &pdata[sizeof(HCIEventHdr) + sizeof(numHandles)];
 
     for (uint8_t i = 0; i < numHandles; i++) {
-      handleNumCompPkts(data[0], data[1]);
-
-      data += 2;
+      handleNumCompPkts(data[0] | (data[1] << 8), data[2] | (data[3] << 8));
+      data += 4;
     }
   } else if (eventHdr->evt == EVT_LE_META_EVENT) {
+    if (!eventHdr->plen) { ++_malformedPackets; return; }
     struct __attribute__ ((packed)) LeMetaEventHeader {
       uint8_t subevent;
     } *leMetaHeader = (LeMetaEventHeader*)&pdata[sizeof(HCIEventHdr)];
 
     if (leMetaHeader->subevent == EVT_LE_CONN_COMPLETE) {
+      if (eventHdr->plen != 19) { ++_malformedPackets; return; }
       struct __attribute__ ((packed)) EvtLeConnectionComplete {
         uint8_t status;
         uint16_t handle;
@@ -651,6 +686,11 @@ void HCIClass::handleEventPkt(uint8_t /*plen*/, uint8_t pdata[])
       } *leAdvertisingReport = (EvtLeAdvertisingReport*)&pdata[sizeof(HCIEventHdr) + sizeof(LeMetaEventHeader)];
 
       if (leAdvertisingReport->status == 0x01) {
+        if (eventHdr->plen < 12 || leAdvertisingReport->eirLength > 31 ||
+            eventHdr->plen != 12 + leAdvertisingReport->eirLength) {
+          ++_malformedPackets;
+          return;
+        }
         // last byte is RSSI
         int8_t rssi = leAdvertisingReport->eirData[leAdvertisingReport->eirLength];
 

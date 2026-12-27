@@ -1,5 +1,7 @@
 import asyncio
 import struct
+import math
+import zlib
 import threading
 import logging
 import os
@@ -795,6 +797,10 @@ class QtExoDeviceManager(QtCore.QObject):
         controller_id = int(parameter_list[2])
         parameter_index = int(parameter_list[3])
         value = float(parameter_list[4])
+        if not math.isfinite(value):
+            raise ValueError("Parameter must be finite")
+        if abs(value) > 3.402823e38:
+            raise ValueError("Parameter exceeds the controller's float32 range")
 
         for label, field in (
             ("joint", joint_id),
@@ -854,10 +860,15 @@ class QtExoDeviceManager(QtCore.QObject):
             return None
         packets = []
         for joint_id, controller_id, parameter_index, value in updates:
-            packets.append((b"f", False))
-            packets.extend((struct.pack("<d", float(item)), False)
-                           for item in (joint_id, controller_id, parameter_index, value))
+            # Nano 的 BleParser 一次收齐路由、数值和校验。写完后仍要等 Teensy 逐髋确认。
+            body = struct.pack("<cBBBd", b"f", joint_id, controller_id, parameter_index, value)
+            packets.append((body + struct.pack("<I", zlib.crc32(body)), False))
         return self._queue_command("Torque parameters", packets)
+
+    def readControllerParameter(self, joint_id, controller_id, index, token):
+        # 查询中没有参数值。即使回执丢失，也不会重发改参或触发策略切换。
+        body = struct.pack("<cBBBH", b"v", int(joint_id), int(controller_id), index, token & 0xffff)
+        return self._queue_command("Read parameter", [(body + struct.pack("<I", zlib.crc32(body)), False)])
 
     def _fsr_packets(self):
         return [(b"R", False)] + [

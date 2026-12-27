@@ -5,6 +5,8 @@ From the repository root, without hardware:
 ```powershell
 g++ -std=c++11 -O2 -Wall -Wextra -Werror test/encoder_gait/test_main.cpp -o .pio/encoder_phase_test.exe
 & .pio/encoder_phase_test.exe
+g++ -std=c++11 -O2 -Wall -Wextra -Werror test/encoder_gait/test_angle_phase.cpp -o .pio/encoder_angle_phase_test.exe
+& .pio/encoder_angle_phase_test.exe
 g++ -std=c++11 -O2 -Wall -Wextra -Werror test/encoder_gait/test_dofc.cpp -o .pio/encoder_dofc_test.exe
 & .pio/encoder_dofc_test.exe
 g++ -std=c++11 -O2 -Wall -Wextra -Werror test/encoder_gait/test_research.cpp -o .pio/encoder_research_test.exe
@@ -12,6 +14,11 @@ g++ -std=c++11 -O2 -Wall -Wextra -Werror test/encoder_gait/test_research.cpp -o 
 g++ -std=c++11 -O2 -Wall -Wextra -Werror -Wno-unused-function -Wno-error=overflow -Itest/encoder_gait/mocks test/encoder_gait/test_configuration.cpp src/src/SideData.cpp src/src/JointData.cpp src/src/MotorData.cpp src/src/ControllerData.cpp -o .pio/encoder_configuration_test.exe
 & .pio/encoder_configuration_test.exe
 ```
+
+For optional sample-by-sample verification of both hips against the December 19
+offline prototype, run `python -B test/angle_phase/verify_firmware.py` from the
+repository root. This uses the two December 15 walking logs, g++, NumPy, SciPy
+and Matplotlib. The synthetic tests above run without these logs.
 
 Compare revision `0387394` with the current production headers using identical 500 Hz
 synthetic inputs, optionally adding local USB logs to the replay:

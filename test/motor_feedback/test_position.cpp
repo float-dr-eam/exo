@@ -6,8 +6,30 @@
 using namespace motor_feedback;
 static void near(float a, float b) { assert(fabsf(a - b) < 0.0001f); }
 
+static void test_v3_position_trace()
+{
+    V3PositionTrace right, left;
+    // 右髋实测事件位置 0B54，两侧邻帧按 -69.9° 构造，时间跨越 micros() 回绕。
+    const uint8_t normal[8] = {0xfd,0x45,0xff,0xff};
+    const uint8_t jump[8] = {0x0b,0x54,0,0,0xff,0xf8,0x21,0};
+    assert(!right.observe(normal, 0xfffffc18u, false, false, 1));
+    right.last_submit_us = 900;
+    assert(!right.observe(jump, 1000, true, true, 5));
+    assert(!left.observe(normal, 1100, true, false, 1));
+    right.last_submit_us = 2900;
+    assert(right.observe(normal, 3000, true, false, 0));
+    assert(right.event_epoch == 5 && right.event_submit_us == 900);
+    assert(right.event.us - right.before.us == 2000 && right.after.us - right.event.us == 2000);
+    assert(right.before.pos == -699 && right.event.pos == 2900 && right.after.pos == -699);
+    assert(right.before.speed == -1 && right.event.speed == 0);
+    assert(!right.before.enabled && right.event.enabled && right.event.overrun && !right.after.overrun);
+    assert(!right.observe(normal, 5000, true, false, 0));
+    assert(!left.observe(normal, 5100, true, false, 0));
+}
+
 int main()
 {
+    test_v3_position_trace();
     PositionReference ref;
     assert(!ref.point(0).valid);
     assert(ref.update(4.0f, 0, false, 1000));

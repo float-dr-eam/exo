@@ -96,6 +96,29 @@ namespace motor_command
         return {0, 0, 0, 0, requested};
     }
 
+    // V3 设置当前位置为临时原点，断电清除。它与发送零力矩、驱动电机回到原点是三种不同操作。
+    template <typename Frame>
+    inline Frame zero_frame(uint8_t id, bool v3)
+    {
+        Frame msg{};
+        msg.flags.extended = v3;
+        if (v3)
+        {
+            // CubeMars V3.1.0 §4.1.6，功能 5，数据 0 为临时原点，1 会写入永久零点。
+            msg.id = (uint32_t(5) << 8) | id;
+            msg.len = 1;
+            msg.buf[0] = 0x00;
+        }
+        else
+        {
+            msg.id = id;
+            msg.len = 8;
+            for (uint8_t i = 0; i < 7; ++i) msg.buf[i] = 0xFF;
+            msg.buf[7] = 0xFE;
+        }
+        return msg;
+    }
+
     struct Packed
     {
         uint8_t bytes[8] = {};

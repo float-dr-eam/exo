@@ -30,6 +30,7 @@ class RtBridge(QtCore.QObject):
     controllerMatrixReceived = QtCore.Signal(list)
     controllerValuesReceived = QtCore.Signal(list)
     paramUpdateAckReceived = QtCore.Signal(dict)
+    paramReadbackReceived = QtCore.Signal(bytes)
     rtDataUpdated = QtCore.Signal(list)
     buckPowerGoodUpdated = QtCore.Signal(int)
 
@@ -326,9 +327,16 @@ class RtBridge(QtCore.QObject):
             return
 
         # BLE notifications are chunks, not guaranteed application-frame boundaries.
+        if s.startswith(("Sa", "Sv")):
+            self.logger.info("Received parameter frame header: %s bytes=%d", s[:2], len(data))
         for command, values in self._frame_parser.feed(s):
             if command == 'a':
                 self._handle_param_update_ack(values)
+            elif command == 'v':
+                if len(values) == 9 and all(x.is_integer() and 0 <= x <= 255 for x in values):
+                    self.paramReadbackReceived.emit(bytes(map(int, values)))
+                else:
+                    self.logger.warning("Ignoring malformed parameter readback: %s", values)
             elif command == '~':
                 self._handle_buck_power_good(values)
             else:

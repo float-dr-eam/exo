@@ -102,6 +102,36 @@ namespace motor_feedback
         bool _received = false, _valid = false, _enabled = false, _reset_pending = false;
     };
 
+    // 每个电机单独保存 0x29 原始反馈。只给串口诊断用，不改 P、Pr 或位置段。
+    struct V3PositionTrace
+    {
+        struct Frame {
+            uint32_t us;
+            int16_t pos, speed;  // 未翻转方向的 CAN 原值，单位分别为 0.1° 和 10 eRPM
+            bool enabled, overrun;
+        };
+        Frame before{}, event{}, after{};
+        uint32_t last_submit_us = 0, event_submit_us = 0, event_epoch = 0;
+
+        // PE 只在换段时记录。等下一帧到齐再补打 PX，才能看出跳变后是否立即跳回。
+        bool observe(const uint8_t *data, uint32_t now_us, bool enabled, bool overrun, uint32_t logged_epoch)
+        {
+            before = event;
+            event = after;
+            after = Frame{now_us, int16_t(signed_be16(data)), int16_t(signed_be16(data + 2)), enabled, overrun};
+            event_epoch = _pending_epoch;
+            event_submit_us = _pending_submit_us;
+            _pending_epoch = _have_previous ? logged_epoch : 0;
+            _pending_submit_us = last_submit_us;
+            _have_previous = true;
+            return event_epoch != 0;
+        }
+
+    private:
+        bool _have_previous = false;
+        uint32_t _pending_epoch = 0, _pending_submit_us = 0;
+    };
+
     // Call separately per motor. Different motors' epoch numbers are unrelated.
     //计算两个位置点之间的差异和时间间隔。它接受两个 PositionPoint 对象（previous 和 current），
     //并返回一个布尔值，表示是否成功计算了差异。如果计算成功，它会将位置差异存储在 delta 中，并将时间间隔（以秒为单位）存储在 dt_s 中。

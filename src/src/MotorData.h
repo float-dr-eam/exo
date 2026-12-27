@@ -62,7 +62,7 @@ class MotorData
         float kd = 0;               /**< Derivative gain */
         float t_ff = 0;             /**< Torque command */
         
-        bool do_zero;               /**< Flag to zero the position of the motor */
+        bool do_zero = false;       // 仅显式请求时置零，由 _Joint::check_calibration() 消费一次。
         bool enabled;               /**< Motor enable state*/
         bool is_on;                 /**< Motor power state */
         bool is_left;               /**< Motor side information 1 if on the left, 0 otherwise */

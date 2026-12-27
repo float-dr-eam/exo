@@ -532,9 +532,9 @@ bool ATTClass::handleNotify(uint16_t handle, const uint8_t* value, int length)
     memcpy(&notification[notificationLength], value, length);
     notificationLength += length;
 
-    HCI.sendAclPkt(_peers[i].connectionHandle, ATT_CID, notificationLength, notification);
-
-    numNotifications++;
+    // 未提交的通知不能当成已发送，否则上层会跳过当前分片并误报链路正常。
+    if (HCI.sendAclPkt(_peers[i].connectionHandle, ATT_CID, notificationLength, notification) == 0)
+      numNotifications++;
   }
 
   return (numNotifications > 0);

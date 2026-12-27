@@ -39,6 +39,7 @@ public:
   virtual int available();
   virtual int peek();
   virtual int read();
+  uint32_t droppedChunks() const { return _droppedChunks; }
 
   virtual size_t write(const uint8_t* data, size_t length);
 
@@ -48,7 +49,9 @@ private:
 
 private:
   bool _begun;
-  RingBufferN<256> _rxBuf;
+  RingBufferN<1024> _rxBuf;
+  volatile uint32_t _droppedChunks = 0;
 };
 
+extern HCICordioTransportClass HCICordioTransport;
 #endif
